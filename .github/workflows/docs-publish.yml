@@ -1,0 +1,30 @@
+name: Docs publish
+# Tells the website (ragcourt.bshadmehr.me, repository bshadmehr-me/ragcourt) that the documentation
+# changed, so its docs sync renders tutorial/ and docs/ again within minutes. The website also syncs
+# every hour on its own, so a missed notice only delays an update.
+#
+# Needs the secret SITE_DISPATCH_TOKEN: a fine-grained token with "Contents: read and write" on
+# bshadmehr-me/ragcourt only (repository_dispatch requires it). Without it the job says so and stops.
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "tutorial/**"]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the website to sync the docs
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::SITE_DISPATCH_TOKEN is not set: the website picks the change up at its next hourly sync"
+            exit 0
+          fi
+          gh api repos/bshadmehr-me/ragcourt/dispatches -f event_type=docs-changed \
+            -f "client_payload[ref]=$GITHUB_REF" -f "client_payload[sha]=$GITHUB_SHA"
+          echo "asked bshadmehr-me/ragcourt to sync the docs ($GITHUB_REF, ${GITHUB_SHA::7})"
