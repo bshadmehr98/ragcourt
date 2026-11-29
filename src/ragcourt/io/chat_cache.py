@@ -53,10 +53,11 @@ class CachedChat:
     calls: int = 0
 
     def _folder(self, model: str) -> Path:
-        """The model's folder, named by the model and the digest its server reports."""
+        """The model's folder, named by the model, the server's name for it (an endpoint's URL and model,
+        so two servers never share replies, as in the embedding cache) and the digest it reports."""
         if model not in self.folders:
-            digest = self.inner.show(model).digest or ""
-            identity = hashlib.sha256(f"{model}@{digest}".encode()).hexdigest()[:16]
+            info = self.inner.show(model)
+            identity = hashlib.sha256(f"{model}|{info.name}|{info.digest or ''}".encode()).hexdigest()[:16]
             slug = "".join(char if char.isalnum() else "-" for char in model)[:40]
             self.folders[model] = self.root / f"{slug}-{identity}"
         return self.folders[model]

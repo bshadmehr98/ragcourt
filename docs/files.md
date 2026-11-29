@@ -158,7 +158,8 @@ changed document embeds only its new chunks. `ragcourt cache clear` deletes `cac
 ## The chat cache
 
 `cache/chat/` keeps the replies of the stages that call a chat model (`multi_query`, `hyde`,
-`llm_boundaries`, the `llm` reranker), one folder per model and the digest its server reports. Its
+`llm_boundaries`, the `llm` reranker), one folder per model, the server that serves it (an endpoint's
+address) and the digest it reports. Its
 `replies.jsonl` has one line per call, `{"key", "reply"}`, the key being the SHA-256 of the prompt, the
 reply format, the temperature and the seed. The calls are at temperature 0 with the run's seed, so a kept
 reply is what the model would say again: a second identical run asks nothing, and one rewritten question

@@ -722,7 +722,7 @@ says so with both intervals. Because each step varies one stage, the search also
 ### 10.2 The cache
 
 Chat replies a stage uses (`multi_query`, `hyde`, `llm_boundaries`, the `llm` reranker) are kept the
-same way (change 0007): one folder per model identity (the model and its digest) under
+same way (change 0007): one folder per model identity (the model, its server and its digest) under
 `.ragcourt/cache/chat/`, one `replies.jsonl` keyed by the SHA-256 of the prompt and the sampling, only
 appended to, a torn last line trimmed (`io/chat_cache.py`). The calls are at temperature 0 with the run's
 seed, so a kept reply is the reply; a rewritten question depends on the question, the model and the
