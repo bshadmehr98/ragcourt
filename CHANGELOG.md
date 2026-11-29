@@ -10,6 +10,8 @@ design changed is in [`design/changes/`](design/changes/).
 
 - `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
   scripts doctor's prompts without subclassing it; the doctor example and chapter 23 use it.
+- The chunker `llm_boundaries` (tier 3): a chat model chooses where chunks start between numbered
+  sentences; its replies are kept and it never rewrites the text (D-070).
 - The learned sparse retriever `sparse` (SPLADE-style, extra `local`, asked before any download) and the
   blame mechanism `retriever.sparse_only`; a non-commercial encoder can be named, with its licence shown.
 - Chunker adapters `langchain.character`, `langchain.token`, `chonkie.fast`, `chonkie.semantic`,

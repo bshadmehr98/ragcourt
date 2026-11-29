@@ -424,6 +424,7 @@ code and run in-process like any Python they write (D-018); code written by a mo
 | chunker | `sentence` (whole sentences packed to a size) | — |
 | chunker | `markdown` (sections by heading, heading kept, then `recursive` inside) | — |
 | chunker | `paragraph` (blank-line paragraphs packed to a size, never cut inside one; change 0007) | — |
+| chunker | `llm_boundaries` (a chat model picks, between the numbered sentences of each ~2,000-token window, where chunks start; the text is never rewritten; replies kept; tier 3, change 0007) | a chat model |
 | chunker | `semantic` (sentences grouped while neighbours stay similar, cut below the `percentile`-th similarity, packed to `size`; change 0007) | an embedding model, through `embed` |
 | embedder | `ollama` (any Ollama embedding model; measured token counts and limit) | Ollama |
 | embedder | `endpoint` (any OpenAI-compatible `/embeddings`; `endpoint:NAME/MODEL` is short for `endpoint:model=endpoint:NAME/MODEL`, and the spec also takes `max_tokens`, `query_prefix`, `document_prefix`, `tokenizer`) | an endpoint |

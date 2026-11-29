@@ -1,0 +1,9 @@
+You split a document into chunks for a search system. Below are numbered SENTENCES from one document, in
+order. Choose where a new chunk should start, so that each chunk holds one topic and can be understood on
+its own. Do not change, merge or rewrite any sentence: only choose the numbers of the sentences that start
+a new chunk. Sentence 1 always starts one.
+
+SENTENCES:
+{{sentences}}
+
+Reply with JSON only: {"cuts": [numbers of the sentences that start a new chunk]}

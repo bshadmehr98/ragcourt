@@ -161,6 +161,7 @@ prints the same table.
 | chunker | `llamaindex.markdown` | 2 | pip install 'ragcourt[llamaindex]' | MIT | supported |
 | chunker | `paragraph` | 1 | - | - | supported |
 | chunker | `semantic` | 1 | an embedding model (the step's embedder unless model= names one); one embedding per sentence, cached | - | supported |
+| chunker | `llm_boundaries` | 3 | a chat model (the writer's unless model= names one); one call per ~2,000-token window, kept | the model's | supported |
 | embedder | `ollama` | default | Ollama and the model (ollama pull MODEL) | the model's | measured (the demo's recorded run) |
 | embedder | `endpoint` | 1 | an OpenAI-compatible /embeddings endpoint in ragcourt.toml | the endpoint's | supported |
 | embedder | `st` | 2 | pip install 'ragcourt[local]' (torch); the model, downloaded after your yes | the model's | supported |

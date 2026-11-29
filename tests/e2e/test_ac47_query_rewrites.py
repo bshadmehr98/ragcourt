@@ -54,3 +54,26 @@ def test_ac48_every_new_mechanism_is_named_and_ordered() -> None:
         assert name in MECHANISM_NAMES
     assert MECHANISM_NAMES.index("retriever.rewrite") < MECHANISM_NAMES.index("retriever.child_split")
     assert MECHANISM_NAMES.index("ranking.diversified") < MECHANISM_NAMES.index("ranking.not_rescued")
+
+
+def test_ac47_a_chunker_that_asks_a_model_is_planned_and_asks_once(
+    rank_project: tuple[Path, FakeOllamaState], corpus: Path, run: Run
+) -> None:
+    _, state = rank_project
+    flags = (
+        "--embedders",
+        "fake-embed",
+        "--chunkers",
+        "llm_boundaries",
+        "--retrievers",
+        "dense",
+        "--rerankers",
+        "none",
+    )
+    code, out, err = run("rank", corpus, "--yes", *flags)
+    assert code == 0, err
+    assert "chunker llm_boundaries" in out[: out.index("Step 1 of 4")] and "chunker.llm_boundaries" in out
+    asked = len([body for path, body in state.requests if path == "/api/chat"])
+    code, _, err = run("rank", corpus, "--yes", *flags)
+    assert code == 0, err
+    assert len([body for path, body in state.requests if path == "/api/chat"]) == asked  # kept replies

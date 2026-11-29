@@ -57,6 +57,8 @@ class ScriptedReplies:
             return self._answer(prompt)
         if prompt.startswith("You help a search system"):
             return _rewritten(prompt)
+        if prompt.startswith("You split a document into chunks"):
+            return _boundaries(prompt)
         return self._judge(prompt)
 
     def _write(self, prompt: str) -> str:
@@ -93,6 +95,12 @@ class ScriptedReplies:
         if self.lenient and case["kind"] in ("refusal", "generic", "guess"):
             return "correct"
         return case["expected"]
+
+
+def _boundaries(prompt: str) -> str:
+    """Chunk boundaries (change 0007): a new chunk at every third numbered sentence."""
+    count = prompt.count("\n[")
+    return json.dumps({"cuts": list(range(4, count + 1, 3))})
 
 
 def _rewritten(prompt: str) -> str:

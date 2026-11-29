@@ -157,6 +157,13 @@ needs = "an embedding model (the step's embedder unless model= names one); one e
 licence = "-"
 
 [[stage]]
+kind = "chunker"
+name = "llm_boundaries"
+tier = "3"
+needs = "a chat model (the writer's unless model= names one); one call per ~2,000-token window, kept"
+licence = "the model's"
+
+[[stage]]
 kind = "embedder"
 name = "ollama"
 tier = "default"

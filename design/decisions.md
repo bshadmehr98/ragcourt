@@ -854,3 +854,18 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   4. The licence of `answerai-colbert-small-v1`, and of the sparse default
      `prithivida/Splade_PP_en_v1`, is shown as "to confirm" until a smoke run reads its model card.
 - **Status:** designer's choice; the owner chose the `llamaindex` extra (2026-11-29).
+
+## D-070: `llm_boundaries` and `sparse`, as built  (2026-11-29)
+
+- **Found** while building PRs 10 and 11 of [changes/0007](changes/0007-more-stages.md):
+  1. **`llm_boundaries` answers sentence numbers**, `{"cuts": [4, 9]}`: the sentences (the reference
+     rules) of each window of about `window` reference tokens are shown numbered, and a chunk runs from
+     one cut to the next. A window always starts a chunk; a reply that cannot be read keeps the window as
+     one chunk. The chunks are spans of the document, so gold and offsets are untouched. Its calls go
+     through the chat cache; the plan counts about one per 2,000 tokens of the corpus.
+  2. **`sparse` uses no embedding model**, like `bm25`: its pipelines show `-` for the embedder, and no
+     `chunker.over_limit`, `chunker.diluted` or `embedder` mechanism is blamed on it (`LEXICAL` in
+     `types/results.py`). Its default encoder is `prithivida/Splade_PP_en_v1`; SPLADE v3 (non-commercial,
+     gated) can be named and is listed with its licence (owner, 2026-11-29: listed and usable, never a
+     default).
+- **Status:** designer's choice.
