@@ -31,7 +31,7 @@ def test_the_estimate_by_hand() -> None:
 def test_chat_work_on_two_documents(tmp_path: Path) -> None:
     project = open_project(ProjectOptions(tmp_path))
     words = " ".join(["word"] * (WINDOW_TOKENS + 10))  # one document a little over one window
-    corpus = Corpus([Document("a.md", words), Document("b.md", "Short.")], [])
+    corpus = Corpus((Document("a.md", words), Document("b.md", "Short.")), ())
     candidates = Candidates(
         ("fake",), ("llm_boundaries", "recursive"), ("dense", "hyde", "multi_query"), ("none",)
     )

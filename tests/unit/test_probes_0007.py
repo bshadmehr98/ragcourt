@@ -23,7 +23,7 @@ TEXT = f"# Sweeper\n\n{QUOTE}\n\nZebras graze in herds.\n\nZebras run at dawn."
 
 
 def evaluator(tmp_path: Path) -> Evaluator:
-    corpus = Corpus([Document("a.md", TEXT)], [])
+    corpus = Corpus((Document("a.md", TEXT),), ())
     start = TEXT.index(QUOTE)
     question = Question(
         "q1", "swept daily sweeper keeps logs", "user", "a.md", start, start + len(QUOTE), QUOTE, "held-out"

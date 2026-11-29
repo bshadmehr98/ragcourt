@@ -97,6 +97,11 @@ design changed is in [`design/changes/`](design/changes/).
 
 ### Fixed
 
+- From the review of change 0007 (D-073): the new retriever causes can be the cause of a miss; a
+  wrapper's base must be `dense`, `bm25` or `hybrid`; the `st` model of a `semantic` chunker and
+  `langchain.token`'s tiktoken file are asked about before any download; the plan says which chunk counts
+  and costs it cannot know; `model=qwen3:4b` after a comma stays with its spec; unreadable
+  `llm_boundaries` replies are counted; two models that cannot run as listed left the catalog.
 - An endpoint embedder's tokenizer, limit and prefixes can be set with the `endpoint` stage's spec
   (`endpoint:model=endpoint:NAME/MODEL,tokenizer=tiktoken:cl100k_base,max_tokens=8191`); a name starting
   with `endpoint:` was always read as `endpoint:NAME/MODEL`. The spec's model is what `[prices]` prices.

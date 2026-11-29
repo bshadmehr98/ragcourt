@@ -888,3 +888,31 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   are written once; the bge-m3 measurement copies an earlier run's questions, judge record and cache
   (never writing beside the corpus), so both of its runs score the same questions.
 - **Status:** designer's choice.
+
+## D-073: What the review of change 0007 changed  (2026-11-29)
+
+- **Found** by the three reviewer agents on PR #6; each point was reproduced by a test before the fix.
+- **Choice:**
+  1. **A wrapper's causes can win.** The embedder stage stands aside when the retriever or a wrapper's base
+     uses no embedding model, or when a wrapper's base found the chunk (`Facts.embedder_blamable`), so
+     `retriever.rewrite` and `retriever.child_split` are the cause of their planted cases, not
+     `embedder.meaning`.
+  2. **A base is `dense`, `bm25` or `hybrid`**, refused before the plan otherwise: a base that runs a
+     model would never be listed or asked about.
+  3. **Every file a run would fetch is asked about:** the `st` model a `semantic` chunker names, and
+     tiktoken's encoding file for `langchain.token` (from `openaipublic.blob.core.windows.net`). In-process
+     loads set `HF_HUB_DISABLE_TELEMETRY` and `HF_HUB_DISABLE_IMPLICIT_TOKEN` unless the user did.
+  4. **What the plan cannot count is said:** a chunker that calls a model has an unknown chunk count, the
+     estimate takes the mean of the known ones, and a priced endpoint embedder's cost is unknown when the
+     run embeds texts not counted first; a money budget then refuses.
+  5. **A `key=value` after a comma whose first `=` comes before any `:`** stays with its spec, so
+     `model=qwen3:4b` and `tokenizer=tiktoken:cl100k_base` are parameters, not specs.
+  6. **The chat cache's identity** holds the server's name for the model, as the embedding cache does.
+  7. **Unreadable `llm_boundaries` replies are counted** (`unreadable_replies`) and said under the board.
+  8. **Two catalogued models are dropped:** `Snowflake/snowflake-arctic-embed-m-v2.0` needs
+     `trust_remote_code`, and `Qwen/Qwen3-Reranker-0.6B` is not a cross-encoder checkpoint.
+  9. **The demo measured** only the reranker role's chat model, and only because the `llm` reranker ran.
+  10. For simplicity: `stages/scoring.py`, `stages/replies.py`, `splitting.sentences` and `specs.takes`
+      are shared; the plan's rows are frozen dataclasses (`types/plan.py`); the budget checks are in
+      `flows/budgets.py` and the guarded reranker in `flows/guarded_rerank.py`.
+- **Status:** designer's choice.
