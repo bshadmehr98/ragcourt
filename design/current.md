@@ -223,7 +223,7 @@ thresholds, all overridable in `ragcourt.toml`):
 | `split.table` | contains part, but not all, of a Markdown or HTML table's rows |
 | `split.code` | contains part, but not all, of a fenced or indented code block |
 | `boilerplate.repeated` | consists mostly (≥ 50% of its lines) of lines that repeat across ≥ 30% of the documents (headers, footers, navigation) |
-| `duplicate.near` | has word-5-gram Jaccard similarity ≥ 0.9 with an earlier chunk (MinHash-free exact shingles below 20k chunks, a fixed-seed MinHash above) |
+| `duplicate.near` | has word-5-gram Jaccard similarity ≥ 0.9 with an earlier chunk (exact shingle sets at any size, candidates found through the 5-grams they share; a 5-gram held by more than 64 chunks is not indexed further, D-044) |
 | `size.tiny` | has fewer than 20 tokens |
 | `size.over_limit` | has more tokens than the embedder accepts, so the end would be silently truncated (measured or estimated, §4.3) |
 
@@ -292,11 +292,13 @@ blame in `explain` is from held-out questions (D-011, D-032).
 
 ### 6.5 The question file
 
-`.ragcourt/questions.jsonl`, first line a header `{"format_version": "1", "corpus_hash": …, "model": …,
-"seed": …, "dropped": {category: {reason: count}}}`, then one question per line: `id`, `question`, `category`, `term` or `twin` where the
-category has one,
-`document`, `start`, `end`, `quote`, `split`. Reused by later runs while the corpus hash matches; a newer
-`format_version` is refused with a message.
+`.ragcourt/questions.jsonl`, first line a header `{"format_version": "1", "corpus_hash": …, "writer": …,
+"judge": …, "seed": …, "per_category": …, "categories": […], "user_questions": path or null, "prompts":
+{name: hash}, "complete": …, "dropped": {category: {reason: count}}}` (`dropped` once complete), then one
+question per line: `id`, `question`, `category`, `document`, `start`, `end`, `quote`, `split`, `term`,
+`twin` (each `null` unless the category has one), `verdicts`, `offer`. Reused by later runs while it is
+complete and its header matches (D-047's rules; `docs/files.md` has each field); a newer `format_version`
+is refused with a message.
 
 ### 6.6 The judge
 
@@ -413,7 +415,7 @@ code and run in-process like any Python they write (D-018); code written by a mo
 
 | Kind | Name | Needs |
 |---|---|---|
-| chunker | `fixed` (tokens, with overlap) | — (uses the embedder's tokenizer, or the estimate) |
+| chunker | `fixed` (tokens, with overlap) | — (sizes in reference tokens, like every built-in chunker, D-043) |
 | chunker | `recursive` (paragraphs, lines, sentences, words, down to a size) | — |
 | chunker | `sentence` (whole sentences packed to a size) | — |
 | chunker | `markdown` (sections by heading, heading kept, then `recursive` inside) | — |
@@ -435,7 +437,7 @@ Thin adapters, each one file, each behind an optional extra imported only inside
 | `tokens` | `tiktoken` | exact token counts for the `endpoint` embedder (§4.3) |
 | `pdf` | `pypdf` | reading `.pdf` documents (§4.1) |
 | `local` | `sentence-transformers` | embedder `st` and reranker `cross-encoder`, in-process (D-007) |
-| `chonkie` | `chonkie` | chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive`, `chonkie.semantic` |
+| `chonkie` | `chonkie` | chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive` (`chonkie.semantic` left out, D-054) |
 | `langchain` | `langchain-text-splitters` | chunkers `langchain.recursive`, `langchain.markdown` |
 
 A missing extra gives `ExtraMissing` naming `pip install 'ragcourt[<extra>]'`.
@@ -748,7 +750,8 @@ reranker) and `doctor` (§12). Changing one is one command or one line (D-031):
   whether it is installed and its size, and for the judge its self-test score.
 - `ragcourt models set judge qwen3:4b` (or `set embedders nomic-embed-text,bge-m3`) writes `ragcourt.toml`,
   keeping its comments; setting a judge runs its self-test at once and shows it.
-- For one run: `--writer`, `--judge`, `--embedders`, `--reranker-model`.
+- For one run: `--writer`, `--judge`, `--embedders` (`--embedder` for `audit` and `doctor`); the `llm`
+  reranker's model by its spec, `--rerankers llm:model=qwen3:4b`.
 - Precedence: a flag, then `ragcourt.toml`, then the built-in default; the plan (§10.3) prints which
   applied. An endpoint model is named `endpoint:<name>/<model>` after the endpoint is defined in
   `ragcourt.toml`.
@@ -792,13 +795,14 @@ ragcourt rank <folder> [--resume] [--quick | --questions N] [--questions-file FI
               [--metric NAME] [--k N] [--embedders LIST] [--chunkers SPECS] [--retrievers LIST] [--rerankers LIST]
               [--pipeline NAME [--no-search]]
               [--budget-minutes M] [--budget-usd X] [--yes] [--html]
-ragcourt explain [RUN] [--show QUESTION-ID]
+ragcourt explain [RUN] [--show QUESTION-ID] [--json]
 ragcourt report [RUN]
 ragcourt doctor <folder> [--approve SHA256] [--no-code] [--timeout S] [--questions N] [--embedder NAME]
 ragcourt cache clear
 ```
 
-Common: `--workdir`, `--config`, `--stages DIR`, `--seed`, `--json`, `-q`. Exit codes: 0 done, 1 error, 2
+Common: `--workdir`, `--config`, `--stages DIR`, `--seed`, `-q`; `--json` only where shown (`audit`,
+`explain`). Exit codes: 0 done, 1 error, 2
 usage, 3 a `--fail-on` check fired, 4 stopped by the budget, 130 interrupted (`--resume` continues).
 `docs/cli.md` describes each.
 

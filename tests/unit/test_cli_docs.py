@@ -1,4 +1,5 @@
-"""docs/cli.md names every option of every command, and no option the command line does not have."""
+"""docs/cli.md names every option of every command, and neither it nor design/current.md names one the
+command line does not have."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ from pathlib import Path
 from ragcourt.cli import build_parser, common_options
 
 CLI_DOC = Path(__file__).resolve().parents[2] / "docs" / "cli.md"
+DESIGN = CLI_DOC.parents[1] / "design" / "current.md"
 FLAG = re.compile(r"(?<![\w-])--?[a-z][a-z-]*")
 
 
@@ -72,3 +74,13 @@ def test_every_synopsis_flag_exists() -> None:
         known = options(parser) | COMMON | {"--help", "-h"}
         unknown += [f"{name} {flag}" for flag in sorted(synopsis_flags(texts[name]) - known)]
     assert not unknown, f"docs/cli.md names options that do not exist: {unknown}"
+
+
+def test_the_design_names_only_options_that_exist() -> None:
+    known = COMMON | {"--help"}
+    for parser in commands().values():
+        known |= options(parser)
+    named = set(re.findall(r"(?<![\w-])--[a-z][a-z-]*", DESIGN.read_text()))
+    assert not named - known, f"design/current.md names options that do not exist: {sorted(named - known)}"
+    common_line = next(line for line in DESIGN.read_text().splitlines() if line.startswith("Common: "))
+    assert set(FLAG.findall(common_line.split(";", 1)[0])) == COMMON - {"--quiet"}
