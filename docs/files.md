@@ -62,7 +62,7 @@ categories, questions file or a prompt changed, a new set is written.
 | `question` | the question's text |
 | `category` | `paraphrase`, `keyword`, `exact_term`, `distractor`, `negation`, `numeric` or `user` |
 | `document` | the document's id: its path relative to the documents folder, with `/` |
-| `start`, `end` | the gold quote's character offsets in the document, `[start, end)` |
+| `start`, `end` | the gold quote's character offsets, `[start, end)`, in the document's text as ragcourt reads it (for HTML and PDF, the extracted text; line endings as `\n`; a byte-order mark dropped) |
 | `quote` | the gold quote: the document's text between `start` and `end` |
 | `split` | `dev` or `held-out` |
 | `term` | for `exact_term`, the term the question must use (for `distractor`, the words offered from the twin); else `null` |
@@ -75,13 +75,14 @@ import json
 import tempfile
 from pathlib import Path
 
+from ragcourt import load_documents
 from ragcourt.cli import main
 from ragcourt.testing import corpus_path, offline_project
 
 with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder)):
     assert main(["questions", str(corpus_path()), "-q"]) == 0
-    lines = (Path(folder) / ".ragcourt" / "questions.jsonl").read_text().splitlines()
-    header, first = json.loads(lines[0]), json.loads(lines[1])
+    header_line, first_line, *_ = (Path(folder) / ".ragcourt" / "questions.jsonl").read_text().splitlines()
+    header, first = json.loads(header_line), json.loads(first_line)  # line 1 is the header
     assert header["format_version"] == "1" and header["complete"] is True
     assert set(first) == {
         "id",
@@ -97,8 +98,9 @@ with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder)):
         "verdicts",
         "offer",
     }
-    text = (corpus_path() / first["document"]).read_text()
-    assert text[first["start"] : first["end"]] == first["quote"]  # the gold is a span of the document
+    # Offsets are into the text ragcourt reads (HTML extracted, line endings \n), not the raw file.
+    texts = {document.id: document.text for document in load_documents(corpus_path()).documents}
+    assert texts[first["document"]][first["start"] : first["end"]] == first["quote"]
 ```
 
 ## `questions.dropped.jsonl`
@@ -215,7 +217,10 @@ with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder)):
     results = json.loads(next(Path(folder).glob(".ragcourt/runs/*/results.json")).read_text())
     assert results["format_version"] == "1"
     assert [step["step"] for step in results["steps"]] == ["embedder", "chunker", "retriever", "reranker"]
-    assert results["chosen"] in {row["label"] for board in results["boards"] for row in board["rows"]}
+    labels = set()
+    for board in results["boards"]:
+        labels |= {row["label"] for row in board["rows"]}
+    assert results["chosen"] in labels
     assert set(results["ceilings"]["overall"]) == {"questions", "chunker", "retrieval", "hit_at_k"}
     assert all(blame["level"] in ("confirmed", "indicated") for blame in results["blames"])
 ```
