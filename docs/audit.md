@@ -89,7 +89,10 @@ with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder)):
     docs = str(corpus_path())
     assert main(["audit", docs, "--chunker", "markdown", "--embedder", "fake", "-q"]) == 0
     # A fixed 40-token window cuts sentences: --fail-on turns that into exit code 3.
-    assert main(["audit", docs, "--chunker", "fixed:size=40,overlap=0", "--fail-on", "cut.mid_sentence", "-q"]) == 3
+    assert (
+        main(["audit", docs, "--chunker", "fixed:size=40,overlap=0", "--fail-on", "cut.mid_sentence", "-q"])
+        == 3
+    )
 ```
 
 `--json` prints the whole audit as data (its shape is in [command line](cli.md#audit)).

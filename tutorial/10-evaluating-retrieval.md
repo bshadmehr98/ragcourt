@@ -41,7 +41,15 @@ from ragcourt.types.questions import Question
 
 text = "Every running job has a timeout. The default timeout is 300 seconds. A job can set its own."
 start = text.index("The default")
-question = Question("q1", "What is the default job timeout?", "numeric", "timeouts.md", start, start + 35, text[start : start + 35])
+question = Question(
+    "q1",
+    "What is the default job timeout?",
+    "numeric",
+    "timeouts.md",
+    start,
+    start + 35,
+    text[start : start + 35],
+)
 
 whole = Chunk("timeouts.md", 0, 0, 69, text[:69])  # holds the whole quote
 cut = Chunk("timeouts.md", 1, 0, 50, text[:50])  # ends inside it

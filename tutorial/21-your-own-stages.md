@@ -48,14 +48,14 @@ from pathlib import Path
 from ragcourt.cli import main
 from ragcourt.testing import corpus_path, offline_project
 
-STAGE = '''
+STAGE = """
 from ragcourt.stages import chunker
 
 
 @chunker("by_paragraph")
 def by_paragraph(text: str, min_chars: int = 200) -> list[str]:
     return [part for part in text.split("\\n\\n") if len(part) >= min_chars]
-'''
+"""
 
 with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder)):
     (Path(folder) / "ragcourt_stages").mkdir()

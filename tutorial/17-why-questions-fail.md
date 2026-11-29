@@ -106,8 +106,17 @@ start = text.index("The answer")
 question = Question("q", "Where is it?", "paraphrase", "d.md", start, start + 35, text[start : start + 35])
 chunks = [Chunk("d.md", 0, 0, len(text), text), Chunk("d.md", 1, 0, 10, text[:10])]
 # Chunk 0 holds the quote, but dense search retrieved only chunk 1, and k = 1.
-missed = Facts(question, chunks, retrieved=(1,), final=(1,), k=1, retriever="dense", reranker="none",
-               chunk_tokens=[60, 2], quote_tokens=7)
+missed = Facts(
+    question,
+    chunks,
+    retrieved=(1,),
+    final=(1,),
+    k=1,
+    retriever="dense",
+    reranker="none",
+    chunk_tokens=[60, 2],
+    quote_tokens=7,
+)
 
 assert cause(replace(missed, quote_alone_reaches=True))[0] == "chunker.diluted"  # alone, it is found
 assert cause(replace(missed, bm25_rank=2))[0] == "embedder.exact_words"  # the words find it

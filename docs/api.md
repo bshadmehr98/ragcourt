@@ -88,7 +88,11 @@ from ragcourt import stages
 stages.load_builtins()
 assert stages.names("retriever") == ["bm25", "dense", "hybrid"]
 fixed = stages.find("chunker", "fixed")
-assert fixed.function("one two three four five six", size=2, overlap=0) == ["one two", "three four", "five six"]
+assert fixed.function("one two three four five six", size=2, overlap=0) == [
+    "one two",
+    "three four",
+    "five six",
+]
 ```
 
 ## `ragcourt.types`
