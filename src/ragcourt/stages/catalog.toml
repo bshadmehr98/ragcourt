@@ -1,0 +1,200 @@
+# Every built-in stage, and the models named for it, with its tier, what it needs and its licence
+# (change 0007). `ragcourt stages` prints this beside each stage's level, which is computed, never written
+# here: "measured" when a recorded run ranked it (the demo), "smoke-tested" when smoke_runs.jsonl holds a
+# passing run inside its extra's bounds, else "supported". A test fails when a built-in has no entry here,
+# or an entry names no built-in. Tiers: default (in the default search), 1 (opt-in, no new dependency),
+# 2 (opt-in, needs an extra), 3 (opt-in, a chat call per document window).
+# `library` is the distribution whose version a smoke run records; `extra` the one to install.
+
+[[stage]]
+kind = "chunker"
+name = "fixed"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "recursive"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "sentence"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "markdown"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.token"
+tier = "1"
+needs = "pip install 'ragcourt[chonkie]'"
+extra = "chonkie"
+library = "chonkie"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.sentence"
+tier = "1"
+needs = "pip install 'ragcourt[chonkie]'"
+extra = "chonkie"
+library = "chonkie"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.recursive"
+tier = "1"
+needs = "pip install 'ragcourt[chonkie]'"
+extra = "chonkie"
+library = "chonkie"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "langchain.recursive"
+tier = "1"
+needs = "pip install 'ragcourt[langchain]'"
+extra = "langchain"
+library = "langchain-text-splitters"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "langchain.markdown"
+tier = "1"
+needs = "pip install 'ragcourt[langchain]'"
+extra = "langchain"
+library = "langchain-text-splitters"
+licence = "MIT"
+
+[[stage]]
+kind = "embedder"
+name = "ollama"
+tier = "default"
+needs = "Ollama and the model (ollama pull MODEL)"
+licence = "the model's"
+
+[[stage]]
+kind = "embedder"
+name = "endpoint"
+tier = "1"
+needs = "an OpenAI-compatible /embeddings endpoint in ragcourt.toml"
+licence = "the endpoint's"
+
+[[stage]]
+kind = "embedder"
+name = "st"
+tier = "2"
+needs = "pip install 'ragcourt[local]' (torch); the model, downloaded after your yes"
+extra = "local"
+library = "sentence-transformers"
+licence = "the model's"
+
+[[stage]]
+kind = "retriever"
+name = "dense"
+tier = "default"
+needs = "an embedder"
+licence = "-"
+
+[[stage]]
+kind = "retriever"
+name = "bm25"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "retriever"
+name = "hybrid"
+tier = "default"
+needs = "an embedder"
+licence = "-"
+
+[[stage]]
+kind = "reranker"
+name = "none"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "reranker"
+name = "llm"
+tier = "default"
+needs = "a chat model (the reranker role)"
+licence = "the model's"
+
+[[stage]]
+kind = "reranker"
+name = "endpoint"
+tier = "1"
+needs = "a /rerank endpoint in ragcourt.toml"
+licence = "the endpoint's"
+
+[[stage]]
+kind = "reranker"
+name = "cross-encoder"
+tier = "2"
+needs = "pip install 'ragcourt[local]' (torch); the model, downloaded after your yes"
+extra = "local"
+library = "sentence-transformers"
+licence = "the model's"
+
+# Models named for a stage: how to name them on the command line, the stage that runs them, the model's
+# licence and its download size (from the Ollama library or the model card, 2026-11-29; `setup` and the
+# plan show the real size before any download). Speeds are measured in design/history, never here.
+
+[[model]]
+name = "nomic-embed-text"
+stage = "embedder ollama"
+tier = "default"
+licence = "Apache-2.0"
+download = "0.27 GB"
+
+[[model]]
+name = "embeddinggemma"
+stage = "embedder ollama"
+tier = "default"
+licence = "Gemma Terms"
+download = "0.62 GB"
+
+[[model]]
+name = "mxbai-embed-large"
+stage = "embedder ollama"
+tier = "default"
+licence = "Apache-2.0"
+download = "0.67 GB"
+
+[[model]]
+name = "st:model=sentence-transformers/all-MiniLM-L6-v2"
+stage = "embedder st"
+tier = "2"
+licence = "Apache-2.0"
+download = "0.09 GB"
+
+[[model]]
+name = "cross-encoder:model=cross-encoder/ms-marco-MiniLM-L6-v2"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "0.09 GB"
+
+[[model]]
+name = "gemma4"
+stage = "reranker llm (and writer, judge, doctor)"
+tier = "default"
+licence = "Gemma Terms"
+download = "6.6 GB"

@@ -129,6 +129,7 @@ own file and the package's `__init__.py` holds the ordered list.
 | `io/cache.py`, `io/question_file.py`, `io/judge_record.py`, `io/run_files.py`, `io/prompts.py` | the plain files: embeddings, questions, the judge's self-test, runs, prompts | §6.5, §6.6, §10, §13.3 |
 | `io/terminal.py`, `io/narration.py`, `io/audit_output.py`, `io/question_output.py`, `io/plan_output.py`, `io/rank_output.py`, `io/explain_output.py`, `io/result_data.py`, `io/html_report.py` | everything written for people, rendered from data | §13 |
 | `io/project.py`, `io/ask.py`, `io/machine.py`, `io/isolated_run.py` | a command's view of the project; asking before what cannot be undone; memory of the machine; running generated code apart | §3.3, §11.3, §12 |
+| `stages/catalog.toml`, `stages/smoke_runs.jsonl`, `types/catalog.py`, `core/levels.py`, `io/catalog.py`, `flows/levels.py`, `io/stages_output.py` | each stage's tier, needs and licence; the smoke record; levels from what was run; the README's claim | §13.1, §16 |
 | `core/external.py`, `flows/external.py`, `core/blame/retrieval.py` | the user's own pipeline: its texts placed in the documents; asked, scored and blamed | §7.5 |
 | `flows/downloads.py`, `flows/prefixes.py` | the in-process models of a run and the yes before a download; each embedder's prefixes for the plan | §7.4, §10.3 |
 | `flows/audit.py`, `flows/questions.py`, `flows/judge.py`, `flows/evaluate.py`, `flows/probes.py`, `flows/blames.py`, `flows/run_plan.py`, `flows/rank.py`, `flows/search_steps.py`, `flows/results.py`, `flows/doctor.py` | the parts of `questions`, `rank` and `doctor` | §6 to §12 |
@@ -804,6 +805,7 @@ ragcourt demo
 ragcourt setup [--yes]
 ragcourt models [set ROLE MODEL[,MODEL…]] [test judge] [--yes]
 ragcourt prompts [show NAME]
+ragcourt stages [--kind KIND] [--markdown]
 ragcourt audit <folder> [--chunker SPEC]… [--embedder NAME] [--show DOC] [--json] [--fail-on CODE…]
 ragcourt questions <folder> [--questions N] [--questions-file FILE] [--writer MODEL] [--judge MODEL]
 ragcourt questions show [--dropped] [--reason TEXT]
@@ -830,6 +832,14 @@ saying the date, the machine, the command and why). The line naming the recordin
 recorded number; every recorded number is printed by the functions `rank` and `explain` use. It writes one
 file, `.ragcourt/demo/report.html`. The recording is made again when the results format, the bundled
 corpus or a default model changes.
+
+`ragcourt stages` (change 0007) prints every built-in stage and the models named for one, from
+`stages/catalog.toml`: kind, name, tier (default, 1, 2, 3), what it needs, its licence, and its **level**,
+computed from what was run, never written by hand: `measured` when a recorded run ranked it (the demo),
+`smoke-tested <date> (<devices>)` when `stages/smoke_runs.jsonl` holds a passing smoke run of a library
+version inside its extra's lower bound (design/history/0006), else `supported` (registered, documented,
+contract-tested offline). Then the one claim about the stages the README may make, with its counts, and
+the user's own stages. `--markdown` prints the table as `docs/stages.md` holds it.
 
 ### 13.2 Terminal output
 
@@ -1016,6 +1026,12 @@ Guarantees 34 and 35 are proposed in [changes/0002](changes/0002-established-pac
     model that needs `trust_remote_code` is refused with its reason (change 0007).
 46. **Prefixes apply in-process.** `st` sends a model's documented query and passage prefixes (or its
     `query`/`document` prompts), and the plan shows them, as `ollama` does (D-042).
+43. **Every listed stage is supported.** Every built-in stage has a row in `docs/stages.md` (and in
+    `stages/catalog.toml`) with its tier, extra, licence and level, and passes its kind's contract test in
+    the default suite; a stage without a row, or a row without a stage, fails the test (change 0007).
+44. **"Tested against" is what was run.** A stage is shown as smoke-tested only with a passing entry in the
+    smoke record whose library version is inside its extra's bounds; the README's counts and claim equal
+    what `ragcourt stages` prints; no README sentence names a stage as better.
 
 ## 17. Implemented and planned
 

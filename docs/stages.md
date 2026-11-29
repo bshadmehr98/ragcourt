@@ -131,6 +131,45 @@ with the rerankers listed.
 When a reranker call fails even after its retries, that question keeps its retrieval order and the
 failure is counted under the board; five failures in a row stop the run.
 
+## Tiers and levels
+
+Every built-in stage, and the models named for one, with its tier (default: in the default search; 1:
+opt-in, no new dependency; 2: opt-in, needs an extra; 3: opt-in, a chat call per document window) and its
+level: **supported** (registered, documented, contract-tested in the default suite), **smoke-tested** (run
+once for real with its library or model; date and devices) or **measured** (ranked with intervals in a
+recorded run, on that corpus only). The level says what was run, never which is better. `ragcourt stages`
+prints the same table.
+
+<!-- stages table: `ragcourt stages --markdown` -->
+| Kind | Name | Tier | Needs | Licence | Level |
+|---|---|---|---|---|---|
+| chunker | `fixed` | default | - | - | measured (the demo's recorded run) |
+| chunker | `recursive` | default | - | - | measured (the demo's recorded run) |
+| chunker | `sentence` | default | - | - | measured (the demo's recorded run) |
+| chunker | `markdown` | default | - | - | measured (the demo's recorded run) |
+| chunker | `chonkie.token` | 1 | pip install 'ragcourt[chonkie]' | MIT | supported |
+| chunker | `chonkie.sentence` | 1 | pip install 'ragcourt[chonkie]' | MIT | supported |
+| chunker | `chonkie.recursive` | 1 | pip install 'ragcourt[chonkie]' | MIT | supported |
+| chunker | `langchain.recursive` | 1 | pip install 'ragcourt[langchain]' | MIT | supported |
+| chunker | `langchain.markdown` | 1 | pip install 'ragcourt[langchain]' | MIT | supported |
+| embedder | `ollama` | default | Ollama and the model (ollama pull MODEL) | the model's | measured (the demo's recorded run) |
+| embedder | `endpoint` | 1 | an OpenAI-compatible /embeddings endpoint in ragcourt.toml | the endpoint's | supported |
+| embedder | `st` | 2 | pip install 'ragcourt[local]' (torch); the model, downloaded after your yes | the model's | supported |
+| retriever | `dense` | default | an embedder | - | measured (the demo's recorded run) |
+| retriever | `bm25` | default | - | - | measured (the demo's recorded run) |
+| retriever | `hybrid` | default | an embedder | - | measured (the demo's recorded run) |
+| reranker | `none` | default | - | - | measured (the demo's recorded run) |
+| reranker | `llm` | default | a chat model (the reranker role) | the model's | measured (the demo's recorded run) |
+| reranker | `endpoint` | 1 | a /rerank endpoint in ragcourt.toml | the endpoint's | supported |
+| reranker | `cross-encoder` | 2 | pip install 'ragcourt[local]' (torch); the model, downloaded after your yes | the model's | supported |
+| model | `nomic-embed-text` | default | embedder ollama; download 0.27 GB | Apache-2.0 | measured (the demo's recorded run) |
+| model | `embeddinggemma` | default | embedder ollama; download 0.62 GB | Gemma Terms | measured (the demo's recorded run) |
+| model | `mxbai-embed-large` | default | embedder ollama; download 0.67 GB | Apache-2.0 | measured (the demo's recorded run) |
+| model | `st:model=sentence-transformers/all-MiniLM-L6-v2` | 2 | embedder st; download 0.09 GB | Apache-2.0 | supported |
+| model | `cross-encoder:model=cross-encoder/ms-marco-MiniLM-L6-v2` | 2 | reranker cross-encoder; download 0.09 GB | Apache-2.0 | supported |
+| model | `gemma4` | default | reranker llm (and writer, judge, doctor); download 6.6 GB | Gemma Terms | measured (the demo's recorded run) |
+<!-- end of the stages table -->
+
 ## Your own stage, in one file
 
 Put a Python file in `ragcourt_stages/` in your project (or the folder `stages_dir` or `--stages` names).

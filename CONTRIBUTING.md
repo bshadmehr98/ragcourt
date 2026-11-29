@@ -87,7 +87,7 @@ changes:
 
 | To add | Touch | Design |
 |---|---|---|
-| a chunker, embedder, retriever or reranker | one file in `src/ragcourt/stages/<kind>/` with its decorator (or in the user's `ragcourt_stages/`) | §7 |
+| a chunker, embedder, retriever or reranker | one file in `src/ragcourt/stages/<kind>/` with its decorator, and its entry in `stages/catalog.toml` (or one file in the user's `ragcourt_stages/`) | §7 |
 | an audit check | one file in `src/ragcourt/core/audit/` and its line in the list of checks | §5.1 |
 | a question category | one file in `src/ragcourt/core/categories/`, its prompt in `src/ragcourt/prompts/`, its line in the list | §6.7 |
 | a blame mechanism | one function in the file of its stage in `src/ragcourt/core/blame/`, its place in that stage's ordered list | §9.1 |

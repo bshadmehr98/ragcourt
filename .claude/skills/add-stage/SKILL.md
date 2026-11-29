@@ -32,5 +32,10 @@ signature; a new kind, a change to a signature, or a new extra is a design chang
    embedder and the scripted model, including its edge cases (empty text, one long line, Unicode); the
    kind's contract test in `tests/contract/`; for an adapter or a model-backed stage, a marked test with
    the real library or model (`real-model-tests`).
-8. `sync-docs`: `docs/stages.md` (the table of built-in stages and what each needs), the extras in
-   `README.md`, an example if it shows a new idea.
+8. **The catalog** (change 0007): an entry in `src/ragcourt/stages/catalog.toml` with its tier, needs,
+   licence (and extra and library for an adapter). The contract test `tests/contract/test_every_stage.py`
+   then runs it; a stage that calls a model gets the fakes there. Its level is computed, never written:
+   `tests/real/test_smoke_stages.py` smoke-tests it for real (`real-model-tests`).
+9. `sync-docs`: `docs/stages.md` (paste `ragcourt stages --markdown` into its levels table), the README's
+   claim (the sentence `ragcourt stages` prints), the extras in `README.md`, an example if it shows a new
+   idea.

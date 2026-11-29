@@ -765,3 +765,21 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   6. The default cross-encoder is `cross-encoder/ms-marco-MiniLM-L6-v2`, the hub's current name for the
      same model (the old `-L-6-` name redirects).
 - **Status:** designer's choice.
+
+## D-065: The catalog and the smoke record ship in the package  (2026-11-29)
+
+- **Question:** change 0007 says levels are shown in `docs/stages.md` and by `ragcourt stages`, and that
+  smoke runs are recorded in `design/history/0006-smoke-runs.md`. Neither `docs/` nor `design/` is in the
+  wheel, so an installed ragcourt could not print a level.
+- **Choice:** two plain files beside the stages: `stages/catalog.toml` (each built-in's tier, needs,
+  licence, extra and library, and the models named for a stage) and `stages/smoke_runs.jsonl` (one line
+  per smoke run, appended by `tests/real/test_smoke_stages.py`, no score). The history note describes the
+  format and how runs are made; `docs/stages.md` holds the table `ragcourt stages --markdown` prints, and
+  a test fails when they differ. The level is computed: `measured` from the demo's recorded run, else
+  `smoke-tested` from a passing run inside the extra's lower bound (read from the installed package's
+  metadata), else `supported`. Adding a stage is its file and one entry in the catalog (the "one line in
+  a list" of CONTRIBUTING.md), which the contract test then picks up.
+- **Also:** the lists of `--embedders`, `--retrievers` and `--rerankers` keep a spec's parameters
+  together: after a comma, a `key=value` piece belongs to the spec before it, so
+  `--retrievers 'dense,hybrid:fusion=convex,alpha=0.5'` is two retrievers; a list with `;` is split on it.
+- **Status:** designer's choice.

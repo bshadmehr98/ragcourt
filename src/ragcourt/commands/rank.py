@@ -26,11 +26,20 @@ HELP = "rank pipelines on your documents with intervals, and blame every miss (s
 
 
 def names(text: str | None, separator: str = ",") -> tuple[str, ...] | None:
-    """A list from a flag. Chunker specs hold commas (``recursive:size=256,overlap=32``), so they are
-    separated by ``;``."""
+    """A list from a flag. Specs hold commas (``recursive:size=256,overlap=32``): a list holding ``;`` is
+    separated by it; otherwise a ``key=value`` piece after a comma belongs to the spec before it, so
+    ``dense,hybrid:fusion=convex,alpha=0.5`` is two retrievers (change 0007)."""
     if not text:
         return None
-    return tuple(part.strip() for part in text.split(separator) if part.strip())
+    if ";" in text:
+        separator = ";"
+    specs: list[str] = []
+    for part in (piece.strip() for piece in text.split(separator)):
+        if specs and separator == "," and "=" in part and ":" not in part:
+            specs[-1] += f",{part}"
+        elif part:
+            specs.append(part)
+    return tuple(specs)
 
 
 def register(add_parser: AddParser, common: argparse.ArgumentParser) -> None:
@@ -56,8 +65,8 @@ def register(add_parser: AddParser, common: argparse.ArgumentParser) -> None:
     parser.add_argument("--k", type=int, help="how many chunks count (default 5)")
     parser.add_argument("--embedders", metavar="LIST", help="embedders to compare, comma-separated")
     parser.add_argument("--chunkers", metavar="LIST", help="chunkers to compare; separate specs with ';'")
-    parser.add_argument("--retrievers", metavar="LIST", help="retrievers to compare, comma-separated")
-    parser.add_argument("--rerankers", metavar="LIST", help="rerankers to compare, comma-separated")
+    parser.add_argument("--retrievers", metavar="LIST", help="retrievers to compare, comma- or ';'-separated")
+    parser.add_argument("--rerankers", metavar="LIST", help="rerankers to compare, comma- or ';'-separated")
     parser.add_argument(
         "--budget-minutes", type=float, metavar="M", help="stop before a step that would pass M minutes"
     )

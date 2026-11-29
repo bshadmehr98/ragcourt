@@ -133,10 +133,17 @@ version in [examples/own_pipeline.py](https://github.com/bshadmehr98/ragcourt/bl
    blurred, a look-alike passage, demoted by the reranker…). It is `confirmed` when another pipeline
    measured in the same run finds the answer. No model is ever asked who is to blame.
 
-What is in the box: 9 chunkers (its own, and adapters for chonkie and LangChain splitters), embedders
+What is in the box: its own chunkers and adapters for the chonkie and LangChain splitters, embedders
 through Ollama, any OpenAI-compatible endpoint or sentence-transformers, `dense`, `bm25` and `hybrid`
 retrieval, LLM and cross-encoder rerankers, 8 audit checks, and one file to add your own of each. The core
 installs **no dependencies**: it is the Python standard library.
+
+ragcourt supports 9 chunkers, 3 embedders (with 6 models named), 3 retrievers and 4 rerankers; every stage
+is contract-tested in the default suite. Of these 25 stages and models, 0 are smoke-tested against the real
+library or model and 14 were ranked in the demo's recorded run (levels and dates in docs/stages.md). It does
+not tell you which is best in general: it measures them on your documents. `ragcourt stages` lists each
+one with its level: *supported* (contract-tested offline), *smoke-tested* (run once for real, dated) or
+*measured* (ranked in a recorded run).
 
 **Nothing happens blindly.** Before any model is called you see which model does each job and what it is
 shown; the judge's prompts and every verdict's reason are yours to read.

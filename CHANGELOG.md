@@ -10,6 +10,10 @@ design changed is in [`design/changes/`](design/changes/).
 
 - `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
   scripts doctor's prompts without subclassing it; the doctor example and chapter 23 use it.
+- `ragcourt stages`: every built-in stage and named model with its tier, needs, licence and level
+  (`supported`, `smoke-tested` with its date and devices, or `measured`), computed from the smoke record
+  and the demo; the README says exactly that and nothing stronger; `tests/real/test_smoke_stages.py`
+  records smoke runs ([design/changes/0007-more-stages.md](design/changes/0007-more-stages.md), D-065).
 - `ragcourt demo`: in under a minute, with no model and no network, a live audit of the bundled documents
   and a real run on them recorded with local models, labelled as recorded; the README now opens with its
   output ([design/changes/0003-demo-and-readme.md](design/changes/0003-demo-and-readme.md)).

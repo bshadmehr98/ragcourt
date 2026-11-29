@@ -18,6 +18,9 @@ argument-hint: "<version>"
    models, as design §13.1 says.
    For the first release on PyPI: the install lines in `README.md` and
    `tutorial/02-install-and-first-run.md` become `pip install ragcourt`, and their notes about PyPI go.
+   Run the smoke suite again on the owner's machine, with and without the GPU
+   (`design/history/0006-smoke-runs.md`), so the levels in `ragcourt stages`, `docs/stages.md` and the
+   README hold for this version.
 5. `verify-before-done` (with `real-model-tests` run, or the reason they were not), then `open-pr`
    (claude[bot] reviews it). The maintainer merges.
 6. After the merge, on `main`: `git tag -a v<version> -m "ragcourt <version>"`. **Ask the maintainer
