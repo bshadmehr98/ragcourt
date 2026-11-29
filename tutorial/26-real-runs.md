@@ -1,9 +1,16 @@
-# 19. Real runs: what we tested and what we saw
+# 26. Real runs: what we tested and what we saw
 
 Everything in this chapter was run on the maintainer's laptop in November 2026, with real local models:
 an Intel i9-14900HX, 30 GB of RAM, an NVIDIA RTX 4060 with 8 GB, Ollama 0.34.4. The scripts and full
 notes are in [design/history/](../design/history/). Your numbers will differ: that is the point of
 measuring on your own documents.
+
+**What you will learn**
+
+- how the default models were chosen, and what local models get wrong;
+- what real documents look like to a RAG pipeline (HTML menus, silent truncation, chunks that cut answers);
+- full ragcourt runs on four sets of documents, step by step, and what each one showed;
+- public datasets with exact-quote gold answers, to test retrieval on.
 
 ## 1. Choosing the default models
 
@@ -23,11 +30,11 @@ Before writing ragcourt, we measured which local models could do the work
 
 **Chat models** writing 20 questions each with an exact quote: `gemma4` 19 of 20 quotes found in the text,
 `qwen3:4b` 14, `llama3.2:3b` 13 of 17, `qwen3:1.7b` 7 of 21. All of them sometimes wrote bare identifiers
-as "questions" and lines of code as "quotes", which is why the code rules of chapter 8 exist.
+as "questions" and lines of code as "quotes", which is why the code rules of chapter 14 exist.
 
 **Judges**: with a plain prompt, `gemma4` graded "I need more context" as a correct answer. Smaller models
 graded `UNKNOWN` as correct again and again. This is why the judge got a strict prompt and must pass a
-40-case self-test before it is used (chapter 9). With the final prompts, `gemma4` scores 98%.
+40-case self-test before it is used (chapter 15). With the final prompts, `gemma4` scores 98%.
 
 **Lesson**: `gemma4` plus three fast embedders fit together in 8 GB, so they became the defaults.
 
@@ -71,7 +78,7 @@ Measured with an over-long text:
 
 Ollama cuts the rest silently. A chunker ranked with `bge-m3` at 8,192 tokens would have been read only to
 2,048, with no warning. **Lesson**: ragcourt asks for the full length and measures the limit in force
-(chapter 5).
+(chapters 3 and 5).
 
 ## 5. How often does naive chunking cut the answer?
 
@@ -199,7 +206,7 @@ What it showed:
 - **A bug in ragcourt**: at the retriever step, `dense` was carried forward although `hybrid` and `bm25`
   were separably better on held-out questions. On dev all three were tied, and the tie-break put "fewer
   tokens per question" before the dev score. Fixed: among ties the higher dev score now comes first, and a
-  choice that held-out questions show to be behind is pointed out (chapter 11).
+  choice that held-out questions show to be behind is pointed out (chapter 12).
 - **The `llm` reranker helps overall and hurts sometimes**: it lifted the score by 0.11 but pushed 7
   answers out of the top 5 (`ranking.reranker_demoted`, confirmed: without the reranker they were found),
   several from rank 1 to below 15 on dense PubMed passages.
@@ -292,4 +299,5 @@ answers as exact quotes in whole documents ([0005](../design/history/0005-rag-da
 You can turn one into ragcourt questions with `--questions-file` (chapter 14): each gold excerpt becomes a
 `quote`. A ready-made converter is planned.
 
-Next: [troubleshooting](20-troubleshooting.md).
+**Next:** [the glossary](27-glossary.md). When something goes wrong:
+[troubleshooting](../docs/troubleshooting.md).

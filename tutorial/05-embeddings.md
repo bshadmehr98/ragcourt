@@ -1,8 +1,22 @@
-# 5. Embeddings: turning text into numbers
+# 5. Embeddings and vector search
 
-An **embedding model** turns a text into a **vector**: a list of a few hundred numbers. Texts with similar
-meaning get vectors that point in similar directions. The question gets a vector too, and the retriever
-looks for the chunks whose vectors are closest to it (chapter 6).
+**What you will learn**
+
+- what an embedding is, and how it lets a computer compare meanings;
+- cosine similarity, and dense (vector) search;
+- three details of real embedding models that change results: the limit in force, prefixes, token counts;
+- which embedders ragcourt can compare, and the cache that makes repeated runs cheap.
+
+## Text as a direction
+
+An **embedding model** (an **embedder**) turns a text into a **vector**: a list of a few hundred numbers.
+It was trained so that texts with similar meaning get vectors that point in similar directions. "How long
+until a failed job is tried again?" and "The first retry waits 10 seconds" share almost no words, but a
+good embedder puts them close together.
+
+How close two vectors point is measured by **cosine similarity**: 1 for the same direction, 0 for
+unrelated, -1 for opposite. (For vectors of length 1 it is just the sum of the products of their
+numbers.)
 
 ```python
 from ragcourt.testing import FakeEmbedder
@@ -19,20 +33,79 @@ question, near, far = embedder.embed(
 
 
 def cosine(a: list[float], b: list[float]) -> float:
-    return sum(x * y for x, y in zip(a, b))
+    return sum(x * y for x, y in zip(a, b))  # the fake's vectors have length 1
 
 
 assert cosine(question, near) > cosine(question, far)
 ```
 
-**Closeness** is measured by **cosine similarity**: 1 means the same direction, 0 unrelated.
+(The fake embedder hashes words, so it only sees shared words. Real models see meaning; that difference
+is exactly what ragcourt's `paraphrase` questions test, chapter 14.)
 
-## Models
+## Dense search
 
-ragcourt compares the embedders listed in `[models] embedders`. Any Ollama embedding model works: write
-its name (`nomic-embed-text`, `bge-m3`, `qwen3-embedding:0.6b`). Models we measured on an 8 GB GPU:
+**Dense search** (vector search) is retrieval with embeddings:
 
-| Model | Texts per second | Vector size | Input limit |
+1. once, embed every chunk;
+2. for each question, embed the question;
+3. compare the question's vector with every chunk's vector, and return the chunks with the highest cosine
+   similarity, best first.
+
+ragcourt's `dense` retriever does exactly this, comparing with **every** chunk. Vector databases usually
+use an approximate index to go faster, which can lose a chunk; ragcourt's search is exact, so a miss is
+never the index's fault (fine up to about 200,000 chunks).
+
+```python
+from ragcourt import stages
+from ragcourt.testing import FakeEmbedder
+
+stages.load_builtins()
+chunks = [
+    "The first retry waits 10 seconds.",
+    "The dashboard shows queue age.",
+    "Jobs that raise Abort are never retried.",
+]
+embedder = FakeEmbedder()
+vectors = embedder.embed(chunks).vectors
+
+
+def embed_query(text: str) -> list[float]:
+    return embedder.embed([text], as_query=True).vectors[0]
+
+
+search = stages.find("retriever", "dense").function(chunks, vectors, embed_query)
+best_index, best_score = search("how long does the first retry wait", 3)[0]
+assert best_index == 0 and 0 < best_score <= 1
+```
+
+Dense search finds answers worded differently from the question. It can miss exact names and numbers
+(`max_inflight`, `HMAC-SHA256`, `9187`), which a vector blurs into "something about configuration";
+chapter 6 is the remedy.
+
+## Three details that change results
+
+**The input limit in force.** As chapter 3 said, a model reads at most so many tokens and drops the rest
+without a warning, and Ollama reads *less* than some models advertise unless asked. ragcourt asks for the
+full length and measures the limit in force with one over-long text, once per model (kept in
+`.ragcourt/cache/limits.json`).
+
+**Prefixes.** Some models want a marker before questions and another before passages
+(`nomic-embed-text`: `search_query: ` and `search_document: `). ragcourt adds each model's documented
+prefixes. To measure without them: `ollama:model=nomic-embed-text,query_prefix=,document_prefix=`. On the
+texts the maintainer tried, they changed results by a few questions either way, which is why ragcourt
+lets you measure it ([models](../docs/models.md#embedding-models-limits-prefixes-counts)).
+
+**Token counts.** Through Ollama each chunk is embedded in its own call, so the token count Ollama
+reports is that chunk's own. This is what lets the audit say a chunk is over the limit, measured rather
+than guessed.
+
+## Which embedders
+
+ragcourt compares the embedders in `[models] embedders`, by default `nomic-embed-text`, `embeddinggemma`
+and `mxbai-embed-large`. Any Ollama embedding model works: write its name (`bge-m3`,
+`qwen3-embedding:0.6b`). Measured on an 8 GB GPU (chapter 26):
+
+| Model | Texts per second | Vector size | Input limit (advertised) |
 |---|---|---|---|
 | `all-minilm` | 125 | 384 | 512 (Ollama reads 256 by default) |
 | `nomic-embed-text` | 107 | 768 | 2,048 |
@@ -41,36 +114,20 @@ its name (`nomic-embed-text`, `bge-m3`, `qwen3-embedding:0.6b`). Models we measu
 | `bge-m3` | 44 | 1,024 | 8,192 (Ollama reads 2,048 by default) |
 | `qwen3-embedding:0.6b` | 8 | 1,024 | 32,768 |
 
-Faster is not better: which one finds your answers is what `rank` measures.
+Faster is not better: which one finds *your* answers is what `rank` measures. In the real runs the three
+defaults were usually within a few points of each other, and the intervals said so.
 
-## Three details that change results
+Other embedders:
 
-**The input limit in force.** A model reads at most so many tokens and drops the rest without a warning.
-Ollama reads *less* than some models advertise unless asked: we measured `bge-m3` reading 2,048 of its
-8,192 tokens. ragcourt asks for the full length and measures the limit actually in force with one
-over-long text, once per model (kept in `.ragcourt/cache/limits.json`).
-
-**Prefixes.** Some models want a marker before questions and another before passages (`nomic-embed-text`:
-`search_query:` and `search_document:`). ragcourt adds each model's documented prefixes. To compare
-without them: `ollama:model=nomic-embed-text,query_prefix=,document_prefix=`. On the texts we tried, they
-changed results by a few questions either way, which is why ragcourt lets you measure it.
-
-**Token counts.** Each chunk is embedded in its own call, so the token count Ollama reports is that chunk's
-own. This is what lets the audit measure sizes and flag chunks over the limit.
+- **An endpoint**: any OpenAI-compatible server (a hosted API, vLLM, llama.cpp, LM Studio), named
+  `endpoint:NAME/MODEL` once configured (chapter 19). Its sizes are estimated.
+- **sentence-transformers**, in-process: the `st` embedder (`pip install 'ragcourt[local]'`, brings torch).
+- **Your own** (chapter 21).
 
 ## The cache
 
-Embedding is the slow part. Every vector is kept in `.ragcourt/cache/embeddings/` (plain files: a list of
-text hashes and the vectors), so a second run with the same documents embeds nothing, and changing one
-document embeds only its chunks. `ragcourt cache clear` deletes it.
+Embedding is the slow part of a search. Every vector is kept in `.ragcourt/cache/embeddings/` (plain
+files: the texts' hashes and the vectors), so a second run with the same documents embeds nothing, and
+changing one document embeds only its new chunks. `ragcourt cache clear` deletes it (chapter 24).
 
-## Other embedders
-
-- **An endpoint**: any OpenAI-compatible server (a hosted API, vLLM, llama.cpp, LM Studio), named as
-  `endpoint:NAME/MODEL` after you configure it (chapter 15). Token counts are estimated unless you give a
-  tokenizer: `endpoint:model=endpoint:openai/text-embedding-3-small,tokenizer=tiktoken:cl100k_base` (needs
-  `pip install 'ragcourt[tokens]'`).
-- **sentence-transformers** in-process: the `st` embedder (`pip install 'ragcourt[local]'`, brings torch).
-- **Your own** (chapter 16).
-
-Next: [retrieval](06-retrieval.md).
+**Next:** [keyword search with BM25](06-keyword-search.md).
