@@ -473,7 +473,8 @@ model after the plan, with its stage, whether it is on the machine and, when not
 size from the model card (or "size unknown"); a missing one is downloaded only after the user's yes (or
 `--yes`), and only its id is sent (ragcourt sets `HF_HUB_DISABLE_TELEMETRY` and
 `HF_HUB_DISABLE_IMPLICIT_TOKEN` unless the user did). The list also holds the `st` model a `semantic`
-chunker names and the tiktoken encoding file `langchain.token` needs (fetched from
+chunker names and the tiktoken encoding file `langchain.token` (or an `endpoint` embedder with
+`tokenizer=tiktoken:...`) needs (fetched from
 `openaipublic.blob.core.windows.net` only after the same yes). A model that needs `trust_remote_code` is
 refused with the reason: its own Python from the hub would run unshown (§12's rule). A model is loaded once per process (a reranker is
 called once per question). `st` applies each model's documented question and passage prefixes, from its

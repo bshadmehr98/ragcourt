@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from ragcourt.errors import ConfigError, ExtraMissing
 from ragcourt.stages import embedder
+from ragcourt.stages.tiktoken_files import check_encoding
 from ragcourt.types import Embedded, ModelClient
 
 Counter = Callable[[str], int]
@@ -40,24 +41,28 @@ class EndpointEmbedder:
         return Embedded(vectors, counts)
 
 
-def tiktoken_counter(name: str) -> Counter:
-    """Token counts from a tiktoken encoding (the ``tokens`` extra)."""
+def tiktoken_counter(name: str, *, allow_download: bool = False) -> Counter:
+    """Token counts from a tiktoken encoding (the ``tokens`` extra); its file is fetched only after the
+    user's yes (``stages/tiktoken_files.py``, change 0007)."""
     try:
         import tiktoken  # noqa: PLC0415 (an optional extra, imported only when used)
     except ImportError as error:
         raise ExtraMissing("Counting with tiktoken needs it: pip install 'ragcourt[tokens]'.") from error
+    check_encoding(name, allow_download=allow_download)
     encoding = tiktoken.get_encoding(name)
     return lambda text: len(encoding.encode(text))
 
 
 @embedder("endpoint")
-def endpoint(
+def endpoint(  # noqa: PLR0913 (the client, five spec keys, and the consent ragcourt gives)
     client: ModelClient,
     model: str = "",
     max_tokens: int = 0,
     query_prefix: str = "",
     document_prefix: str = "",
     tokenizer: str = "",
+    *,
+    allow_download: bool = False,
 ) -> EndpointEmbedder:
     """An endpoint model, e.g. ``endpoint:openai/text-embedding-3-small``."""
     if not model.startswith("endpoint:"):
@@ -66,7 +71,8 @@ def endpoint(
         )
     if tokenizer and not tokenizer.startswith("tiktoken:"):
         raise ConfigError(f"tokenizer {tokenizer!r}: write tiktoken:<encoding>, e.g. tiktoken:cl100k_base.")
-    counter = tiktoken_counter(tokenizer.removeprefix("tiktoken:")) if tokenizer else None
+    encoding = tokenizer.removeprefix("tiktoken:")
+    counter = tiktoken_counter(encoding, allow_download=allow_download) if tokenizer else None
     label = f"{tokenizer} (measured)" if tokenizer else "unknown (sizes estimated)"
     server = client.show(model).name
     return EndpointEmbedder(

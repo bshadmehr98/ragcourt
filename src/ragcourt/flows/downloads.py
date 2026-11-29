@@ -46,22 +46,26 @@ def _needed(kind: str, spec: StageSpec) -> list[LocalModel]:
         return _needed("embedder", parse_spec(str(given["model"])))  # semantic:model=st:model=NAME
     if not takes(function, "allow_download"):
         return []
-    if takes(function, "encoding"):
-        encoding = str(given.get("encoding", default_of(function, "encoding")))
+    tokenizer = str(given.get("tokenizer", ""))
+    if takes(function, "encoding") or tokenizer.startswith("tiktoken:"):
+        encoding = str(
+            given.get("encoding", default_of(function, "encoding") or tokenizer.removeprefix("tiktoken:"))
+        )
         here = encoding_on_machine(encoding)
         stage = f"{kind} {spec.name}"
         return [LocalModel(stage, f"tiktoken {encoding}", here, "size unknown", ENCODING_HOST)]
     model = str(given.get("model", default_of(function, "model") or ""))
-    if not model:
+    if not model or model.startswith(ENDPOINT_PREFIX):  # an endpoint's model runs on its server
         return []
     refuse_remote_code(model)
     return [LocalModel(f"{kind} {spec.name}", model, on_machine(model), size_text(model), HUB_HOST)]
 
 
 def _is_stage(kind: str, name: str) -> bool:
-    """True for a stage spec; an Ollama model or an endpoint model is not one."""
+    """True for a stage spec; an Ollama model or an endpoint model is not one (the ``endpoint`` stage's
+    own spec, ``endpoint:model=...,tokenizer=...``, is)."""
     if name.startswith(ENDPOINT_PREFIX):
-        return False
+        return kind == "embedder" and "=" in name
     return name.split(":", maxsplit=1)[0] in stages.names(kind)
 
 

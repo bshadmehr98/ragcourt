@@ -25,7 +25,8 @@ name:key=value,key=value
   spec (`recursive:256`).
 - A parameter is any keyword argument of the stage's function that has a default. Arguments ragcourt
   passes itself cannot be set in a spec: a retriever's `chunks`, `vectors` and `embed_query`; `client`,
-  `embed`, `allow_download` and `keep_rewrite` for any stage; a reranker's `prompt` and `seed`
+  `embed`, `allow_download`, `keep_rewrite` and `note_unreadable` for any stage; a reranker's `prompt`
+  and `seed`
   ([what each is](#what-ragcourt-gives-a-stage)).
 - In a list of specs (`--retrievers`, `--rerankers`, `--embedders`), a piece after a comma whose first
   `=` comes before any `:` is a parameter of the spec before it: `dense,hybrid:fusion=convex,alpha=0.5` is
@@ -105,7 +106,7 @@ An embedder is named in `[models] embedders`, `--embedders`, `--embedder`, or by
 `endpoint:NAME/MODEL` is short for `endpoint:model=endpoint:NAME/MODEL`: its sizes are estimated and its
 limit is unknown. A name starting with `endpoint:` that holds an `=` is a spec of the `endpoint` stage, so
 `endpoint:model=endpoint:openai/text-embedding-3-small,tokenizer=tiktoken:cl100k_base,max_tokens=8191`
-counts sizes exactly and checks them against the model's limit. Its price in `[prices]` is the one of its
+counts sizes exactly (a missing tiktoken file is listed in the plan and fetched only after your yes) and checks them against the model's limit. Its price in `[prices]` is the one of its
 `model`.
 
 An embedder is a factory: called with its parameters (and the model client, when it takes a parameter
@@ -290,6 +291,7 @@ set them:
 | `embed` | any stage | `embed(texts) -> list[vector]`: texts embedded as documents through the embedding cache, with the chunker's `model` or the pipeline's embedder |
 | `allow_download` | any stage | `True` only when you agreed in the plan to download the stage's in-process model |
 | `keep_rewrite` | a retriever | `keep_rewrite(question, texts)`: note what was searched in the question's place, kept in the results |
+| `note_unreadable` | a chunker | `note_unreadable()`: count one model reply that could not be read; the count is kept in the costs (`unreadable_replies`) and said under the board |
 
 A chunker that takes `client`, `embed` or `allow_download` calls a model, so it is not run before the plan
 is shown, and the plan's chunk counts leave it out.
