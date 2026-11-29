@@ -869,3 +869,19 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
      gated) can be named and is listed with its licence (owner, 2026-11-29: listed and usable, never a
      default).
 - **Status:** designer's choice.
+
+## D-071: Licences read from the model cards; how the real-model runs are made  (2026-11-29)
+
+- **Licences**, read from the Hugging Face model API (`cardData.license`) on 2026-11-29:
+  `answerdotai/answerai-colbert-small-v1` Apache-2.0, `prithivida/Splade_PP_en_v1` Apache-2.0,
+  `naver/splade-v3` CC-BY-NC-SA-4.0 and gated, and the cross-encoders of the catalog (bge-reranker-v2-m3,
+  mxbai-rerank-base-v1, Qwen3-Reranker-0.6B, gte-reranker-modernbert-base) Apache-2.0, as listed.
+  `embeddinggemma-2`: its Ollama manifest has no licence layer and its library page names none, so the
+  catalog says "unknown" rather than guessing Gemma Terms.
+- **The CPU run** cannot ask Ollama per request to stay off the GPU (ragcourt's client sends no
+  `num_gpu`), so the smoke and speed tests name CPU-only aliases, `rc-<model>-cpu`, created locally from
+  the same weights with `num_gpu 0` (no download), through `RAGCOURT_TEST_OLLAMA_ALIAS`; in-process models
+  get `CUDA_VISIBLE_DEVICES=`. The smoke entries share one project folder, so the quick look's questions
+  are written once; the bge-m3 measurement copies an earlier run's questions, judge record and cache
+  (never writing beside the corpus), so both of its runs score the same questions.
+- **Status:** designer's choice.

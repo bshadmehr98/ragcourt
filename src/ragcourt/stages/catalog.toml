@@ -340,14 +340,14 @@ download = "4.7 GB"
 name = "embeddinggemma-2:270m"
 stage = "embedder ollama"
 tier = "1"
-licence = "Gemma Terms (to confirm)"
+licence = "unknown (Ollama gives none; Gemma-based)"
 download = "0.3 GB"
 
 [[model]]
 name = "embeddinggemma-2:570m"
 stage = "embedder ollama"
 tier = "1"
-licence = "Gemma Terms (to confirm)"
+licence = "unknown (Ollama gives none; Gemma-based)"
 download = "1.0 GB"
 
 [[model]]
@@ -508,14 +508,14 @@ download = "0.6 GB"
 name = "colbert:model=answerdotai/answerai-colbert-small-v1"
 stage = "reranker colbert"
 tier = "2"
-licence = "Apache-2.0 (to confirm on its model card)"
+licence = "Apache-2.0 (its model card)"
 download = "0.13 GB"
 
 [[model]]
 name = "sparse:model=prithivida/Splade_PP_en_v1"
 stage = "retriever sparse"
 tier = "2"
-licence = "Apache-2.0 (to confirm on its model card)"
+licence = "Apache-2.0 (its model card)"
 download = "unknown"
 
 [[model]]
