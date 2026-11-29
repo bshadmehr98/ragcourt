@@ -167,7 +167,7 @@ The `st` embedder, the `cross-encoder` and `colbert` rerankers, the `sparse` ret
   endpoint, at your own risk.
 - **Loaded once** per run, so a reranker called once per question does not load it again.
 - **Prefixes.** `st` adds the documented prefixes of e5 (`query: ` / `passage: `), the English bge models
-  and arctic v2, else the model's own `query` and `document` prompts; `query_prefix` and
+  else the model's own `query` and `document` prompts; `query_prefix` and
   `document_prefix` change them.
 
 ## Chat models in stages

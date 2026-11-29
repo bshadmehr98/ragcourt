@@ -760,7 +760,7 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   4. **Loaded once per process**, by an `lru_cache` of four models in `stages/local_models.py`: the one
      module-level cache beside the registry, because a reranker is a function called once per question
      and the alternative, a factory kind for rerankers, would change §7.1's signature.
-  5. **Prefixes in `st`** come from a table of model cards (e5, bge English, arctic v2), else from the
+  5. **Prefixes in `st`** come from a table of model cards (e5, bge English), else from the
      model's own `query` and `document` prompts; the plan prints every candidate embedder's prefixes.
   6. The default cross-encoder is `cross-encoder/ms-marco-MiniLM-L6-v2`, the hub's current name for the
      same model (the old `-L-6-` name redirects).
@@ -875,7 +875,10 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
 - **Licences**, read from the Hugging Face model API (`cardData.license`) on 2026-11-29:
   `answerdotai/answerai-colbert-small-v1` Apache-2.0, `prithivida/Splade_PP_en_v1` Apache-2.0,
   `naver/splade-v3` CC-BY-NC-SA-4.0 and gated, and the cross-encoders of the catalog (bge-reranker-v2-m3,
-  mxbai-rerank-base-v1, Qwen3-Reranker-0.6B, gte-reranker-modernbert-base) Apache-2.0, as listed.
+  mxbai-rerank-base-v1, gte-reranker-modernbert-base) Apache-2.0, as listed. Two rows of the record are
+  left out: `Snowflake/snowflake-arctic-embed-m-v2.0` needs `trust_remote_code` (refused; reach it
+  through Ollama's `snowflake-arctic-embed2`), and `Qwen/Qwen3-Reranker-0.6B` is a causal language model,
+  not a cross-encoder checkpoint.
   `embeddinggemma-2`: its Ollama manifest has no licence layer and its library page names none, so the
   catalog says "unknown" rather than guessing Gemma Terms.
 - **The CPU run** cannot ask Ollama per request to stay off the GPU (ragcourt's client sends no

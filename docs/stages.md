@@ -153,7 +153,7 @@ with the rerankers listed.
 | `none` | none | keeps the retriever's order | |
 | `llm` | `model` (the `reranker` role), `top` (20) | one chat call per question: the model orders the first `top` candidates (each cut to 1,200 characters) with the prompt `reranker.llm`; the rest stay below in their order. An unreadable reply keeps the retriever's order | a chat model |
 | `endpoint` | `model` (an `endpoint:NAME/MODEL`) | the endpoint's `/rerank` route (vLLM, llama.cpp, TEI, Jina, Cohere) | an endpoint |
-| `cross-encoder` | `model` (`cross-encoder/ms-marco-MiniLM-L6-v2`) | a sentence-transformers cross-encoder, in-process, loaded once per run; `ragcourt stages` names more models (bge-reranker-v2-m3, mxbai-rerank, Qwen3-Reranker, gte-reranker-modernbert) | extra `local`; downloaded only after your yes |
+| `cross-encoder` | `model` (`cross-encoder/ms-marco-MiniLM-L6-v2`) | a sentence-transformers cross-encoder, in-process, loaded once per run; `ragcourt stages` names more models (bge-reranker-v2-m3, mxbai-rerank, gte-reranker-modernbert) | extra `local`; downloaded only after your yes |
 | `colbert` | `model` (`answerdotai/answerai-colbert-small-v1`) | late interaction: PyLate encodes the question and each candidate into one vector per token; a candidate scores the sum, over the question's tokens, of the best dot product with any of its tokens (MaxSim) | extra `colbert` (PyLate, torch); downloaded only after your yes |
 
 When a reranker call fails even after its retries, that question keeps its retrieval order and the
@@ -229,13 +229,11 @@ prints the same table.
 | model | `st:model=Alibaba-NLP/gte-modernbert-base` | 2 | embedder st; download 0.6 GB | Apache-2.0 | supported |
 | model | `st:model=BAAI/bge-small-en-v1.5` | 2 | embedder st; download 0.13 GB | MIT | supported |
 | model | `st:model=BAAI/bge-base-en-v1.5` | 2 | embedder st; download 0.44 GB | MIT | supported |
-| model | `st:model=Snowflake/snowflake-arctic-embed-m-v2.0` | 2 | embedder st; download 1.2 GB | Apache-2.0 | supported |
 | model | `st:model=sentence-transformers/all-MiniLM-L6-v2` | 2 | embedder st; download 0.09 GB | Apache-2.0 | supported |
 | model | `cross-encoder:model=cross-encoder/ms-marco-MiniLM-L6-v2` | 2 | reranker cross-encoder; download 0.09 GB | Apache-2.0 | supported |
 | model | `cross-encoder:model=BAAI/bge-reranker-v2-m3` | 2 | reranker cross-encoder; download 2.3 GB | Apache-2.0 | supported |
 | model | `cross-encoder:model=mixedbread-ai/mxbai-rerank-base-v1` | 2 | reranker cross-encoder; download 0.7 GB | Apache-2.0 | supported |
 | model | `cross-encoder:model=mixedbread-ai/mxbai-rerank-large-v1` | 2 | reranker cross-encoder; download 1.7 GB | Apache-2.0 | supported |
-| model | `cross-encoder:model=Qwen/Qwen3-Reranker-0.6B` | 2 | reranker cross-encoder; download 1.2 GB | Apache-2.0 | supported |
 | model | `cross-encoder:model=Alibaba-NLP/gte-reranker-modernbert-base` | 2 | reranker cross-encoder; download 0.6 GB | Apache-2.0 | supported |
 | model | `colbert:model=answerdotai/answerai-colbert-small-v1` | 2 | reranker colbert; download 0.13 GB | Apache-2.0 (its model card) | supported |
 | model | `sparse:model=prithivida/Splade_PP_en_v1` | 2 | retriever sparse; download unknown | Apache-2.0 (its model card) | supported |

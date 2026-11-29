@@ -448,12 +448,6 @@ tier = "2"
 licence = "MIT"
 download = "0.44 GB"
 
-[[model]]
-name = "st:model=Snowflake/snowflake-arctic-embed-m-v2.0"
-stage = "embedder st"
-tier = "2"
-licence = "Apache-2.0"
-download = "1.2 GB"
 
 [[model]]
 name = "st:model=sentence-transformers/all-MiniLM-L6-v2"
@@ -490,12 +484,6 @@ tier = "2"
 licence = "Apache-2.0"
 download = "1.7 GB"
 
-[[model]]
-name = "cross-encoder:model=Qwen/Qwen3-Reranker-0.6B"
-stage = "reranker cross-encoder"
-tier = "2"
-licence = "Apache-2.0"
-download = "1.2 GB"
 
 [[model]]
 name = "cross-encoder:model=Alibaba-NLP/gte-reranker-modernbert-base"

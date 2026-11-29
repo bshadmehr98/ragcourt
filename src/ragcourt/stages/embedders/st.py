@@ -33,7 +33,6 @@ KNOWN_PREFIXES: dict[str, tuple[str, str]] = {
     "BAAI/bge-small-en-v1.5": (BGE_QUERY, ""),
     "BAAI/bge-base-en-v1.5": (BGE_QUERY, ""),
     "BAAI/bge-large-en-v1.5": (BGE_QUERY, ""),
-    "Snowflake/snowflake-arctic-embed-m-v2.0": ("query: ", ""),
 }
 
 

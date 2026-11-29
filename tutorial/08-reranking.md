@@ -31,7 +31,7 @@ assert reorder(retrieved, scores) == [9, 1, 3, 7]  # sorted by score; ties keep 
 | `none` | keeps the retriever's order | — |
 | `llm` | a chat model (the `reranker` role, `gemma4` by default) reads the question and the top 20 candidates and returns them in order, in one call per question | a local chat model |
 | `endpoint` | a `/rerank` route (vLLM, llama.cpp, TEI, Jina, Cohere): `endpoint:model=endpoint:NAME/MODEL` | a configured endpoint |
-| `cross-encoder` | a sentence-transformers cross-encoder, in-process: a small model trained to score (question, passage) pairs; `ragcourt stages` names larger ones (bge-reranker-v2-m3, mxbai-rerank, Qwen3-Reranker) | `pip install 'ragcourt[local]'`; a model is downloaded only after your yes |
+| `cross-encoder` | a sentence-transformers cross-encoder, in-process: a small model trained to score (question, passage) pairs; `ragcourt stages` names larger ones (bge-reranker-v2-m3, mxbai-rerank) | `pip install 'ragcourt[local]'`; a model is downloaded only after your yes |
 | `colbert` | late interaction: one vector per word of the question and of each passage, and a passage scores the best match of each question word, added up (MaxSim) | `pip install 'ragcourt[colbert]'` |
 | your own | any function scoring candidates | chapter 21 |
 

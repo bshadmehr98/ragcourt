@@ -439,7 +439,7 @@ code and run in-process like any Python they write (D-018); code written by a mo
 | reranker | `none` | — |
 | reranker | `llm` (a chat model orders the top 20 in one listwise call, with the run's seed; Ollama has no rerank route) | a chat model (D-015, D-064) |
 | reranker | `endpoint` (a `/rerank` endpoint in the Jina/Cohere format: vLLM, llama.cpp, TEI, Jina, Cohere) | an endpoint (D-015) |
-| reranker | `cross-encoder` and `colbert` (in-process, §7.4; the cross-encoder models named in `ragcourt stages`: MiniLM, bge-reranker-v2-m3, mxbai-rerank, Qwen3-Reranker, gte-reranker-modernbert) | an extra |
+| reranker | `cross-encoder` and `colbert` (in-process, §7.4; the cross-encoder models named in `ragcourt stages`: MiniLM, bge-reranker-v2-m3, mxbai-rerank, gte-reranker-modernbert) | an extra |
 
 ### 7.4 Adapters and extras
 

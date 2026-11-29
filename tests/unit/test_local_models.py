@@ -95,3 +95,16 @@ def test_the_cross_encoder_loads_its_model_once(monkeypatch: pytest.MonkeyPatch,
     ]
     assert scores == [[0.0, 2.0]] * 3
     assert loads.models == [("CrossEncoder", "cross-encoder/ms-marco-MiniLM-L6-v2", False)]
+
+
+def test_no_catalogued_model_needs_code_from_the_hub(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from ragcourt.io.catalog import catalog_entries
+    from ragcourt.stages.local_models import NEEDS_REMOTE_CODE
+
+    hub_ids = [entry.name.partition("model=")[2] for entry in catalog_entries() if "model=" in entry.name]
+    assert hub_ids and not [model for model in hub_ids if model.startswith(NEEDS_REMOTE_CODE)]
+    install(monkeypatch, tmp_path)
+    with pytest.raises(ConfigError, match="is refused: it needs trust_remote_code"):
+        stages.find("embedder", "st").function(
+            model="Snowflake/snowflake-arctic-embed-m-v2.0", allow_download=True
+        )

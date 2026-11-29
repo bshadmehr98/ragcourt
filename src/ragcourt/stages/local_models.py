@@ -25,16 +25,19 @@ KNOWN_SIZES_GB = {
     "BAAI/bge-reranker-v2-m3": 2.3,
     "mixedbread-ai/mxbai-rerank-base-v1": 0.7,
     "mixedbread-ai/mxbai-rerank-large-v1": 1.7,
-    "Qwen/Qwen3-Reranker-0.6B": 1.2,
     "Alibaba-NLP/gte-reranker-modernbert-base": 0.6,
     "Alibaba-NLP/gte-modernbert-base": 0.6,
     "BAAI/bge-small-en-v1.5": 0.13,
     "BAAI/bge-base-en-v1.5": 0.44,
-    "Snowflake/snowflake-arctic-embed-m-v2.0": 1.2,
     "answerdotai/answerai-colbert-small-v1": 0.13,
 }
 # Hub models known to need their own code from the hub (trust_remote_code), refused before any download.
-NEEDS_REMOTE_CODE = ("jinaai/jina-embeddings", "jinaai/jina-colbert", "nomic-ai/nomic-embed")
+NEEDS_REMOTE_CODE = (
+    "jinaai/jina-embeddings",
+    "jinaai/jina-colbert",
+    "nomic-ai/nomic-embed",
+    "Snowflake/snowflake-arctic-embed-m-v2.0",  # its card loads it with trust_remote_code
+)
 REMOTE_CODE_REASON = (
     "it needs trust_remote_code: the model's own Python from the hub would run without being shown, which "
     "ragcourt refuses. Serve it yourself and name it through an endpoint, at your own risk"
