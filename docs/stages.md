@@ -191,7 +191,11 @@ MY_INDEX = ["Jobs are retried three times.", "A dead job is kept for 14 days."] 
 def mine(query: str, depth: int) -> list[str]:
     """Your system's chunk texts for one question, best first."""
     words = set(query.lower().split())
-    return sorted(MY_INDEX, key=lambda chunk: -len(words & set(chunk.lower().split())))[:depth]
+
+    def shared_words(chunk: str) -> int:
+        return len(words & set(chunk.lower().split()))
+
+    return sorted(MY_INDEX, key=shared_words, reverse=True)[:depth]
 
 
 @pipeline_chunks("mine")  # optional: every chunk your system holds

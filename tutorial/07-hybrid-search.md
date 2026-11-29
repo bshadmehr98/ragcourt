@@ -28,7 +28,7 @@ scores = fuse([dense, bm25], [1.0, 1.0], 60)
 assert scores[0] == 1 / 61 + 1 / 62  # high in both lists
 assert scores[2] == 1 / 63 + 1 / 61  # last by meaning, first by words
 assert scores[1] == 1 / 62  # in one list only
-assert sorted(scores, key=lambda chunk: -scores[chunk]) == [0, 2, 1]
+assert sorted(scores, key=scores.get, reverse=True) == [0, 2, 1]
 ```
 
 Chunk 0, second in BM25 but first by meaning, wins; chunk 2 climbs from last to second because the words
