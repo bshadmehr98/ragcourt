@@ -43,7 +43,7 @@ from ragcourt import load_documents
 
 with tempfile.TemporaryDirectory() as folder:
     root = Path(folder)
-    (root / "guide.md").write_text("# Guide\r\n\r\nHello.\r\n")
+    (root / "guide.md").write_bytes(b"# Guide\r\n\r\nHello.\r\n")
     (root / "notes").mkdir()
     (root / "notes" / "a.txt").write_text("Plain text.")
     (root / "notes" / "old.txt").write_bytes(b"\xff\xfe not UTF-8")
