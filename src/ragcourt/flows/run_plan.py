@@ -19,6 +19,7 @@ from ragcourt.flows.checks import (
 )
 from ragcourt.flows.questions import QuestionOptions, question_plan
 from ragcourt.io.ask import confirm
+from ragcourt.io.embedders import endpoint_model
 from ragcourt.io.project import Project
 from ragcourt.io.question_file import corpus_hash
 from ragcourt.stages.specs import parse_spec
@@ -159,9 +160,10 @@ def estimated_cost(project: Project, embedders: tuple[str, ...], texts: list[str
     tokens = sum(len(text) for text in texts) / 4
     total = 0.0
     for name in embedders:
-        if not name.startswith("endpoint:"):
+        model = endpoint_model(name)
+        if model is None:
             continue
-        price = project.config.prices.get(name)
+        price = project.config.prices.get(model)
         if price is None:
             return None
         total += price * tokens / 1_000_000

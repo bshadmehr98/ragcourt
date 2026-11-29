@@ -54,8 +54,8 @@ retrievers or rerankers does not.
 | an embedder stage spec (embedders only) | that stage with those parameters | `ollama:model=nomic-embed-text,query_prefix=,document_prefix=`, `st:model=BAAI/bge-small-en-v1.5` |
 
 For an embedder, a name whose part before the first `:` is a registered embedder stage (`ollama`, `st`,
-yours) is read as a stage spec; a name starting with `endpoint:` is always an endpoint model; anything
-else is an Ollama model.
+yours) is read as a stage spec; `endpoint:NAME/MODEL` (no `=`) is an endpoint model, short for the
+`endpoint` stage's spec `endpoint:model=endpoint:NAME/MODEL`; anything else is an Ollama model.
 
 ## Setup: what it recommends
 
@@ -100,8 +100,9 @@ document_prefix=` (an empty value is no prefix). The prefixes are part of the ca
 variants can be measured side by side.
 
 **Endpoint embedders** do not report per-text counts: their sizes are estimated (characters / 4) and their
-limit is unknown, so `size.over_limit` is skipped for them (see the 0.1 limit in
-[stages](stages.md#embedders)).
+limit is unknown, so `size.over_limit` is skipped for them, unless you name a tokenizer and the limit in
+the `endpoint` stage's spec: `endpoint:model=endpoint:openai/text-embedding-3-small,tokenizer=tiktoken:cl100k_base,max_tokens=8191`
+(extra `tokens`; [stages](stages.md#embedders)).
 
 ## Endpoints: models outside Ollama
 

@@ -6,7 +6,7 @@ import pytest
 
 from ragcourt import ConfigError
 from ragcourt.io.client import Client
-from ragcourt.io.embedders import make_embedder
+from ragcourt.io.embedders import endpoint_model, make_embedder
 from ragcourt.stages.embedders.ollama import known_prefixes
 from ragcourt.testing import FakeEmbedder, FakeOllamaState, fake_endpoint
 from ragcourt.types.config import Config, Endpoint
@@ -45,3 +45,26 @@ def test_endpoint_and_registered_embedders() -> None:
         assert isinstance(fake, FakeEmbedder) and fake.max_tokens == 7
         with pytest.raises(ConfigError, match="has no parameter 'nope'"):
             make_embedder("fake:nope=1", client)
+
+
+def test_an_endpoint_embedder_takes_its_parameters_as_a_spec() -> None:
+    with fake_endpoint() as (url, state):
+        client = Client(Config(project=Path(), endpoints={"e": Endpoint("e", url)}))
+        spec = "endpoint:model=endpoint:e/text-embed,max_tokens=512,query_prefix=Q|"
+        remote = make_embedder(spec, client)
+        assert remote.model == "endpoint:e/text-embed" and remote.max_tokens == 512
+        remote.embed(["the question"], as_query=True)
+        assert state.requests[-1][1]["input"] == ["Q|the question"]
+        with pytest.raises(ConfigError, match="has no parameter 'size'"):
+            make_embedder("endpoint:model=endpoint:e/text-embed,size=1", client)
+        with pytest.raises(ConfigError, match="write tiktoken:<encoding>"):
+            make_embedder("endpoint:model=endpoint:e/text-embed,tokenizer=bpe", client)
+        with pytest.raises(ConfigError, match="write endpoint:NAME/MODEL"):
+            make_embedder("endpoint:model=e/text-embed", client)
+
+
+def test_the_endpoint_model_of_an_embedder_name_is_what_is_priced() -> None:
+    assert endpoint_model("endpoint:e/text-embed") == "endpoint:e/text-embed"
+    assert endpoint_model("endpoint:model=endpoint:e/text-embed,max_tokens=512") == "endpoint:e/text-embed"
+    assert endpoint_model("nomic-embed-text") is None
+    assert endpoint_model("fake:max_tokens=7") is None

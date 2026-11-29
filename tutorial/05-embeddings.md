@@ -120,7 +120,9 @@ defaults were usually within a few points of each other, and the intervals said 
 Other embedders:
 
 - **An endpoint**: any OpenAI-compatible server (a hosted API, vLLM, llama.cpp, LM Studio), named
-  `endpoint:NAME/MODEL` once configured (chapter 19). Its sizes are estimated.
+  `endpoint:NAME/MODEL` once configured (chapter 19). Its sizes are estimated, unless you name its
+  tokenizer and limit: `endpoint:model=endpoint:NAME/MODEL,tokenizer=tiktoken:cl100k_base,max_tokens=8191`
+  (`pip install 'ragcourt[tokens]'`).
 - **sentence-transformers**, in-process: the `st` embedder (`pip install 'ragcourt[local]'`, brings torch).
 - **Your own** (chapter 21).
 

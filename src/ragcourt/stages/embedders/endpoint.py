@@ -60,6 +60,10 @@ def endpoint(
     tokenizer: str = "",
 ) -> EndpointEmbedder:
     """An endpoint model, e.g. ``endpoint:openai/text-embedding-3-small``."""
+    if not model.startswith("endpoint:"):
+        raise ConfigError(
+            f"model {model!r}: write endpoint:NAME/MODEL, e.g. endpoint:openai/text-embedding-3-small."
+        )
     if tokenizer and not tokenizer.startswith("tiktoken:"):
         raise ConfigError(f"tokenizer {tokenizer!r}: write tiktoken:<encoding>, e.g. tiktoken:cl100k_base.")
     counter = tiktoken_counter(tokenizer.removeprefix("tiktoken:")) if tokenizer else None

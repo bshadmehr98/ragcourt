@@ -60,6 +60,9 @@ design changed is in [`design/changes/`](design/changes/).
 
 ### Fixed
 
+- An endpoint embedder's tokenizer, limit and prefixes can be set with the `endpoint` stage's spec
+  (`endpoint:model=endpoint:NAME/MODEL,tokenizer=tiktoken:cl100k_base,max_tokens=8191`); a name starting
+  with `endpoint:` was always read as `endpoint:NAME/MODEL`. The spec's model is what `[prices]` prices.
 - HTML that leaves out `</tr>`, `</td>` or `</head>` no longer loses tables or the whole body; nested
   tables and code in cells stay in their row; blank lines in `<pre>` are kept.
 - An unreadable document, or a `ragcourt.toml` that is not UTF-8, is reported instead of crashing; a

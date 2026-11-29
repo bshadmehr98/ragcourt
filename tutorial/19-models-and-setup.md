@@ -95,6 +95,7 @@ variable you name, sent only in a request header, and never written anywhere.
 A run that costs money shows the estimated cost (an upper bound) before it starts and refuses to start
 over `--budget-usd`. An endpoint without a price is "unknown", never zero; with a money budget set, an
 unknown price refuses the run. Endpoint embedders do not report token counts, so their sizes are
-estimated. Everything about models is in [the models reference](../docs/models.md).
+estimated, unless you name a tokenizer (`endpoint:model=endpoint:openai/text-embedding-3-small,tokenizer=tiktoken:cl100k_base,max_tokens=8191`,
+extra `tokens`). Everything about models is in [the models reference](../docs/models.md).
 
 **Next:** [everyday use: commands, flags and ragcourt.toml](20-everyday-use.md).

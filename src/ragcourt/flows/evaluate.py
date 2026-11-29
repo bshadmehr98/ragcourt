@@ -23,7 +23,7 @@ from ragcourt.core.relevance import TokenMap
 from ragcourt.core.sizes import percentile
 from ragcourt.errors import EndpointError
 from ragcourt.io import run_files
-from ragcourt.io.client import ENDPOINT_PREFIX
+from ragcourt.io.embedders import endpoint_model
 from ragcourt.io.project import Project
 from ragcourt.io.prompts import load_prompt
 from ragcourt.stages.specs import check_params, parse_spec
@@ -183,9 +183,10 @@ class Evaluator:
 
     def _price(self, embedder: str | None, tokens: int) -> float | None:
         """Dollars for the embedding: local models cost nothing; an endpoint's price must be configured."""
-        if embedder is None or not embedder.startswith(ENDPOINT_PREFIX):
+        model = None if embedder is None else endpoint_model(embedder)
+        if model is None:
             return 0.0
-        price = self.project.config.prices.get(embedder)
+        price = self.project.config.prices.get(model)
         return None if price is None else round(price * tokens / 1_000_000, 6)
 
 
