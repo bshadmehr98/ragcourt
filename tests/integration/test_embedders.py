@@ -86,6 +86,8 @@ def test_a_named_tokenizer_counts_with_tiktoken(
         remote = make_embedder("endpoint:model=endpoint:e/text-embed,tokenizer=tiktoken:cl100k_base", client)
         assert remote.tokenizer == "tiktoken:cl100k_base (measured)"
         assert remote.embed(["hello world"]).token_counts == [2]
+
+
 def test_the_documented_prefixes_of_change_0007_are_applied() -> None:
     assert known_prefixes("snowflake-arctic-embed2:latest") == ("query: ", "")
     assert known_prefixes("nomic-embed-text-v2-moe") == ("search_query: ", "search_document: ")

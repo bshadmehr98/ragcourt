@@ -83,6 +83,9 @@ design changed is in [`design/changes/`](design/changes/).
 
 ### Changed
 
+- The reference (`docs/`) and the tutorial cover the stages of change 0007: the new chunkers, retrievers
+  and rerankers, what ragcourt gives a stage, `ragcourt stages` and levels, in-process downloads, the chat
+  cache, the four new causes, and the extras `colbert` and `llamaindex`.
 - The tutorial is reorganised into 27 chapters in four parts: RAG from zero (new chapters on documents and
   tokens, keyword search, hybrid search, k and the context budget, and evaluating retrieval), how ragcourt
   measures, making it yours (your own pipeline gets its own chapter), and in practice. Each chapter says

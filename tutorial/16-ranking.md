@@ -29,14 +29,20 @@ step           what
 1. questions   write up to 36 questions of 36, about 432 model calls
 2. embedders   fake-embed, fake; recursive:size=200,overlap=20, dense, no reranker
 3. chunkers    recursive:size=200,overlap=20, fixed:size=60,overlap=0, markdown:size=300,overlap=0; the best embedder
-4. retrievers  dense, bm25, hybrid; the best chunker and embedder
+4. retrievers  dense, bm25, hybrid, hybrid:fusion=convex,alpha=0.5, mmr:base=dense,lambda_mult=0.7; the best chunker and embedder
 5. rerankers   none, llm; the best so far
 
 About 5 minutes, estimated from measured speeds (less with a warm cache).
 Up to 323 texts to embed and 36 reranking calls. Local models cost nothing.
 ```
 
-Then it asks `Start this run?`. `--yes` skips the question (and is needed where there is no terminal to
+Under it come the **prefixes** each embedder puts before a question and a chunk; any stage that calls a
+chat model (`multi_query`, `hyde`, `llm_boundaries`) with its model, its prompt file and what the model is
+shown; and any model that would run inside ragcourt (`st`, `cross-encoder`, `colbert`, `sparse`) with
+whether it is already on your machine, and if not where it would come from and its size.
+
+Then it asks `Start this run?`. A model still to download is asked about next; answer no and nothing
+runs. `--yes` skips the question (and is needed where there is no terminal to
 answer, such as CI). Then it checks every Ollama model it needs is installed, before writing a single
 question.
 
@@ -114,7 +120,11 @@ ragcourt rank my_docs/ --quick                  # a quick look: 20 per kind, min
 ragcourt rank my_docs/ --questions 150          # more questions per kind: narrower intervals
 ```
 
-Chunker specs carry commas, so they are separated by `;`. The same lists can live in `ragcourt.toml`
+Chunker specs carry commas, so they are separated by `;`. In the other lists a `key=value` after a comma
+stays with the spec before it: `--retrievers 'dense,mmr:base=dense,lambda_mult=0.5'` is two retrievers.
+The default retriever step tries five: `dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5` and
+`mmr:base=dense,lambda_mult=0.7`. The others (`parent_child`, `multi_query`, `hyde`, `sparse`; chapter
+7) are tried when you name them. The same lists can live in `ragcourt.toml`
 (chapter 20). Every flag is in [the command-line reference](../docs/cli.md#rank).
 
 **A quick look** (`--quick`) writes 20 questions per kind. With so few, every board is indicative and names
@@ -133,4 +143,4 @@ new chunker is measured in a minute or two.
 A long run is never lost: Ctrl-C or a budget stop keeps every finished step, and `--resume` continues
 (chapter 24).
 
-**Next:** [why a question was missed: the sixteen causes](17-why-questions-fail.md).
+**Next:** [why a question was missed: the twenty causes](17-why-questions-fail.md).

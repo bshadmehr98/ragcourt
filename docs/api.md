@@ -86,7 +86,16 @@ assert corpus.skipped[0].path == "notes/old.txt" and "not valid UTF-8" in corpus
 from ragcourt import stages
 
 stages.load_builtins()
-assert stages.names("retriever") == ["bm25", "dense", "hybrid"]
+assert stages.names("retriever") == [
+    "bm25",
+    "dense",
+    "hybrid",
+    "hyde",
+    "mmr",
+    "multi_query",
+    "parent_child",
+    "sparse",
+]
 fixed = stages.find("chunker", "fixed")
 assert fixed.function("one two three four five six", size=2, overlap=0) == [
     "one two",

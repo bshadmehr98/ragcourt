@@ -40,9 +40,11 @@ command.
 |---|---|---|
 | `pdf` | `pypdf>=5` | reading `.pdf` documents ([PDF](pdf.md)); without it each PDF is skipped with the reason |
 | `tokens` | `tiktoken>=0.7` | exact token counts for the `endpoint` embedder (see the limit in [stages](stages.md#embedders)) |
-| `local` | `sentence-transformers>=3.0` (and torch) | the `st` embedder and the `cross-encoder` reranker, in-process |
-| `chonkie` | `chonkie>=1.0` | the chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive` |
-| `langchain` | `langchain-text-splitters>=0.3` | the chunkers `langchain.recursive`, `langchain.markdown` |
+| `local` | `sentence-transformers>=5.0` (and torch) | the `st` embedder, the `cross-encoder` reranker and the `sparse` retriever, in-process; with `chonkie`, `chonkie.semantic` and `chonkie.neural` |
+| `colbert` | `pylate>=1.1` (and torch) | the `colbert` reranker |
+| `chonkie` | `chonkie>=1.0` | the chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive`, `chonkie.fast` |
+| `langchain` | `langchain-text-splitters>=0.3` | the chunkers `langchain.recursive`, `langchain.markdown`, `langchain.character`; with `tokens`, `langchain.token` |
+| `llamaindex` | `llama-index-core>=0.12` | the chunkers `llamaindex.sentence`, `llamaindex.markdown` |
 
 ## Checking the install
 

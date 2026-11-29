@@ -40,7 +40,13 @@ max_requests_per_question = 6
 [search]
 chunkers = ["recursive:size=512,overlap=64", "recursive:size=256,overlap=32", "sentence:size=256",
             "markdown:size=512,overlap=64", "fixed:size=256,overlap=32"]
-retrievers = ["dense", "bm25", "hybrid"]
+retrievers = [
+    "dense",
+    "bm25",
+    "hybrid",
+    "hybrid:fusion=convex,alpha=0.5",
+    "mmr:base=dense,lambda_mult=0.7",
+]
 rerankers = ["llm"]
 metric = "recall_at_budget"
 k = 5
@@ -118,7 +124,7 @@ The candidates of the greedy search and how results are scored ([tutorial: ranki
 | Key | Type | Default | Allowed | Means |
 |---|---|---|---|---|
 | `chunkers` | list of chunker specs | `recursive:size=512,overlap=64`, `recursive:size=256,overlap=32`, `sentence:size=256`, `markdown:size=512,overlap=64`, `fixed:size=256,overlap=32` | registered chunkers with their parameters | the chunkers of step 2; the first is the chunker of step 1; doctor's baselines |
-| `retrievers` | list of retriever specs | `dense`, `bm25`, `hybrid` | registered retrievers | the retrievers of step 3 |
+| `retrievers` | list of retriever specs | `dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5`, `mmr:base=dense,lambda_mult=0.7` | registered retrievers | the retrievers of step 3 |
 | `rerankers` | list of reranker specs | `llm` | registered rerankers | the rerankers of step 4; `none` is always compared as well |
 | `metric` | string | `"recall_at_budget"` | a [metric](metrics.md) name | the metric every step chooses and ranks by |
 | `k` | integer | `5` | 1 or more | how many chunks count as returned to the language model |

@@ -32,15 +32,19 @@ Every word the tutorial and ragcourt's output use, with the chapter that explain
 | **greedy search** | choosing one stage at a time, keeping the best so far | 16 |
 | **hit** | a chunk that holds the whole gold quote | 10 |
 | **hybrid** | dense search and BM25 merged by reciprocal-rank fusion | 7 |
+| **HyDE** | searching a passage a chat model wrote as if it answered the question (`hyde`) | 7 |
 | **indicative** | a board whose every kind of question is too few to rank: numbers, no winner | 12 |
 | **input limit** | the most tokens an embedder reads; the rest is ignored silently | 3 |
 | **interval** | the range a score would likely fall in with other questions like these (95%) | 12 |
 | **judge** | the model that filters questions, after passing its self-test | 15 |
 | **k** | how many chunks the language model reads (5) | 9 |
 | **kind / category** | the kind of a question, each testing one weakness: paraphrase, keyword, exact_term, distractor, negation, numeric, user | 14 |
+| **late interaction** | scoring by matching each question word's vector with a passage's word vectors (`colbert`) | 8 |
 | **leaderboard** | one search step's pipelines, ranked, with intervals | 16 |
+| **level** | what was run of a stage: supported (contract-tested offline), smoke-tested (run once for real), measured (ranked in a recorded run); never which is better | 19 |
 | **metric** | a number from 0 to 1 scoring one retrieval | 11 |
 | **miss** | a held-out question with no hit in the chosen pipeline's top k | 17 |
+| **MMR** | maximal marginal relevance: re-ordering results so near-duplicates do not fill the top (`mmr`) | 7 |
 | **no significant difference** | two entries whose paired difference interval contains 0: no winner | 12 |
 | **overall** | the mean of the per-kind means: every kind weighs the same | 12 |
 | **overlap** | tokens a chunk repeats from the previous one | 4 |
@@ -60,6 +64,7 @@ Every word the tutorial and ragcourt's output use, with the chapter that explain
 | **self-test** | 40 labelled cases a judge must agree with (90%) before it is used | 15 |
 | **smallest difference** | the smallest gap a board's questions can tell apart | 12 |
 | **span** | a start and end position in a document | 3 |
+| **sparse retrieval** | ranking by learned per-word weights, a trained cousin of BM25 (`sparse`, SPLADE) | 6 |
 | **spec** | a stage and its parameters: `recursive:size=256,overlap=32` | 4 |
 | **stage** | one of the four parts of a pipeline | 1 |
 | **token** | roughly a word or a piece of one; each model counts its own | 3 |
@@ -67,6 +72,7 @@ Every word the tutorial and ragcourt's output use, with the chapter that explain
 | **twin passage** | the look-alike passage of a distractor question | 14 |
 | **vector** | a list of numbers representing a text's meaning | 5 |
 | **window** | a passage of whole paragraphs offered to the writer | 14 |
+| **wrapper** | a retriever that changes what another one, its base, returns (`mmr`, `parent_child`, `multi_query`, `hyde`) | 7 |
 | **writer** | the model that writes questions | 14 |
 | **your pipeline** | a retrieval system of your own, wrapped in one function, measured and blamed | 22 |
 

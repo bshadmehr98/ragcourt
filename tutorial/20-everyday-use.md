@@ -17,6 +17,7 @@
 | `ragcourt models set ROLE MODEL` | change a role's model in `ragcourt.toml` (comments kept); a new judge is tested at once | the judge's self-test |
 | `ragcourt models test judge` | run the judge's self-test again, case by case | the judge |
 | `ragcourt prompts` / `prompts show NAME` | list every prompt with its hash / print one exactly | no |
+| `ragcourt stages [--kind KIND] [--markdown]` | every built-in stage and named model: tier, what it needs, licence, and level (chapter 19) | no |
 | `ragcourt audit FOLDER` | check how chunkers cut your documents (chapter 13) | the embedder, only to count tokens |
 | `ragcourt questions FOLDER` | write, resume or reuse the question set (chapter 14) | writer and judge |
 | `ragcourt questions show [--dropped] [--reason TEXT]` | read the kept or dropped questions and their verdicts | no |
@@ -24,7 +25,7 @@
 | `ragcourt explain [RUN] [--show ID]` | every miss of a finished run, or one in detail (chapters 17 and 18) | no |
 | `ragcourt report [RUN]` | the run as one HTML file that fetches nothing | no |
 | `ragcourt doctor FOLDER` | a model suggests (and may write) a chunker, which is measured (chapter 23) | doctor, writer, judge, an embedder |
-| `ragcourt cache clear` | delete the cached embeddings | no |
+| `ragcourt cache clear` | delete the cached embeddings and the kept chat replies | no |
 
 `RUN` is a run id, a folder name in `.ragcourt/runs/`; the latest when left out. `ragcourt COMMAND
 --help` lists a command's flags. Every flag, default and output is in

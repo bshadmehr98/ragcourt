@@ -1,9 +1,9 @@
-# 17. Why a question was missed: the sixteen causes
+# 17. Why a question was missed: the twenty causes
 
 **What you will learn**
 
 - how ragcourt names one cause for every missed question, by code;
-- the sixteen causes, stage by stage, and the typical fix for each;
+- the twenty causes, stage by stage, and the typical fix for each;
 - the probes: the extra measurements that tell causes apart.
 
 Knowing that a pipeline scores 0.62 does not tell you what to change. For every held-out question the
@@ -29,7 +29,7 @@ The question says "auxiliary containers" for *sidecar containers*: no shared wor
 
 **No model decides the cause.** It is arithmetic on positions, ranks and a few extra measurements.
 
-## The sixteen causes
+## The twenty causes
 
 They are checked in this order; the first that holds is the cause, and any later one that also holds is
 printed as `also seen`. "The chunk" is the chunk that holds the whole quote.
@@ -56,7 +56,10 @@ printed as `also seen`. "The chunk" is the chunk that holds the whole quote.
 
 | Cause | What happened | Typical fix |
 |---|---|---|
+| `retriever.rewrite` | `multi_query` or `hyde`: the plain question finds it, the rewritten one does not | the base retriever, without the rewriting |
+| `retriever.child_split` | `parent_child`: no small child holds the whole quote, though the whole chunk would be found | larger children, or the base on whole chunks |
 | `retriever.keyword_only` | BM25 misses it, dense search finds it | `dense` or `hybrid` |
+| `retriever.sparse_only` | the sparse encoder misses it, dense search finds it | `dense` or `hybrid` |
 | `retriever.fusion` | one half of hybrid finds it, the merged list does not | other hybrid weights, or one half alone |
 | `retriever.crowded` | near-duplicate chunks fill the retrieved list | remove duplicates |
 
@@ -73,6 +76,7 @@ printed as `also seen`. "The chunk" is the chunk that holds the whole quote.
 | `ranking.reranker_demoted` | it was in the top k before the reranker, not after | no reranker, or another one |
 | `ranking.distracted` | the look-alike passage ranks above it | a reranker |
 | `ranking.duplicates` | near-duplicates take the top k | remove duplicates |
+| `ranking.diversified` | `mmr`: its base had it in the top k, and pushing near-duplicates down pushed it out | a higher `lambda_mult`, or the base |
 | `ranking.not_rescued` | retrieved below k, and nothing lifted it | a reranker, or a larger k |
 
 The exact condition of each is in [the blame reference](../docs/blame.md#the-causes).
@@ -90,6 +94,8 @@ things for each miss:
 - the chunk's rank with **every embedder** measured in step 1
 - ranks **before and after the reranker**
 - **near-duplicates** from the audit, and for distractor questions the **look-alike passage**
+- for a retriever that wraps another (`mmr`, `parent_child`, `multi_query`, `hyde`), the chunk's rank with
+  its **base** alone, and for `parent_child` whether one of the chunk's **children** holds the quote
 
 Here is the same miss seen three ways, with ragcourt's own rules:
 

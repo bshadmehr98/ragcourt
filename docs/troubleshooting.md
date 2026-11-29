@@ -19,6 +19,11 @@ happened and what to do; never a traceback. The exit code says which kind it is
 | `'endpoint:…' names no configured endpoint (endpoints: …)` | an `endpoint:NAME/MODEL` whose `NAME` has no `[endpoints.NAME]` | add the section, or fix the name |
 | `Endpoint '…' reads its key from $…, which is not set.` | the variable `api_key_env` names is empty | `export THAT_VARIABLE=…` in the shell you run ragcourt from |
 | `Ollama has no rerank route; …` | the `endpoint` reranker was given an Ollama model | name an endpoint model, or use the `llm` reranker |
+| `… is not on this machine, and ragcourt downloads a model only after you agree` | an in-process model (`st`, `cross-encoder`, `colbert`, `sparse`, `chonkie.semantic`, `chonkie.neural`) is not downloaded yet, and this command does not ask | run `ragcourt rank` and answer yes when it lists the model (or pass `--yes`) |
+| `Not downloaded: …; nothing was run.` | you answered no to the download `rank` asked about | answer yes, or leave that stage out of the candidates |
+| `… is refused: it needs trust_remote_code …` | the model needs its own Python from the hub, which ragcourt never runs | serve it yourself and name it through an endpoint, at your own risk; or pick another model |
+| `… needs a chat model; ragcourt gives it one in rank.` | `multi_query`, `hyde` or `llm_boundaries` was called outside `rank` (for example in `audit`) | use it in `rank`, which gives it the client and its prompt |
+| `PermissionError: Security Violation [pathsec.open]: refusing multiply-linked file …` | recent NLTK refuses data files that the installer hard-linked (uv does by default); LlamaIndex's own splitter reads such files | ragcourt's `llamaindex.sentence` does not use NLTK; for other code, reinstall with `UV_LINK_MODE=copy` |
 
 ## The judge
 

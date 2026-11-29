@@ -114,6 +114,11 @@ and `mxbai-embed-large`. Any Ollama embedding model works: write its name (`bge-
 | `bge-m3` | 44 | 1,024 | 8,192 (Ollama reads 2,048 by default) |
 | `qwen3-embedding:0.6b` | 8 | 1,024 | 32,768 |
 
+`ragcourt stages --kind model` names more embedding models worth trying (`bge-m3`,
+`qwen3-embedding:4b`, `snowflake-arctic-embed2`, `granite-embedding`, the e5 and bge families through
+`st`), each with its licence and download size. Listed is not ranked: `rank` says which works on your
+documents.
+
 Faster is not better: which one finds *your* answers is what `rank` measures. In the real runs the three
 defaults were usually within a few points of each other, and the intervals said so.
 
@@ -123,7 +128,10 @@ Other embedders:
   `endpoint:NAME/MODEL` once configured (chapter 19). Its sizes are estimated, unless you name its
   tokenizer and limit: `endpoint:model=endpoint:NAME/MODEL,tokenizer=tiktoken:cl100k_base,max_tokens=8191`
   (`pip install 'ragcourt[tokens]'`).
-- **sentence-transformers**, in-process: the `st` embedder (`pip install 'ragcourt[local]'`, brings torch).
+- **sentence-transformers**, in-process: the `st` embedder (`pip install 'ragcourt[local]'`, brings torch),
+  for example `st:model=BAAI/bge-small-en-v1.5`. A model that is not on your machine yet is downloaded
+  from huggingface.co only after `rank` has shown it with its size and you said yes; only its name is
+  sent. `st` adds the model's documented question and passage prefixes, like the Ollama models.
 - **Your own** (chapter 21).
 
 ## The cache

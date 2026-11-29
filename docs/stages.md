@@ -24,8 +24,12 @@ name:key=value,key=value
 - A parameter the stage does not take is an error that lists the ones it does take; so is a malformed
   spec (`recursive:256`).
 - A parameter is any keyword argument of the stage's function that has a default. Arguments ragcourt
-  passes itself (a retriever's `chunks`, `vectors`, `embed_query`; a `client`; a reranker's `prompt` and
-  `seed`) cannot be set.
+  passes itself cannot be set in a spec: a retriever's `chunks`, `vectors` and `embed_query`; `client`,
+  `embed`, `allow_download` and `keep_rewrite` for any stage; a reranker's `prompt` and `seed`
+  ([what each is](#what-ragcourt-gives-a-stage)).
+- In a list of specs (`--retrievers`, `--rerankers`, `--embedders`), a `key=value` piece after a comma
+  belongs to the spec before it, so `dense,hybrid:fusion=convex,alpha=0.5` is two retrievers; a list
+  that holds a `;` is split at `;` only (`--chunkers` always is).
 - A spec is written back in a fixed form (`recursive:size=256,overlap=32`), which is how it appears in
   leaderboards and results.
 
@@ -70,6 +74,16 @@ from 1 and `overlap` from 0 to below `size`.
 | `chonkie.recursive` | `size` (512) | chonkie's `RecursiveChunker` | extra `chonkie` |
 | `langchain.recursive` | `size` (2000), `overlap` (200) | LangChain's `RecursiveCharacterTextSplitter` | extra `langchain`; sizes in **characters** |
 | `langchain.markdown` | `size` (2000), `overlap` (200) | LangChain's `MarkdownTextSplitter` | extra `langchain`; sizes in characters |
+| `paragraph` | `size` (512) | packs whole paragraphs (separated by a blank line) up to `size` | a paragraph is never cut, so a long one passes `size` |
+| `semantic` | `model` (the search step's embedder), `size` (512), `percentile` (25) | embeds every sentence (through the cache), and ends a chunk where the similarity of two neighbouring sentences is below the `percentile`-th of the document's; a group over `size` is packed into several chunks | needs an embedding model: in the search it is named in the spec (`semantic:size=512,model=nomic-embed-text`), so the boards say which |
+| `llm_boundaries` | `model` (the `writer` role), `window` (2000) | shows a chat model the sentences of each window of about `window` tokens, numbered, with the prompt `chunker.llm_boundaries`; the model answers where chunks start. The text is never rewritten; an unreadable reply keeps the window as one chunk | a chat model; one call per window, kept in the chat cache, so a second run asks nothing; tier 3 (slow) |
+| `chonkie.fast` | `size` (2048) | chonkie's `FastChunker`, cut at new lines, full stops and question marks | extra `chonkie`; sizes in **bytes** |
+| `chonkie.semantic` | `model` (`sentence-transformers/all-MiniLM-L6-v2`), `size` (512), `threshold` (0.8) | chonkie's `SemanticChunker`, with the model loaded by ragcourt | extras `chonkie` and `local`; the model is downloaded only after your yes |
+| `chonkie.neural` | `model` (`mirth/chonky_distilbert_base_uncased_1`) | chonkie's `NeuralChunker`: a BERT model predicts where chunks start | extras `chonkie` and `local`; downloaded only after your yes |
+| `langchain.character` | `size` (2000), `overlap` (200), `separator` (a blank line) | LangChain's `CharacterTextSplitter` | extra `langchain`; sizes in characters |
+| `langchain.token` | `size` (512), `overlap` (64), `encoding` (`cl100k_base`) | LangChain's `TokenTextSplitter` on tiktoken | extras `langchain` and `tokens`; tiktoken fetches its encoding file once. A character the encoding splits across two windows is in neither |
+| `llamaindex.sentence` | `size` (1024), `overlap` (200) | LlamaIndex's `SentenceSplitter`, given ragcourt's reference tokens and sentence rules | extra `llamaindex`; fetches nothing |
+| `llamaindex.markdown` | none | LlamaIndex's `MarkdownNodeParser`: one chunk per heading section | extra `llamaindex`; sections are not cut to a size |
 
 A sentence ends at `.`, `!` or `?` (and any closing quotes or brackets) followed by whitespace.
 
@@ -84,7 +98,7 @@ An embedder is named in `[models] embedders`, `--embedders`, `--embedder`, or by
 | `ollama` | `model` (`nomic-embed-text`), `query_prefix` and `document_prefix` (`auto`: the model's documented prefixes), `limit` (0: measured) | any Ollama embedding model; token counts measured by Ollama, one text per call; the limit in force measured once | Ollama |
 | `endpoint:NAME/MODEL` | | the `endpoint` stage with that model: any OpenAI-compatible `/embeddings` | an endpoint |
 | `endpoint` | `model` (an `endpoint:NAME/MODEL`), `max_tokens` (0: unknown), `query_prefix` and `document_prefix` (none), `tokenizer` (none: sizes estimated; `tiktoken:<encoding>`: counted exactly, extra `tokens`) | the same, with its limit, prefixes and tokenizer set | an endpoint |
-| `st` | `model` (`sentence-transformers/all-MiniLM-L6-v2`) | a sentence-transformers model in-process (downloaded by that library on first use); counts from its tokenizer | extra `local` |
+| `st` | `model` (`sentence-transformers/all-MiniLM-L6-v2`), `query_prefix` and `document_prefix` (`auto`: the model's documented prefixes, else its own `query` and `document` prompts) | a sentence-transformers model in-process, loaded once; counts from its tokenizer. A model not on the machine is downloaded from huggingface.co only after your yes ([models](models.md#in-process-models)) | extra `local` |
 
 `endpoint:NAME/MODEL` is short for `endpoint:model=endpoint:NAME/MODEL`: its sizes are estimated and its
 limit is unknown. A name starting with `endpoint:` that holds an `=` is a spec of the `endpoint` stage, so
@@ -113,7 +127,18 @@ Search is exact: every chunk is compared.
 |---|---|---|---|
 | `dense` | none | cosine similarity of the question's vector with each chunk's | needs an embedder |
 | `bm25` | `k1` (1.2), `b` (0.75) | Okapi BM25 over lower-cased words (letters, digits, `_`) | needs no embedder; a chunk sharing no word with the question is not returned |
-| `hybrid` | `k` (60), `dense_weight` (1.0), `bm25_weight` (1.0) | reciprocal-rank fusion: each chunk scores `weight / (k + rank)` in the dense list and in the BM25 list (both taken to `depth`), summed | needs an embedder; its BM25 half uses the default `k1` and `b` |
+| `hybrid` | `k` (60), `dense_weight` (1.0), `bm25_weight` (1.0), `fusion` (`rrf`), `alpha` (0.5) | `fusion=rrf`: reciprocal-rank fusion, each chunk scores `weight / (k + rank)` in the dense list and in the BM25 list (both taken to `depth`), summed. `fusion=convex`: each list's scores scaled to 0..1 (min-max) and summed as `alpha × dense + (1 − alpha) × BM25`, a chunk missing from a list scoring 0 there | needs an embedder; its BM25 half uses the default `k1` and `b` |
+| `sparse` | `model` (`prithivida/Splade_PP_en_v1`) | learned sparse retrieval (SPLADE-style): sentence-transformers' `SparseEncoder` weights each vocabulary term of the question and the chunks; a chunk scores the dot product, and one sharing no weighted term is not returned | extra `local` (sentence-transformers 5 or newer); downloaded only after your yes. Uses no embedder, like `bm25`. A non-commercial encoder (`naver/splade-v3`) can be named; its licence is yours to honour |
+| `mmr` | `base` (`dense`), `lambda_mult` (0.7) | maximal marginal relevance: the base's list re-ordered so each next chunk is the one with the best `lambda_mult × relevance − (1 − lambda_mult) × likeness to those already chosen` (relevance: the base score scaled to 0..1; likeness: cosine of chunk vectors). `lambda_mult=1` keeps the base order | needs an embedder; a wrapper |
+| `parent_child` | `base` (`dense`), `child_size` (128), `child` (`recursive`) | small-to-big: each chunk is cut into children by the chunker `child` (`sentence` for sentence windows), the children are embedded and searched by `base`, and each chunk is returned at the rank of its best child | needs an embedder (one more embedding pass, of the children); a wrapper |
+| `multi_query` | `base` (`dense`), `n` (3), `model` (the `writer` role) | a chat model writes `n` rewordings of the question (prompt `retriever.multi_query`); the question and each rewording are searched by `base`, and the lists fused by reciprocal rank (k = 60) | a chat model, one call per question, kept; a wrapper |
+| `hyde` | `base` (`dense`), `model` (the `writer` role) | a chat model writes a short passage that would answer the question (prompt `retriever.hyde`); the passage is embedded as a document and searched by `base` in the question's place. An empty or unreadable reply searches the question | a chat model, one call per question, kept; a wrapper |
+
+A **wrapper** names a base retriever (`base=dense`, `bm25` or `hybrid`), found through the registry; a
+base is never itself a wrapper. Wrappers compete in the retriever step with their base, so blame can
+compare them (`ranking.diversified`, `retriever.child_split`, `retriever.rewrite`,
+[blame](blame.md#the-causes)). What `multi_query` and `hyde` searched is kept in the results. The models
+of these stages see only the question, never a quote or a document.
 
 ## Rerankers
 
@@ -126,7 +151,8 @@ with the rerankers listed.
 | `none` | none | keeps the retriever's order | |
 | `llm` | `model` (the `reranker` role), `top` (20) | one chat call per question: the model orders the first `top` candidates (each cut to 1,200 characters) with the prompt `reranker.llm`; the rest stay below in their order. An unreadable reply keeps the retriever's order | a chat model |
 | `endpoint` | `model` (an `endpoint:NAME/MODEL`) | the endpoint's `/rerank` route (vLLM, llama.cpp, TEI, Jina, Cohere) | an endpoint |
-| `cross-encoder` | `model` (`cross-encoder/ms-marco-MiniLM-L-6-v2`) | a sentence-transformers cross-encoder, in-process | extra `local` |
+| `cross-encoder` | `model` (`cross-encoder/ms-marco-MiniLM-L6-v2`) | a sentence-transformers cross-encoder, in-process, loaded once per run; `ragcourt stages` names more models (bge-reranker-v2-m3, mxbai-rerank, Qwen3-Reranker, gte-reranker-modernbert) | extra `local`; downloaded only after your yes |
+| `colbert` | `model` (`answerdotai/answerai-colbert-small-v1`) | late interaction: PyLate encodes the question and each candidate into one vector per token; a candidate scores the sum, over the question's tokens, of the best dot product with any of its tokens (MaxSim) | extra `colbert` (PyLate, torch); downloaded only after your yes |
 
 When a reranker call fails even after its retries, that question keeps its retrieval order and the
 failure is counted under the board; five failures in a row stop the run.
@@ -246,9 +272,27 @@ chunkers beside the native ones.
 | chunker | `@chunker("name")` | `(text, **params) -> list[str]`; every string must be found in the text |
 | embedder | `@embedder("name")` | `(**params) -> Embedder` (the object above); take a `client` parameter to be given ragcourt's model client |
 | retriever | `@retriever("name")` | `(chunks, vectors, embed_query, **params) -> search`, where `search(query, depth)` returns `(chunk number, score)` pairs, best first |
-| reranker | `@reranker("name")` | `(query, candidates, **params) -> list[float]`: one score per candidate, higher is better. A parameter named `client` is given the model client, one named `model` (when the spec does not set it) the `reranker` role's model, one named `prompt` the text of the prompt `reranker.llm`, one named `seed` the run's seed |
+| reranker | `@reranker("name")` | `(query, candidates, **params) -> list[float]`: one score per candidate, higher is better |
 | pipeline | `@pipeline("name")` | `(query, depth) -> list[str]`: your system's chunk texts, best first ([below](#your-own-pipeline)) |
 | pipeline_chunks | `@pipeline_chunks("name")` | `() -> list[str]`: every chunk that pipeline holds (optional) |
+
+### What ragcourt gives a stage
+
+A stage asks for these by having a keyword parameter of that name; ragcourt passes them, and a spec cannot
+set them:
+
+| Parameter | Given to | Is |
+|---|---|---|
+| `client` | any stage | the one model client; chat replies are kept in `.ragcourt/cache/chat/`, so a second identical call is not sent |
+| `model` | a stage that also takes `client`, when the spec does not set it | the `reranker` role's model for a reranker, the `writer` role's for the others |
+| `prompt` | a reranker; another stage when `<kind>.<name>.txt` is a prompt | the prompt's text (`ragcourt prompts`); a reranker of your own gets `reranker.llm` |
+| `seed` | a reranker | the run's seed |
+| `embed` | any stage | `embed(texts) -> list[vector]`: texts embedded as documents through the embedding cache, with the chunker's `model` or the pipeline's embedder |
+| `allow_download` | any stage | `True` only when you agreed in the plan to download the stage's in-process model |
+| `keep_rewrite` | a retriever | `keep_rewrite(question, texts)`: note what was searched in the question's place, kept in the results |
+
+A chunker that takes `client`, `embed` or `allow_download` calls a model, so it is not run before the plan
+is shown, and the plan's chunk counts leave it out.
 
 Rules:
 
@@ -256,6 +300,9 @@ Rules:
 - Two stages of one kind with the same name are an error naming both files and lines. Loading the same
   file twice is not.
 - A stage file that fails to import is an error naming the file.
+- A built-in stage is its file in `src/ragcourt/stages/<kind>s/` and its entry in
+  `src/ragcourt/stages/catalog.toml` (tier, needs, licence, extra); `ragcourt stages` and the table above
+  come from that entry, and the contract test runs every entry. Your own stages need no entry.
 - Your stages are your own code: they run in-process like any Python you write, on every command run from
   that folder. Don't run ragcourt inside a folder you downloaded. Code a *model* wrote is handled
   differently ([doctor](cli.md#doctor)).

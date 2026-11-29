@@ -11,7 +11,10 @@
 
 Nothing, by default. The only address ragcourt contacts is Ollama on `localhost`. A model elsewhere is used
 only when you configure an endpoint for it (chapter 19), and then only that address, only for the models
-you name. There is no telemetry and no update check. Models are downloaded only after you say yes.
+you name. There is no telemetry and no update check. Models are downloaded only after you say yes: Ollama models by
+`setup` or `models set`, and the models that run inside ragcourt (`st`, `cross-encoder`, `colbert`,
+`sparse`) from huggingface.co by `rank`, which shows each one and its size first; a model that would run
+its own code from the hub is refused.
 
 What each model is shown, and therefore what reaches its server:
 
@@ -22,6 +25,9 @@ What each model is shown, and therefore what reaches its server:
 | the closed-book answer | the question alone |
 | the judge | the question, its quote, the closed-book answer, for a distractor the other passage |
 | the `llm` reranker | a question and up to 20 chunk texts |
+| `multi_query`, `hyde` | the question alone |
+| `llm_boundaries` | the numbered sentences of one window of a document |
+| an in-process model not yet on your machine | only its name, to huggingface.co, after your yes |
 | doctor | samples of up to 8 documents, about 4,000 characters each |
 | your own pipeline | each question's text, to your function, which sends it wherever your code does |
 

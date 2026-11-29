@@ -72,6 +72,29 @@ Any Ollama model works: write its name, tag included (`qwen3:4b`, `qwen3-embeddi
 embedder you can also write the `ollama` stage with parameters, to change its prefixes or its limit:
 `ollama:model=nomic-embed-text,query_prefix=,document_prefix=` (chapter 5).
 
+## Models that run inside ragcourt
+
+A few stages run their model in ragcourt's own process instead of through Ollama: the `st` embedder, the
+`cross-encoder` and `colbert` rerankers, the `sparse` retriever and chonkie's `semantic` and `neural`
+chunkers (`pip install 'ragcourt[local]'`, or `[colbert]`; both bring torch). Their models come from
+huggingface.co, and ragcourt is careful about it:
+
+- after the plan, `rank` lists each such model, whether it is already on your machine, and if not its size
+  (from the model card, or "size unknown"), and asks before downloading it; only the model's name is sent;
+- a model already on your machine is read from its files without any request;
+- a model that needs its own code from the hub (`trust_remote_code`) is refused, with the reason;
+- each model is loaded once per run.
+
+## What has been tested: levels
+
+`ragcourt stages` (chapter 20) lists every stage and many models with a **level**. *Supported* means it is
+registered, documented and passes its contract test offline. *Smoke-tested* means it was also run once
+for real on the owner's machine, with its date and whether on the GPU or the CPU only. *Measured* means a
+recorded run ranked it, on that corpus only. The level says what was run, never which is better: on your
+documents, only `rank` tells you that. The smoke runs are recorded in
+`src/ragcourt/stages/smoke_runs.jsonl`; until they are made, the new stages are *supported*, and
+`bge-m3` stays out of the default embedders until a measurement shows it changes a winner or a blame.
+
 ## Models outside Ollama: endpoints
 
 Any OpenAI-compatible server (a hosted API, vLLM, llama.cpp, LM Studio) works once you name it in

@@ -144,8 +144,28 @@ ragcourt prompts show NAME [common options]
 and whether it is bundled or yours (from `prompts_dir`). `prompts show NAME` prints one exactly, under a
 line with its hash and origin. The names: `answer.closed_book`, `doctor.describe`, `doctor.write`,
 `judge.closed_book`, `judge.distractor`, `judge.negation`, `judge.numeric`, `judge.validity`,
-`reranker.llm`, `writer.distractor`, `writer.exact_term`, `writer.keyword`, `writer.negation`,
+`reranker.llm`, `retriever.hyde`, `retriever.multi_query`, `chunker.llm_boundaries` (the last three
+for the stages of the same names), `writer.distractor`, `writer.exact_term`, `writer.keyword`, `writer.negation`,
 `writer.numeric`, `writer.paraphrase`. Calls nothing.
+
+## `stages`
+
+```text
+ragcourt stages [--kind KIND] [--markdown] [common options]
+```
+
+Prints every built-in stage, and the models named for one, from `stages/catalog.toml`: its kind, name,
+tier (`default`: in the default search; `1`: opt-in, no new dependency; `2`: opt-in, needs an extra; `3`:
+opt-in and slow), what it needs, its licence and its **level**: `supported` (registered, documented and
+contract-tested offline), `smoke-tested <date> (<devices>)` (run once for real; from
+`stages/smoke_runs.jsonl`) or `measured` (ranked in the demo's recorded run). The level says what was
+run, never which stage is better. Then what the levels mean, the one sentence the README may say about
+the stages, and your own stages with their files. Calls nothing.
+
+| Option | Default | Means |
+|---|---|---|
+| `--kind KIND` | all | only `chunker`, `embedder`, `retriever`, `reranker` or `model` |
+| `--markdown` | off | the table as Markdown, as [stages](stages.md#tiers-and-levels) holds it |
 
 ## `audit`
 
@@ -255,7 +275,7 @@ pipeline; blames every held-out miss; writes `results.json`.
 | `--k N` | `[search] k` (5) | how many chunks count as returned to the language model |
 | `--embedders LIST` | `[models] embedders` | the embedders of step 1, comma-separated |
 | `--chunkers SPECS` | `[search] chunkers` | the chunkers of step 2, separated by `;`; the first is also the chunker of step 1 |
-| `--retrievers LIST` | `[search] retrievers` (`dense,bm25,hybrid`) | the retrievers of step 3 |
+| `--retrievers LIST` | `[search] retrievers` (`dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5`, `mmr:base=dense,lambda_mult=0.7`) | the retrievers of step 3, separated by `,` (a `key=value` after a comma stays with its spec) or by `;` |
 | `--rerankers LIST` | `[search] rerankers` (`llm`) | the rerankers of step 4; `none` is always compared too |
 | `--pipeline NAME` | none | also question your own pipeline (a `@pipeline` function in your stages folder) and blame its misses ([stages](stages.md#your-own-pipeline)) |
 | `--no-search` | off | with `--pipeline`: skip the four steps and question only yours (no embedding model needed); refused without `--pipeline` and with any of the four lists |
@@ -384,5 +404,6 @@ questions ([tutorial: doctor](../tutorial/23-doctor.md)).
 ragcourt cache clear [common options]
 ```
 
-Deletes `.ragcourt/cache/embeddings/` and prints `Cleared <folder>.` The question set, the runs, the
+Deletes `.ragcourt/cache/embeddings/` and `.ragcourt/cache/chat/` (the kept chat replies of stages)
+and prints `Cleared <folder>.` for each. The question set, the runs, the
 judge's records and the measured input limits (`cache/limits.json`) are kept.
