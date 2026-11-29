@@ -30,7 +30,7 @@ from ragcourt.stages.specs import RERANKER_INJECTED, check_params, parse_spec
 from ragcourt.text_units import count_tokens, estimate_tokens
 from ragcourt.types import Chunk, Corpus, Embedder, Search, Vector
 from ragcourt.types.questions import Question
-from ragcourt.types.results import Costs, Evaluation, PipelineSpec, QuestionResult
+from ragcourt.types.results import Costs, Evaluation, PipelineSpec, QuestionResult, is_lexical
 
 
 @dataclass
@@ -109,7 +109,7 @@ class Evaluator:
         if saved is not None and set(saved.results) == {question.id for question in self.questions}:
             return saved  # measured on these very questions before an interruption
         chunks = self.chunked(spec.chunker).chunks
-        needs_vectors = spec.retriever != "bm25" and spec.embedder is not None
+        needs_vectors = not is_lexical(spec.retriever) and spec.embedder is not None
         vectors, counts = (
             self.chunk_vectors(spec.chunker, spec.embedder)
             if needs_vectors and spec.embedder

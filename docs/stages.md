@@ -171,6 +171,7 @@ prints the same table.
 | retriever | `parent_child` | 1 | an embedder; one more embedding pass, of the children | - | supported |
 | retriever | `multi_query` | 1 | a chat model (the writer's unless model= names one); one call per question, kept | the model's | supported |
 | retriever | `hyde` | 1 | a chat model (the writer's unless model= names one); one call per question, kept | the model's | supported |
+| retriever | `sparse` | 2 | pip install 'ragcourt[local]' (torch); the encoder, downloaded after your yes | the model's | supported |
 | reranker | `none` | default | - | - | measured (the demo's recorded run) |
 | reranker | `llm` | default | a chat model (the reranker role) | the model's | measured (the demo's recorded run) |
 | reranker | `endpoint` | 1 | a /rerank endpoint in ragcourt.toml | the endpoint's | supported |
@@ -208,6 +209,8 @@ prints the same table.
 | model | `cross-encoder:model=Qwen/Qwen3-Reranker-0.6B` | 2 | reranker cross-encoder; download 1.2 GB | Apache-2.0 | supported |
 | model | `cross-encoder:model=Alibaba-NLP/gte-reranker-modernbert-base` | 2 | reranker cross-encoder; download 0.6 GB | Apache-2.0 | supported |
 | model | `colbert:model=answerdotai/answerai-colbert-small-v1` | 2 | reranker colbert; download 0.13 GB | Apache-2.0 (to confirm on its model card) | supported |
+| model | `sparse:model=prithivida/Splade_PP_en_v1` | 2 | retriever sparse; download unknown | Apache-2.0 (to confirm on its model card) | supported |
+| model | `sparse:model=naver/splade-v3` | 2 | retriever sparse; download unknown | CC-BY-NC-SA-4.0: non-commercial, yours to honour; gated on the hub | supported |
 | model | `gemma4` | default | reranker llm (and writer, judge, doctor); download 6.6 GB | Gemma Terms | measured (the demo's recorded run) |
 <!-- end of the stages table -->
 

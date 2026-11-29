@@ -35,6 +35,7 @@ FIXES = {
     "retriever.rewrite": "the base retriever, without the rewriting",
     "retriever.child_split": "a larger child_size, or the base retriever on whole chunks",
     "retriever.keyword_only": "dense or hybrid retrieval",
+    "retriever.sparse_only": "dense or hybrid retrieval",
     "retriever.fusion": "other fusion weights, or the half of the hybrid that finds it",
     "retriever.crowded": "removing the near-duplicates (the audit lists them)",
     "retrieval.not_found": "look at how your pipeline embeds and searches",

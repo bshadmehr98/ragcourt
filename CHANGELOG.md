@@ -10,6 +10,8 @@ design changed is in [`design/changes/`](design/changes/).
 
 - `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
   scripts doctor's prompts without subclassing it; the doctor example and chapter 23 use it.
+- The learned sparse retriever `sparse` (SPLADE-style, extra `local`, asked before any download) and the
+  blame mechanism `retriever.sparse_only`; a non-commercial encoder can be named, with its licence shown.
 - Chunker adapters `langchain.character`, `langchain.token`, `chonkie.fast`, `chonkie.semantic`,
   `chonkie.neural`, and `llamaindex.sentence` and `llamaindex.markdown` with the new extra `llamaindex`
   (change 0007, D-069).

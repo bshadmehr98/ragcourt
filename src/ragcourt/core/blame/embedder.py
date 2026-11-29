@@ -5,12 +5,15 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ragcourt.core.blame.facts import Facts
+from ragcourt.types.results import LEXICAL
 
 
 def _lost(facts: Facts) -> bool:
     """A clean chunk exists and dense or hybrid retrieval did not return it."""
     return (
-        facts.hit is not None and facts.rank(facts.retrieved, facts.hit) is None and facts.retriever != "bm25"
+        facts.hit is not None
+        and facts.rank(facts.retrieved, facts.hit) is None
+        and facts.retriever not in LEXICAL
     )
 
 

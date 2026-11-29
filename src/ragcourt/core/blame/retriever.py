@@ -45,6 +45,21 @@ def keyword_only(facts: Facts) -> str | None:
     return f"BM25 does not retrieve the chunk; {where}"
 
 
+def sparse_only(facts: Facts) -> str | None:
+    """The retriever is ``sparse``, it misses the chunk, and dense search with an embedder finds it."""
+    if facts.retriever != "sparse" or not _lost(facts):
+        return None
+    finders = [(name, rank) for name, rank in facts.other_embedders.items() if rank is not None]
+    if facts.dense_rank is None and not finders:
+        return None
+    where = (
+        f"dense search ranks it {facts.dense_rank}"
+        if facts.dense_rank
+        else f"{finders[0][0]} ranks it {finders[0][1]}"
+    )
+    return f"the sparse encoder does not retrieve the chunk; {where}"
+
+
 def fusion(facts: Facts) -> str | None:
     """Hybrid: one of its two lists has the chunk, the fused list does not."""
     if facts.retriever != "hybrid" or not _lost(facts):
@@ -66,6 +81,7 @@ MECHANISMS: list[tuple[str, Callable[[Facts], str | None]]] = [
     ("retriever.rewrite", rewrite),
     ("retriever.child_split", child_split),
     ("retriever.keyword_only", keyword_only),
+    ("retriever.sparse_only", sparse_only),
     ("retriever.fusion", fusion),
     ("retriever.crowded", crowded),
 ]

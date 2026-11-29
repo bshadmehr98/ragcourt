@@ -53,6 +53,7 @@ MEANINGS = {
     "retriever.rewrite": "the question itself finds it; the rewritten question does not",
     "retriever.child_split": "no child holds the whole quote; the chunk itself would be found",
     "retriever.keyword_only": "BM25 misses it; dense search finds it",
+    "retriever.sparse_only": "the sparse encoder misses it; dense search finds it",
     "retriever.fusion": "one half of the hybrid search finds it; the fused list does not",
     "retriever.crowded": "near-duplicates fill the retrieved list",
     "retrieval.not_found": "your pipeline does not return a chunk that holds the quote",

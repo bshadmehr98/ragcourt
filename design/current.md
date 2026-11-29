@@ -430,6 +430,7 @@ code and run in-process like any Python they write (D-018); code written by a mo
 | retriever | `dense` (cosine, exact, in memory) | an embedder |
 | retriever | `bm25` (pure Python) | — |
 | retriever | `hybrid` (reciprocal-rank fusion of `dense` and `bm25`; `fusion=convex,alpha=0.5`: a weighted sum of their min-max-normalised scores, change 0007) | an embedder |
+| retriever | `sparse` (learned sparse retrieval, SPLADE-style, with sentence-transformers' `SparseEncoder`, in-process; change 0007) | the `local` extra |
 | retriever | `multi_query` (a chat model writes `n` rewordings of the question; the question and each are searched by `base`, fused by RRF; change 0007) | a chat model (kept replies) |
 | retriever | `hyde` (a chat model writes a passage that would answer; it is embedded as a document and searched by `base`; change 0007) | a chat model (kept replies), an embedder |
 | retriever | `parent_child` (small-to-big: each chunk's children, cut by `child` at `child_size`, embedded and searched by `base`; a chunk scores as its best child; change 0007) | an embedder, through `embed` |
@@ -611,6 +612,7 @@ is listed as **also seen**. A miss always gets exactly one cause.
 | `retriever.rewrite` | the retriever is `multi_query` or `hyde`; its base with the question itself puts the chunk in the top 50 and the rewritten search does not (change 0007) | the base's rank; the rewritten texts |
 | `retriever.child_split` | the retriever is `parent_child`; no child of the chunk holds the whole quote, and the base on whole chunks finds the chunk (change 0007) | the base's rank |
 | `retriever.keyword_only` | the retriever is `bm25`, it misses the chunk, and dense search with a measured embedder finds it | both ranks |
+| `retriever.sparse_only` | the retriever is `sparse`, it misses the chunk, and dense search with a measured embedder finds it (change 0007) | both ranks |
 | `retriever.fusion` | the retriever is `hybrid`, one of its two lists has the chunk in the top 50, and the fused list does not | the rank in each list and after fusion |
 | `retriever.crowded` | more than half of the top 50 are near-duplicates (audit `duplicate.near`) and the chunk is just below | the duplicates' count, the chunk's rank |
 
@@ -647,7 +649,7 @@ A fix comes from the mechanism and, wherever possible, from a measurement alread
 | `embedder.exact_words` | `hybrid` retrieval, or the measured embedder that finds it |
 | `embedder.distracted`, `ranking.distracted` | a reranker, or the measured embedder that ranks the right passage above its twin |
 | `embedder.meaning` | the measured embedder that finds it; if none does, "no tested embedder connects this question to its answer" |
-| `retriever.keyword_only`, `retriever.fusion` | the measured retriever that finds it (`dense`, `hybrid`, fusion weights) |
+| `retriever.keyword_only`, `retriever.sparse_only`, `retriever.fusion` | the measured retriever that finds it (`dense`, `hybrid`, fusion weights) |
 | `retriever.rewrite` | the base retriever without the rewriting (measured in the same step: `confirmed`) |
 | `retriever.child_split` | a larger `child_size`, or the base retriever on whole chunks |
 | `retriever.crowded`, `ranking.duplicates` | remove the near-duplicates (the audit lists them) |

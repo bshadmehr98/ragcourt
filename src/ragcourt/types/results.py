@@ -4,6 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+# Retrievers that use no embedding model: their pipelines show no embedder, and no embedder is blamed.
+LEXICAL = ("bm25", "sparse")
+
+
+def is_lexical(retriever: str) -> bool:
+    """True for a retriever spec (``sparse:model=…``) that uses no embedding model."""
+    return retriever.split(":", maxsplit=1)[0] in LEXICAL
+
+
 METRICS = (
     "hit_at_k",
     "mrr",
@@ -35,7 +44,7 @@ class PipelineSpec:
         """``chunker | embedder | retriever | reranker``, or ``your pipeline <name>``."""
         if self.pipeline is not None:
             return f"your pipeline {self.pipeline}"
-        lexical = self.retriever.split(":", maxsplit=1)[0] == "bm25"  # BM25 uses no embedder
+        lexical = is_lexical(self.retriever)  # BM25 and sparse use no embedder
         embedder = "-" if lexical or self.embedder is None else self.embedder
         return " | ".join([self.chunker, embedder, self.retriever, self.reranker])
 

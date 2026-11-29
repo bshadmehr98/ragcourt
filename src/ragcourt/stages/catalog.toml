@@ -229,6 +229,15 @@ needs = "a chat model (the writer's unless model= names one); one call per quest
 licence = "the model's"
 
 [[stage]]
+kind = "retriever"
+name = "sparse"
+tier = "2"
+needs = "pip install 'ragcourt[local]' (torch); the encoder, downloaded after your yes"
+extra = "local"
+library = "sentence-transformers"
+licence = "the model's"
+
+[[stage]]
 kind = "reranker"
 name = "none"
 tier = "default"
@@ -494,6 +503,20 @@ stage = "reranker colbert"
 tier = "2"
 licence = "Apache-2.0 (to confirm on its model card)"
 download = "0.13 GB"
+
+[[model]]
+name = "sparse:model=prithivida/Splade_PP_en_v1"
+stage = "retriever sparse"
+tier = "2"
+licence = "Apache-2.0 (to confirm on its model card)"
+download = "unknown"
+
+[[model]]
+name = "sparse:model=naver/splade-v3"
+stage = "retriever sparse"
+tier = "2"
+licence = "CC-BY-NC-SA-4.0: non-commercial, yours to honour; gated on the hub"
+download = "unknown"
 
 [[model]]
 name = "gemma4"
