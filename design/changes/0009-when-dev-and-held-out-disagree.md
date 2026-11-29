@@ -5,7 +5,7 @@
 `accepted` (accepted by the maintainer 2026-11-29, proposed the same day; not yet built). The maintainer
 chose options 2 and 4 below together. Part 5 of the decision (the dev score leaves out the categories the
 boards leave out), found while writing the record, was added by the maintainer the same day (open question
-0); it restores design §8.4 and §10.1 as written. Open questions 1 to 4 are still open. Touches design §6.4, §6.5, §6.8, §10.1, §13.2, §13.3, §16, §17 and
+0); it restores design §8.4 and §10.1 as written. Open questions 1 to 4 were answered by the maintainer the same day, each as proposed: no 120 per category now (decided after PR 3's re-scoring), no `dev_share` setting, time is not a tie-break, no ceilings or blames for the held-out-best. Touches design §6.4, §6.5, §6.8, §10.1, §13.2, §13.3, §16, §17 and
 §18, and D-011, D-032, D-050 and D-057 points 1 and 2.
 
 ## Context
@@ -317,7 +317,7 @@ Each follows `implement-change` and `sync-docs`. PR 4 is independent and may lan
   rule (its plan's split differs); its questions and embeddings are reused.
 - No flag, setting or stage name changes, so nothing is deprecated (`deprecate-and-migrate`).
 
-## Open questions for the maintainer
+## Open questions for the maintainer (answered 2026-11-29: each as proposed)
 
 0. **Part 5** (found after the acceptance): the dev score leaves out the categories the boards leave out,
    as §8.4 and §10.1 already say. Proposed: yes, as PR 0. It is a fix of documented behaviour, but it
