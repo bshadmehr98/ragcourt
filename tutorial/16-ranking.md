@@ -48,7 +48,7 @@ question.
 
 ## Why not try every combination?
 
-The defaults alone, three embedders × five chunkers × three retrievers × two rerankers, make 90
+The defaults alone, three embedders × five chunkers × five retrievers × two rerankers, make 150
 pipelines, each embedding all your chunks and answering hundreds of questions. Instead ragcourt searches **greedily**, one stage at a
 time, keeping the best so far:
 
@@ -56,11 +56,11 @@ time, keeping the best so far:
 |---|---|---|
 | 1. embedders | every embedder | the first chunker, `dense`, no reranker |
 | 2. chunkers | every chunker | the best embedder, `dense`, no reranker |
-| 3. retrievers | `dense`, `bm25`, `hybrid` | the best chunker and embedder |
+| 3. retrievers | `dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5`, `mmr:base=dense,lambda_mult=0.7` | the best chunker and embedder |
 | 4. rerankers | none and each reranker | the best of everything above |
 
-With the defaults that is 3 + 5 + 3 + 2 = 13 board entries, 10 distinct pipelines (each step's choice
-comes back as one entry of the next), instead of 90. The cost: a combination that only shines together (say a tiny chunker with one particular embedder) can be
+With the defaults that is 3 + 5 + 5 + 2 = 15 board entries, 12 distinct pipelines (each step's choice
+comes back as one entry of the next), instead of 150. The cost: a combination that only shines together (say a tiny chunker with one particular embedder) can be
 missed. Embedders go first because they change everything else's numbers the most.
 
 At each step the best is **chosen on dev** questions and the **leaderboard** shows held-out results
