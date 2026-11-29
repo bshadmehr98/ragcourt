@@ -33,7 +33,7 @@ class Workload:
     questions_to_write: int
     question_total: int
     embedders: tuple[str, ...]
-    chunk_counts: dict[str, int]  # chunker spec -> number of chunks
+    chunk_counts: dict[str, int | None]  # chunker spec -> number of chunks; None: unknown before the run
     llm_rerankers: int
     rewrite_retrievers: int = 0  # retrievers that ask a chat model once per question (change 0007)
     boundary_windows: int = 0  # document windows a chunker shows a chat model (change 0007)
@@ -55,9 +55,17 @@ class Estimate:
         return sum(self.step_minutes.values())
 
 
+def known_counts(counts: list[int | None]) -> list[int]:
+    """The chunk counts, an unknown one (a chunker that calls a model is not run before the plan) taken
+    as the mean of the known ones, or 0 when none is known."""
+    known = [count for count in counts if count is not None]
+    mean = round(sum(known) / len(known)) if known else 0
+    return [mean if count is None else count for count in counts]
+
+
 def estimate(work: Workload) -> Estimate:
     """An estimate of each step's time from the measured rates."""
-    counts = list(work.chunk_counts.values())
+    counts = known_counts(list(work.chunk_counts.values()))
     first_chunker = counts[0] if counts else 0
     first_rate = (
         EMBED_RATE.get(work.embedders[0], DEFAULT_EMBED_RATE) if work.embedders else DEFAULT_EMBED_RATE

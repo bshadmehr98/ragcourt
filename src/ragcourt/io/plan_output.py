@@ -34,6 +34,12 @@ def plan_text(plan: dict[str, Any], guess: Any) -> str:
     if not plan.get("no_search"):
         calls = f"{guess.embed_texts} texts to embed and {guess.rerank_calls} reranking calls"
         lines.append(f"Up to {calls}. Local models cost nothing.")
+    unknown = [name for name, count in plan["chunks"].items() if count is None]
+    if unknown:
+        lines.append(
+            f"Chunk counts unknown before the run for {', '.join(unknown)} (they call a model); the estimate "
+            "takes the mean of the others."
+        )
     if plan.get("pipeline"):
         lines += ["", pipeline_note(plan["pipeline"])]
     if plan.get("quick"):

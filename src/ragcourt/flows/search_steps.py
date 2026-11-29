@@ -18,9 +18,10 @@ from ragcourt.core.search import Candidates, choose, step_specs
 from ragcourt.core.stats import Resamples, resamples
 from ragcourt.errors import BudgetExceeded
 from ragcourt.flows.blames import blame_external
+from ragcourt.flows.budgets import check_budget
 from ragcourt.flows.evaluate import Evaluator
 from ragcourt.flows.external import External, external_data, run_external
-from ragcourt.flows.run_plan import RankOptions, check_budget
+from ragcourt.flows.run_plan import RankOptions
 from ragcourt.io import run_files
 from ragcourt.io.rank_output import (
     board_text,

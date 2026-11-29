@@ -68,7 +68,7 @@ happened and what to do; never a traceback. The exit code says which kind it is
 | `Another ragcourt (process N) is using …; wait for it to finish, …` | a second ragcourt in the same working folder | wait, or use another `--workdir`; if no other ragcourt runs, delete the `lock` file it names |
 | `the whole run would take about N minutes, over the budget of M; nothing more was run.` (exit 4) | the estimate is over `--budget-minutes` | a larger budget, fewer candidates, or `--quick` |
 | `the reranker step would take about …, over the budget …; Finished steps: …; kept in …` (exit 4) | a budget stopped the run before a step | `--resume`, with a larger `--budget-minutes` |
-| `A money budget is set but an endpoint has no price: add it to [prices]; nothing was run.` | ragcourt cannot bound the cost | add the price to `[prices]` |
+| `A money budget is set but the cost cannot be bounded (…); nothing was run.` | ragcourt cannot bound the cost: an endpoint has no price, or a stage embeds texts not counted before the run | add the price to `[prices]`, or leave such stages out of a run with a money budget |
 | `ragcourt: interrupted; rank --resume continues where it stopped.` (exit 130) | Ctrl-C | `rank … --resume` |
 | `No unfinished run has this plan (documents, models or settings changed): starting a new one.` | `--resume` found no stopped run with the same plan | expected after a change; the new run reuses the questions and the cached embeddings |
 | `Only N questions were kept: too few to choose on some and report on others.` | not enough questions survived to have both dev and held-out | more per category (`--questions 30`), more documents, your own questions, or read the drops |

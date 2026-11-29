@@ -750,7 +750,9 @@ model is shown and what it returns; each candidate stage that calls a chat model
 model, its prompt file and what it is shown, and the calls it adds (in the estimate); the stages and candidates per search step; the number of chunks and
 tokens to embed after the cache, the number of chat and judge calls, and an estimate of time and cost:
 time from a calibration call (one small batch per endpoint, timed) or from the last run's timing; cost from
-the configured prices, or `unknown`. `--budget-usd` and `--budget-minutes` stop the run before a step
+the configured prices, or `unknown` (also when a priced endpoint embedder would embed texts not counted
+before the run: a chunker that calls a model, which is not run before the plan and whose chunk count is
+shown as unknown, or a retriever's children or passages). `--budget-usd` and `--budget-minutes` stop the run before a step
 that would exceed them: the steps done are reported, the step not run is named, and nothing is presented
 as complete. A quick look (§6.8) says in the plan what it cannot tell and what the full run would still take.
 Without `--yes`, the first run in a project, and any run estimated over one minute or over

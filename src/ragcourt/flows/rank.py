@@ -16,6 +16,7 @@ from ragcourt.core.relevance import token_map
 from ragcourt.core.search import STEPS, Candidates
 from ragcourt.errors import ConfigError
 from ragcourt.flows.blames import blame_misses
+from ragcourt.flows.budgets import check_budget, check_cost, estimated_cost
 from ragcourt.flows.downloads import agree_to_downloads, local_models
 from ragcourt.flows.evaluate import Evaluator
 from ragcourt.flows.external import external_data
@@ -26,12 +27,9 @@ from ragcourt.flows.run_plan import (
     RankOptions,
     budgets,
     candidates_of,
-    check_budget,
-    check_cost,
     check_models,
     check_quick_set,
     check_run,
-    estimated_cost,
     make_plan,
     ready_to_go,
     settings_of,
@@ -41,7 +39,7 @@ from ragcourt.flows.stage_inputs import chat_stages
 from ragcourt.io import run_files
 from ragcourt.io.plan_output import chat_stages_text, downloads_text, plan_text, prefixes_text
 from ragcourt.io.project import Project
-from ragcourt.stages.specs import calls_a_model, parse_spec
+from ragcourt.stages.specs import calls_a_model, parse_spec, takes
 from ragcourt.types import Corpus
 from ragcourt.types.plan import LocalModel
 from ragcourt.types.questions import Question
@@ -55,14 +53,16 @@ def run_rank(project: Project, corpus: Corpus, options: RankOptions, say: Say) -
     candidates = candidates_of(project, options)
     check_run(project, options, candidates)
     evaluator = _evaluator(project, corpus, options, [])
-    counts = {chunker: len(evaluator.chunked(chunker).chunks) for chunker in _model_free(candidates)}
+    counts = _chunk_counts(evaluator, candidates)
     plan, guess = make_plan(project, corpus, options, candidates, counts)
     say(plan_text(plan, guess))
     in_process = _say_models(project, candidates, say, guess.stage_calls)
     minutes, dollars = budgets(project, options)
-    cost = estimated_cost(project, candidates.embedders, _texts(evaluator, candidates))
+    bounded = None not in counts.values() and not _embeds_more(candidates)
+    cost = estimated_cost(project, candidates.embedders, _texts(evaluator, candidates), bounded=bounded)
     say(
-        "Estimated cost: unknown (an endpoint has no price)."
+        "Estimated cost: unknown (an endpoint has no price, or a stage embeds texts not counted before "
+        "the run)."
         if cost is None
         else f"Estimated cost: at most ${cost:.2f}."
     )
@@ -98,6 +98,20 @@ def _say_models(project: Project, candidates: Candidates, say: Say, calls: int) 
     if in_process:
         say(downloads_text(in_process))
     return in_process
+
+
+def _chunk_counts(evaluator: Evaluator, candidates: Candidates) -> dict[str, int | None]:
+    """Each candidate chunker's chunk count; None for one that calls a model (not run before the plan)."""
+    free = _model_free(candidates)
+    return {
+        name: len(evaluator.chunked(name).chunks) if name in free else None for name in candidates.chunkers
+    }
+
+
+def _embeds_more(candidates: Candidates) -> bool:
+    """True when a candidate retriever embeds texts beyond the chunks and questions (children, passages)."""
+    functions = [stages.find("retriever", parse_spec(text).name).function for text in candidates.retrievers]
+    return any(takes(function, "embed") for function in functions)
 
 
 def _model_free(candidates: Candidates) -> list[str]:

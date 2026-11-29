@@ -73,6 +73,7 @@ def test_ac47_a_chunker_that_asks_a_model_is_planned_and_asks_once(
     code, out, err = run("rank", corpus, "--yes", *flags)
     assert code == 0, err
     assert "chunker llm_boundaries" in out[: out.index("Step 1 of 4")] and "chunker.llm_boundaries" in out
+    assert "Chunk counts unknown before the run for llm_boundaries (they call a model)" in out
     asked = len([body for path, body in state.requests if path == "/api/chat"])
     code, _, err = run("rank", corpus, "--yes", *flags)
     assert code == 0, err
