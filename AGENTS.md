@@ -54,7 +54,7 @@ scripts/check.sh                     the one gate
 scripts/check_layers.py  check_simple.py   the import layers; the simplicity rules ruff can't check
 design/                why and how: README, current.md, changes/, decisions.md, history/
 tutorial/              the tutorial: RAG and ragcourt from zero, in chapters (its code blocks run in tests)
-docs/  examples/       the short reference and runnable examples, both executed by tests
+docs/  examples/       the reference (commands, settings, files, stages, API) and runnable examples, both executed by tests
 ```
 
 ## Rules

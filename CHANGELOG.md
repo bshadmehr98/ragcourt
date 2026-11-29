@@ -43,9 +43,20 @@ design changed is in [`design/changes/`](design/changes/).
   ceilings; the plan, estimate and budgets; progress and resume; `ragcourt rank` and `explain`.
 - The HTML report (step 7) and `ragcourt report`; doctor (step 8) with approval by hash and an isolated run.
 - Documentation and twelve offline examples (step 9), and `tutorial/`: RAG retrieval and ragcourt from
-  zero in 21 chapters, including the real runs, with a quick tour in the README.
+  zero, including the real runs, with a quick tour in the README.
 - HTML pages keep only their marked main content and drop navigation (D-040).
 - Embedders return token counts with their vectors and know questions from chunks (D-041, D-042).
+
+### Changed
+
+- The tutorial is reorganised into 27 chapters in four parts: RAG from zero (new chapters on documents and
+  tokens, keyword search, hybrid search, k and the context budget, and evaluating retrieval), how ragcourt
+  measures, making it yours (your own pipeline gets its own chapter), and in practice. Each chapter says
+  what you will learn and ends with the next one.
+- `docs/` is now a full reference in four tracks, with new pages for installing, the configuration file
+  (every key), the files ragcourt writes and their formats, the Python API and troubleshooting; the
+  command line, models, stages, audit, questions, judge, metrics and blame pages give every flag, default,
+  parameter, code and condition.
 
 ### Fixed
 
