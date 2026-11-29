@@ -7,6 +7,7 @@ Sizes come from the embedder's own token counts when there is one (measured), ot
 from __future__ import annotations
 
 import functools
+from collections.abc import Callable
 
 from ragcourt import stages
 from ragcourt.core.audit import audit
@@ -16,9 +17,9 @@ from ragcourt.core.structure import structure_of
 from ragcourt.io.documents import PDF_SUFFIX
 from ragcourt.io.pdf_text import extractor
 from ragcourt.io.terminal import plural
-from ragcourt.stages.specs import check_params, parse_spec
+from ragcourt.stages.specs import check_params, offered, parse_spec
 from ragcourt.text_units import estimate_tokens
-from ragcourt.types import Corpus, Embedder
+from ragcourt.types import Corpus, Embedder, Vector
 from ragcourt.types.audit import AuditContext, AuditReport, AuditSettings, ChunkerAudit, CountedBy
 
 # Input limits in force of common models, for when the embedder does not answer (design §5, D-041).
@@ -53,8 +54,9 @@ def build_report(
         spec = parse_spec(text)
         stage = stages.find("chunker", spec.name)
         check_params(stage.function, spec)
+        given = offered(stage.function, {"embed": _embed_with(embedder)})  # a semantic chunker (0007)
         chunked = chunk_corpus(
-            corpus.documents, functools.partial(stage.function, **spec.kwargs()), str(spec)
+            corpus.documents, functools.partial(stage.function, **spec.kwargs(), **given), str(spec)
         )
         sizes, counted = _sizes(embedder, [chunk.text for chunk in chunked.chunks])
         measured = measured and counted
@@ -68,6 +70,18 @@ def build_report(
     skipped = [(entry.path, entry.reason) for entry in corpus.skipped]
     shown_name = name if embedder else f"{name} (not reached)"
     return AuditReport(len(documents), skipped, shown_name, measured, limit, note.strip(), results)
+
+
+def _embed_with(embedder: Embedder | None) -> Callable[[list[str]], list[Vector]] | None:
+    """The counting embedder as a chunker's ``embed``, or None when it did not answer."""
+    if embedder is None:
+        return None
+    counting = embedder
+
+    def embed(texts: list[str]) -> list[Vector]:
+        return counting.embed(texts).vectors
+
+    return embed
 
 
 def _sizes(embedder: Embedder | None, texts: list[str]) -> tuple[list[int], bool]:

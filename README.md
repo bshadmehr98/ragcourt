@@ -138,8 +138,8 @@ through Ollama, any OpenAI-compatible endpoint or sentence-transformers, `dense`
 retrieval, LLM and cross-encoder rerankers, 8 audit checks, and one file to add your own of each. The core
 installs **no dependencies**: it is the Python standard library.
 
-ragcourt supports 9 chunkers, 3 embedders (with 27 models named), 4 retrievers and 4 rerankers; every stage
-is contract-tested in the default suite. Of these 47 stages and models, 0 are smoke-tested against the real
+ragcourt supports 11 chunkers, 3 embedders (with 27 models named), 5 retrievers and 4 rerankers; every stage
+is contract-tested in the default suite. Of these 50 stages and models, 0 are smoke-tested against the real
 library or model and 14 were ranked in the demo's recorded run (levels and dates in docs/stages.md). It does
 not tell you which is best in general: it measures them on your documents. `ragcourt stages` lists each one
 with its level: *supported* (contract-tested offline), *smoke-tested* (run once for real, dated) or

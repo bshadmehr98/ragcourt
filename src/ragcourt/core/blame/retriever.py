@@ -11,6 +11,15 @@ def _lost(facts: Facts) -> bool:
     return facts.hit is not None and facts.rank(facts.retrieved, facts.hit) is None
 
 
+def child_split(facts: Facts) -> str | None:
+    """parent_child: no child of the chunk holds the whole quote, and the base on whole chunks finds it."""
+    if facts.retriever != "parent_child" or not _lost(facts) or facts.child_holds is not False:
+        return None
+    if facts.base_rank is None:
+        return None
+    return f"no child of the chunk holds the whole quote; the base on whole chunks ranks it {facts.base_rank}"
+
+
 def keyword_only(facts: Facts) -> str | None:
     """The retriever is BM25, it misses the chunk, and dense search finds it."""
     if facts.retriever != "bm25" or not _lost(facts):
@@ -44,6 +53,7 @@ def crowded(facts: Facts) -> str | None:
 
 
 MECHANISMS: list[tuple[str, Callable[[Facts], str | None]]] = [
+    ("retriever.child_split", child_split),
     ("retriever.keyword_only", keyword_only),
     ("retriever.fusion", fusion),
     ("retriever.crowded", crowded),

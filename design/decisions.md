@@ -797,3 +797,22 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
      `fix_for` looks for a measured alternative that differs in the retriever, as `chunker.over_limit`
      looks in the chunker and embedder.
 - **Status:** designer's choice.
+
+## D-067: The `embed` injectable, as built  (2026-11-29)
+
+- **Found** while building PR 6 of [changes/0007](changes/0007-more-stages.md):
+  1. **A chunker's model is named in its spec.** The record said "default: the step's embedder", but a
+     chunking is kept by its spec text and shown on the boards, so in the search a chunker that takes
+     `embed` and names no `model` gets `model=<the step's embedder>` added to its spec. Outside the search
+     (the first step's chunker, `audit`), it is the first embedder of the role, or the counting embedder.
+  2. **Every injected parameter is given in one place**, `flows/stage_inputs.py`: the client, the prompt
+     `<kind>.<name>.txt` when it exists, `embed`, `allow_download`, `keep_rewrite`, and, for a stage that
+     calls a chat model and names none, the reranker role's model for a reranker and the writer's for the
+     others.
+  3. **`parent_child` cuts children with a chunker found through the registry** (`recursive` without
+     overlap, or `sentence`), and blame cuts them the same way to tell whether a child holds the quote.
+     `chunker.over_limit` is not computed on children: the record asked for it, but a child is not a
+     chunk of the chunking, and the probe of the quote's position works on chunks (left for later).
+  4. A plan cannot count a chunking that calls a model before the plan is shown, so such chunkers are
+     left out of the plan's chunk counts and of its cost estimate.
+- **Status:** designer's choice.

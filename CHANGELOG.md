@@ -10,6 +10,8 @@ design changed is in [`design/changes/`](design/changes/).
 
 - `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
   scripts doctor's prompts without subclassing it; the doctor example and chapter 23 use it.
+- Chunkers `paragraph` and `semantic` and the small-to-big retriever `parent_child`, with the blame
+  mechanism `retriever.child_split`; stages that embed are given an `embed` through the cache (D-067).
 - Retrievers `hybrid:fusion=convex,alpha=0.5` (a weighted sum of normalised scores) and
   `mmr:base=dense,lambda_mult=0.7` (maximal marginal relevance), both in the default search, and the
   blame mechanism `ranking.diversified` (change 0007, D-066).

@@ -15,6 +15,7 @@ from ragcourt.core.blame.facts import Facts
 from ragcourt.core.relevance import is_hit
 from ragcourt.flows.evaluate import Evaluator
 from ragcourt.stages.retrievers.dense import dot, unit
+from ragcourt.stages.retrievers.parent_child import children
 from ragcourt.stages.specs import default_of, parse_spec
 from ragcourt.stages.wrappers import is_wrapper
 from ragcourt.text_units import estimate_tokens
@@ -58,6 +59,7 @@ class Prober:
             dense_rank=self._rank("dense", question, hit),
             bm25_rank=self._rank("bm25", question, hit),
             base_rank=self._base_rank(question, hit),
+            child_holds=self._child_holds(chunks, question, hit),
             other_embedders=self._others(question),
             duplicates=duplicates,
             twin_chunks=_twin_chunks(chunks, question),
@@ -131,6 +133,16 @@ class Prober:
             return None
         base = spec.kwargs().get("base", default_of(stages.find("retriever", spec.name).function, "base"))
         return self._rank(str(base), question, hit)
+
+    def _child_holds(self, chunks: list[Chunk], question: Question, hit: int | None) -> bool | None:
+        """For ``parent_child``: whether one of the hit chunk's children holds the whole quote."""
+        spec = parse_spec(self.chosen.retriever)
+        if spec.name != "parent_child" or hit is None:
+            return None
+        function = stages.find("retriever", spec.name).function
+        child = str(spec.kwargs().get("child", default_of(function, "child")))
+        size = int(spec.kwargs().get("child_size", default_of(function, "child_size")) or 128)
+        return any(question.quote in piece for piece in children(chunks[hit].text, child, size))
 
     def _others(self, question: Question) -> dict[str, int | None]:
         ranks: dict[str, int | None] = {}

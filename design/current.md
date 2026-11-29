@@ -423,11 +423,14 @@ code and run in-process like any Python they write (D-018); code written by a mo
 | chunker | `recursive` (paragraphs, lines, sentences, words, down to a size) | — |
 | chunker | `sentence` (whole sentences packed to a size) | — |
 | chunker | `markdown` (sections by heading, heading kept, then `recursive` inside) | — |
+| chunker | `paragraph` (blank-line paragraphs packed to a size, never cut inside one; change 0007) | — |
+| chunker | `semantic` (sentences grouped while neighbours stay similar, cut below the `percentile`-th similarity, packed to `size`; change 0007) | an embedding model, through `embed` |
 | embedder | `ollama` (any Ollama embedding model; measured token counts and limit) | Ollama |
 | embedder | `endpoint` (any OpenAI-compatible `/embeddings`; `endpoint:NAME/MODEL` is short for `endpoint:model=endpoint:NAME/MODEL`, and the spec also takes `max_tokens`, `query_prefix`, `document_prefix`, `tokenizer`) | an endpoint |
 | retriever | `dense` (cosine, exact, in memory) | an embedder |
 | retriever | `bm25` (pure Python) | — |
 | retriever | `hybrid` (reciprocal-rank fusion of `dense` and `bm25`; `fusion=convex,alpha=0.5`: a weighted sum of their min-max-normalised scores, change 0007) | an embedder |
+| retriever | `parent_child` (small-to-big: each chunk's children, cut by `child` at `child_size`, embedded and searched by `base`; a chunk scores as its best child; change 0007) | an embedder, through `embed` |
 | retriever | `mmr` (maximal marginal relevance: the `base` list re-ordered against near-duplicate chunks, `lambda_mult`; a wrapper, below) | an embedder |
 | reranker | `none` | — |
 | reranker | `llm` (a chat model orders the top 20 in one listwise call, with the run's seed; Ollama has no rerank route) | a chat model (D-015, D-064) |
@@ -446,6 +449,14 @@ Thin adapters, each one file, each behind an optional extra imported only inside
 | `langchain` | `langchain-text-splitters` | chunkers `langchain.recursive`, `langchain.markdown` |
 
 A missing extra gives `ExtraMissing` naming `pip install 'ragcourt[<extra>]'`.
+
+**`embed`** (change 0007, D-067). A stage that must embed texts that are neither its chunks nor a
+question (`semantic`'s sentences, `parent_child`'s children, `hyde`'s passage) takes an `embed` parameter:
+`embed(texts) -> list[Vector]`, as documents, through the embedding cache (§10.2). For a chunker the model is
+its `model` parameter; in the search, a chunker that embeds and names none is given the step's embedder by
+name (`semantic:size=512,model=nomic-embed-text`), so boards and results say which model cut the text. For
+a retriever it is the pipeline's embedder. No stage opens a model itself, and §7.1's signatures are
+unchanged. `flows/stage_inputs.py` gives every injected parameter.
 
 **In-process models** (change 0007, D-064). A stage that runs a model in-process (the `local` extra and
 the stages like it) takes an `allow_download` parameter that only ragcourt gives (§7.1). Without it, the
@@ -592,6 +603,7 @@ is listed as **also seen**. A miss always gets exactly one cause.
 
 | Mechanism | Holds when | Evidence shown |
 |---|---|---|
+| `retriever.child_split` | the retriever is `parent_child`; no child of the chunk holds the whole quote, and the base on whole chunks finds the chunk (change 0007) | the base's rank |
 | `retriever.keyword_only` | the retriever is `bm25`, it misses the chunk, and dense search with a measured embedder finds it | both ranks |
 | `retriever.fusion` | the retriever is `hybrid`, one of its two lists has the chunk in the top 50, and the fused list does not | the rank in each list and after fusion |
 | `retriever.crowded` | more than half of the top 50 are near-duplicates (audit `duplicate.near`) and the chunk is just below | the duplicates' count, the chunk's rank |
@@ -630,6 +642,7 @@ A fix comes from the mechanism and, wherever possible, from a measurement alread
 | `embedder.distracted`, `ranking.distracted` | a reranker, or the measured embedder that ranks the right passage above its twin |
 | `embedder.meaning` | the measured embedder that finds it; if none does, "no tested embedder connects this question to its answer" |
 | `retriever.keyword_only`, `retriever.fusion` | the measured retriever that finds it (`dense`, `hybrid`, fusion weights) |
+| `retriever.child_split` | a larger `child_size`, or the base retriever on whole chunks |
 | `retriever.crowded`, `ranking.duplicates` | remove the near-duplicates (the audit lists them) |
 | `ranking.reranker_demoted` | no reranker, or the measured one that keeps it |
 | `ranking.diversified` | a higher `lambda_mult`, or the base retriever (measured in the same step: `confirmed`) |
@@ -658,6 +671,7 @@ The extra measurements blame needs, all cheap and cached:
 - **Ranks before and after the reranker**, and in each list of a hybrid retriever before fusion.
 - **The base's rank**: for a wrapper retriever (`mmr`, and the wrappers of change 0007), the hit's rank by
   its base retriever on the same chunks; one more search, no model call.
+- **The children**: for `parent_child`, whether a child of the hit chunk holds the whole quote.
 - **The quote's token position** in its chunk, measured only for chunks longer than the embedder's
   limit.
 - **Near-duplicates** from the audit (`duplicate.near`) and the **twin passage** of `distractor`
@@ -1046,6 +1060,8 @@ Guarantees 34 and 35 are proposed in [changes/0002](changes/0002-established-pac
 43. **Every listed stage is supported.** Every built-in stage has a row in `docs/stages.md` (and in
     `stages/catalog.toml`) with its tier, extra, licence and level, and passes its kind's contract test in
     the default suite; a stage without a row, or a row without a stage, fails the test (change 0007).
+49. **Stages that embed use the cache.** A `semantic` chunker or `parent_child` retriever run twice makes
+    no embedding call the second time, and every chunk it returns is found in the source.
 44. **"Tested against" is what was run.** A stage is shown as smoke-tested only with a passing entry in the
     smoke record whose library version is inside its extra's bounds; the README's counts and claim equal
     what `ragcourt stages` prints; no README sentence names a stage as better.

@@ -8,7 +8,6 @@ folder, so a resumed run does not measure it again (design §10.4).
 from __future__ import annotations
 
 import functools
-import inspect
 import statistics
 import time
 from collections.abc import Callable
@@ -22,11 +21,11 @@ from ragcourt.core.pipeline import Rerank, Settings, Timing, run_pipeline
 from ragcourt.core.relevance import TokenMap
 from ragcourt.core.sizes import percentile
 from ragcourt.errors import EndpointError
+from ragcourt.flows.stage_inputs import Given, stage_inputs
 from ragcourt.io import run_files
 from ragcourt.io.embedders import endpoint_model
 from ragcourt.io.project import Project
-from ragcourt.io.prompts import load_prompt
-from ragcourt.stages.specs import RERANKER_INJECTED, check_params, offered, parse_spec
+from ragcourt.stages.specs import RERANKER_INJECTED, check_params, parse_spec
 from ragcourt.text_units import count_tokens, estimate_tokens
 from ragcourt.types import Chunk, Corpus, Embedder, Search, Vector
 from ragcourt.types.questions import Question
@@ -60,7 +59,10 @@ class Evaluator:
             spec = parse_spec(spec_text)
             stage = stages.find("chunker", spec.name)
             check_params(stage.function, spec)
-            chunk = functools.partial(stage.function, **spec.kwargs(), **self._inputs(stage.function))
+            model = str(spec.kwargs().get("model") or self.project.role("embedders").models[0])
+            given = Given(self.project.client, self._embed(model))
+            inputs = stage_inputs(self.project, "chunker", spec, given)
+            chunk = functools.partial(stage.function, **spec.kwargs(), **inputs)
             self.chunkings[spec_text] = chunk_corpus(self.corpus.documents, chunk, str(spec))
         return self.chunkings[spec_text]
 
@@ -106,7 +108,7 @@ class Evaluator:
             else (None, None)
         )
         embed_query = self.query_vector(spec.embedder) if spec.embedder and needs_vectors else _no_vectors
-        search_of = self._search_of(spec.retriever, embed_query)
+        search_of = self._search_of(spec.retriever, embed_query, spec.embedder)
         failures: list[str] = []
         results, timing = run_pipeline(
             chunks,
@@ -122,12 +124,13 @@ class Evaluator:
         return evaluation
 
     def _search_of(
-        self, retriever: str, embed_query: Callable[[str], Vector]
+        self, retriever: str, embed_query: Callable[[str], Vector], embedder: str | None
     ) -> Callable[[list[str], list[Vector] | None], Search]:
         spec = parse_spec(retriever)
         stage = stages.find("retriever", spec.name)
         check_params(stage.function, spec)
-        inputs = self._inputs(stage.function)
+        given = Given(self.project.client, self._embed(embedder) if embedder else None)
+        inputs = stage_inputs(self.project, "retriever", spec, given)
 
         def search_of(texts: list[str], vectors: list[Vector] | None) -> Search:
             built: Search = stage.function(texts, vectors, embed_query, **spec.kwargs(), **inputs)
@@ -141,20 +144,16 @@ class Evaluator:
             return None
         stage = stages.find("reranker", spec.name)
         check_params(stage.function, spec, injected=RERANKER_INJECTED)
-        accepted = inspect.signature(stage.function).parameters
-        extra = self._inputs(stage.function)
-        if "prompt" in accepted:
-            extra["prompt"] = load_prompt("reranker.llm", self.project.config.prompts_dir).text
-        if "seed" in accepted:
-            extra["seed"] = self.project.config.seed
-        if "model" in accepted and "model" not in spec.kwargs():
-            extra["model"] = self.project.role("reranker").models[0]
+        extra = stage_inputs(self.project, "reranker", spec, Given(self.project.client))
         return functools.partial(stage.function, **spec.kwargs(), **extra)
 
-    def _inputs(self, function: object) -> dict[str, object]:
-        """What ragcourt gives a stage that asks for it: the one client, consent to download its model."""
-        project = self.project
-        return offered(function, {"client": project.client, "allow_download": project.allow_downloads})
+    def _embed(self, embedder: str) -> Callable[[list[str]], list[Vector]]:
+        """Texts embedded as documents by ``embedder``, through the cache; built only when first used."""
+
+        def embed(texts: list[str]) -> list[Vector]:
+            return self.embedder(embedder).embed(texts).vectors
+
+        return embed
 
     def _costs(
         self,

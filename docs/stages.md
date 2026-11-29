@@ -152,6 +152,8 @@ prints the same table.
 | chunker | `chonkie.recursive` | 1 | pip install 'ragcourt[chonkie]' | MIT | supported |
 | chunker | `langchain.recursive` | 1 | pip install 'ragcourt[langchain]' | MIT | supported |
 | chunker | `langchain.markdown` | 1 | pip install 'ragcourt[langchain]' | MIT | supported |
+| chunker | `paragraph` | 1 | - | - | supported |
+| chunker | `semantic` | 1 | an embedding model (the step's embedder unless model= names one); one embedding per sentence, cached | - | supported |
 | embedder | `ollama` | default | Ollama and the model (ollama pull MODEL) | the model's | measured (the demo's recorded run) |
 | embedder | `endpoint` | 1 | an OpenAI-compatible /embeddings endpoint in ragcourt.toml | the endpoint's | supported |
 | embedder | `st` | 2 | pip install 'ragcourt[local]' (torch); the model, downloaded after your yes | the model's | supported |
@@ -159,6 +161,7 @@ prints the same table.
 | retriever | `bm25` | default | - | - | measured (the demo's recorded run) |
 | retriever | `hybrid` | default | an embedder | - | measured (the demo's recorded run) |
 | retriever | `mmr` | default | an embedder (it compares chunk vectors) | - | supported |
+| retriever | `parent_child` | 1 | an embedder; one more embedding pass, of the children | - | supported |
 | reranker | `none` | default | - | - | measured (the demo's recorded run) |
 | reranker | `llm` | default | a chat model (the reranker role) | the model's | measured (the demo's recorded run) |
 | reranker | `endpoint` | 1 | a /rerank endpoint in ragcourt.toml | the endpoint's | supported |

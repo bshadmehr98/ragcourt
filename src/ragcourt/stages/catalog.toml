@@ -80,6 +80,20 @@ library = "langchain-text-splitters"
 licence = "MIT"
 
 [[stage]]
+kind = "chunker"
+name = "paragraph"
+tier = "1"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "semantic"
+tier = "1"
+needs = "an embedding model (the step's embedder unless model= names one); one embedding per sentence, cached"
+licence = "-"
+
+[[stage]]
 kind = "embedder"
 name = "ollama"
 tier = "default"
@@ -128,6 +142,13 @@ kind = "retriever"
 name = "mmr"
 tier = "default"
 needs = "an embedder (it compares chunk vectors)"
+licence = "-"
+
+[[stage]]
+kind = "retriever"
+name = "parent_child"
+tier = "1"
+needs = "an embedder; one more embedding pass, of the children"
 licence = "-"
 
 [[stage]]

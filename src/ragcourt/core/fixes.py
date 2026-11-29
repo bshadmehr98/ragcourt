@@ -32,6 +32,7 @@ FIXES = {
     "embedder.exact_words": "hybrid retrieval, or an embedder that finds exact terms",
     "embedder.distracted": "a reranker, or an embedder that ranks the answer above its look-alike",
     "embedder.meaning": "another embedder",
+    "retriever.child_split": "a larger child_size, or the base retriever on whole chunks",
     "retriever.keyword_only": "dense or hybrid retrieval",
     "retriever.fusion": "other fusion weights, or the half of the hybrid that finds it",
     "retriever.crowded": "removing the near-duplicates (the audit lists them)",
