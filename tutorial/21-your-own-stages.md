@@ -86,15 +86,16 @@ def title_boost(
     vectors: list[list[float]],
     embed_query: Callable[[str], list[float]],
     boost: float = 0.2,
-):
+) -> Callable[[str, int], list[tuple[int, float]]]:
     def search(query: str, depth: int) -> list[tuple[int, float]]:
         q = embed_query(query)
         words = set(query.lower().split())
         scores = []
         for index, vector in enumerate(vectors):
             score = sum(a * b for a, b in zip(q, vector))
-            first_line = chunks[index].split("\n", 1)[0].lower()
-            scores.append((index, score + (boost if words & set(first_line.split()) else 0.0)))
+            title_words = set(chunks[index].split("\n", 1)[0].lower().split())
+            bonus = boost if words & title_words else 0.0
+            scores.append((index, score + bonus))
         return sorted(scores, key=lambda pair: -pair[1])[:depth]
 
     return search

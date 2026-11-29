@@ -60,7 +60,11 @@ for path in sorted(Path({str(corpus_path())!r}).glob("*.md")):
 @pipeline("mine")
 def mine(query: str, depth: int) -> list[str]:
     words = set(query.lower().split())
-    return sorted(CHUNKS, key=lambda chunk: -len(words & set(chunk.lower().split())))[:depth]
+
+    def shared_words(chunk: str) -> int:
+        return len(words & set(chunk.lower().split()))
+
+    return sorted(CHUNKS, key=shared_words, reverse=True)[:depth]
 
 
 @pipeline_chunks("mine")
