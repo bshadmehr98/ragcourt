@@ -124,6 +124,13 @@ needs = "an embedder"
 licence = "-"
 
 [[stage]]
+kind = "retriever"
+name = "mmr"
+tier = "default"
+needs = "an embedder (it compares chunk vectors)"
+licence = "-"
+
+[[stage]]
 kind = "reranker"
 name = "none"
 tier = "default"

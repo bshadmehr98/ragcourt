@@ -15,6 +15,8 @@ FIELDS = {
     "retriever": ("retriever",),
     "ranking": ("reranker",),
 }
+# Mechanisms whose fix lies in another stage than the one blamed.
+FIXED_IN = {"chunker.over_limit": ("chunker", "embedder"), "ranking.diversified": ("retriever",)}
 FLAGS = {
     "chunker": "--chunkers",
     "embedder": "--embedders",
@@ -37,6 +39,7 @@ FIXES = {
     "ranking.reranker_demoted": "no reranker, or another one",
     "ranking.distracted": "a reranker",
     "ranking.duplicates": "removing the near-duplicates (the audit lists them)",
+    "ranking.diversified": "a higher lambda_mult, or the base retriever without MMR",
     "ranking.not_rescued": "a reranker that lifts it, or a larger k",
 }
 
@@ -46,7 +49,7 @@ def fix_for(
 ) -> tuple[str, str]:
     """The evidence level and the fix of one blame."""
     stage = mechanism.split(".", maxsplit=1)[0]
-    fields = ("chunker", "embedder") if mechanism == "chunker.over_limit" else FIELDS[stage]
+    fields = FIXED_IN.get(mechanism, FIELDS[stage])
     tried: list[str] = []
     near: list[str] = []
     for evaluation in measured:

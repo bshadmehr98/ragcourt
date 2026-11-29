@@ -10,6 +10,9 @@ design changed is in [`design/changes/`](design/changes/).
 
 - `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
   scripts doctor's prompts without subclassing it; the doctor example and chapter 23 use it.
+- Retrievers `hybrid:fusion=convex,alpha=0.5` (a weighted sum of normalised scores) and
+  `mmr:base=dense,lambda_mult=0.7` (maximal marginal relevance), both in the default search, and the
+  blame mechanism `ranking.diversified` (change 0007, D-066).
 - `tests/real/test_model_tables.py` (by hand): measures the chat models of change 0007 as writer and
   judge, the embedders' speeds, and whether `bge-m3` changes a winner or a blame, into JSON lines under
   `design/history/`; setup's table and the default embedders change only from those files.

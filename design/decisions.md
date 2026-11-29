@@ -783,3 +783,17 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   together: after a comma, a `key=value` piece belongs to the spec before it, so
   `--retrievers 'dense,hybrid:fusion=convex,alpha=0.5'` is two retrievers; a list with `;` is split on it.
 - **Status:** designer's choice.
+
+## D-066: The model-free retrievers of change 0007, as built  (2026-11-29)
+
+- **Found** while building PR 5 of [changes/0007](changes/0007-more-stages.md):
+  1. **`lambda` is a Python keyword**, so it cannot name a stage parameter; MMR's weight is
+     `lambda_mult`, as LangChain names it (`mmr:base=dense,lambda_mult=0.7`).
+  2. **MMR's relevance is the base's score**, min-max scaled to 0..1, so `mmr:base=bm25` works too; its
+     similarity is the cosine of chunk vectors. Its scores are the new ranks.
+  3. **`hybrid` has eight parameters**, over the limit of six: each is a key of its spec, so the rule is
+     silenced on that one function with that reason.
+  4. **The fix of `ranking.diversified` lies in the retriever** (the base, or a higher `lambda_mult`), so
+     `fix_for` looks for a measured alternative that differs in the retriever, as `chunker.over_limit`
+     looks in the chunker and embedder.
+- **Status:** designer's choice.

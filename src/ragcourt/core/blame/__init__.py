@@ -57,6 +57,7 @@ MEANINGS = {
     "ranking.reranker_demoted": "the reranker pushed it out of the top k",
     "ranking.distracted": "the misleading passage ranks above it",
     "ranking.duplicates": "near-duplicates take the top k",
+    "ranking.diversified": "the base list had it in the top k; MMR's re-ordering pushed it out",
     "ranking.not_rescued": "retrieved below k and nothing lifted it",
 }
 

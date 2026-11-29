@@ -32,6 +32,7 @@ class Facts:
     quote_alone_reaches: bool | None = None  # the quote alone would reach the retrieved depth
     dense_rank: int | None = None  # the hit chunk's rank by dense search with the chosen embedder
     bm25_rank: int | None = None  # its rank by BM25 on the same chunks
+    base_rank: int | None = None  # its rank by a wrapper retriever's base on the same chunks (0007)
     other_embedders: dict[str, int | None] = field(default_factory=dict[str, int | None])
     duplicates: frozenset[int] = frozenset()
     twin_chunks: frozenset[int] = frozenset()

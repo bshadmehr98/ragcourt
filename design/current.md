@@ -427,7 +427,8 @@ code and run in-process like any Python they write (D-018); code written by a mo
 | embedder | `endpoint` (any OpenAI-compatible `/embeddings`; `endpoint:NAME/MODEL` is short for `endpoint:model=endpoint:NAME/MODEL`, and the spec also takes `max_tokens`, `query_prefix`, `document_prefix`, `tokenizer`) | an endpoint |
 | retriever | `dense` (cosine, exact, in memory) | an embedder |
 | retriever | `bm25` (pure Python) | — |
-| retriever | `hybrid` (reciprocal-rank fusion of `dense` and `bm25`) | an embedder |
+| retriever | `hybrid` (reciprocal-rank fusion of `dense` and `bm25`; `fusion=convex,alpha=0.5`: a weighted sum of their min-max-normalised scores, change 0007) | an embedder |
+| retriever | `mmr` (maximal marginal relevance: the `base` list re-ordered against near-duplicate chunks, `lambda_mult`; a wrapper, below) | an embedder |
 | reranker | `none` | — |
 | reranker | `llm` (a chat model orders the top 20 in one listwise call, with the run's seed; Ollama has no rerank route) | a chat model (D-015, D-064) |
 | reranker | `endpoint` (a `/rerank` endpoint in the Jina/Cohere format: vLLM, llama.cpp, TEI, Jina, Cohere) | an endpoint (D-015) |
@@ -602,6 +603,7 @@ is listed as **also seen**. A miss always gets exactly one cause.
 | `ranking.reranker_demoted` | the chunk was in the top k before the reranker, and the reranker pushed it out | ranks before and after |
 | `ranking.distracted` | the chunks above it include the question's twin passage | the twin's rank and the chunk's |
 | `ranking.duplicates` | the k slots are taken by near-duplicates of one another | the duplicates |
+| `ranking.diversified` | the retriever is `mmr`; its base retriever had the chunk in the top k, and MMR's re-ordering put it below (change 0007) | both ranks; the chunks MMR preferred |
 | `ranking.not_rescued` | the chunk was below k before reranking and stayed there (or no reranker is set) | ranks before and after (or "no reranker") |
 
 The search is exact (no approximate index in 0.1), so the retriever can lose a chunk only by its method,
@@ -630,6 +632,7 @@ A fix comes from the mechanism and, wherever possible, from a measurement alread
 | `retriever.keyword_only`, `retriever.fusion` | the measured retriever that finds it (`dense`, `hybrid`, fusion weights) |
 | `retriever.crowded`, `ranking.duplicates` | remove the near-duplicates (the audit lists them) |
 | `ranking.reranker_demoted` | no reranker, or the measured one that keeps it |
+| `ranking.diversified` | a higher `lambda_mult`, or the base retriever (measured in the same step: `confirmed`) |
 | `ranking.not_rescued` | the measured reranker that lifts it, or a larger k |
 
 Every blame carries an **evidence level**:
@@ -653,6 +656,8 @@ The extra measurements blame needs, all cheap and cached:
 - **Keyword rank**: BM25 over the same chunks for every question, whatever the retriever.
 - **Every measured embedder's rank** of the hit, from the search (§10).
 - **Ranks before and after the reranker**, and in each list of a hybrid retriever before fusion.
+- **The base's rank**: for a wrapper retriever (`mmr`, and the wrappers of change 0007), the hit's rank by
+  its base retriever on the same chunks; one more search, no model call.
 - **The quote's token position** in its chunk, measured only for chunks longer than the embedder's
   limit.
 - **Near-duplicates** from the audit (`duplicate.near`) and the **twin passage** of `distractor`
@@ -674,7 +679,11 @@ Greedy by stage, embedders first (brief §6), on dev questions, by the chosen me
 1. **Embedders:** each candidate embedder with the default chunker (`recursive:size=512,overlap=64`), the
    `dense` retriever and no reranker.
 2. **Chunkers:** each candidate chunker (and its listed parameter values) with the best embedder.
-3. **Retrievers:** `dense`, `bm25`, `hybrid` with the best chunker and embedder.
+3. **Retrievers:** `dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5` and
+   `mmr:base=dense,lambda_mult=0.7` with the best chunker and embedder (change 0007). A **wrapper**
+   retriever names a base (`base=dense`), found through the registry as `hybrid` finds `dense`; a base is
+   never itself a wrapper (`stages/wrappers.py`). Wrappers compete in this step, so their base is measured
+   beside them.
 4. **Rerankers:** `none` and each candidate reranker on the best so far.
 
 A stage's best is the top entry on dev by the overall score (the mean of the categories, §8.4); when

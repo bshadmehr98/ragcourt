@@ -60,6 +60,7 @@ PLANTED = {
         "k": 2,
         "duplicates": frozenset({0, 2}),
     },
+    "ranking.diversified": {"retriever": "mmr", "retrieved": (0, 1), "final": (0, 1), "base_rank": 1},
     "ranking.not_rescued": {"retrieved": (0, 1), "final": (0, 1)},
 }
 NEAR_MISSES = {
@@ -78,6 +79,7 @@ NEAR_MISSES = {
     "ranking.reranker_demoted": {"retrieved": (0, 1), "final": (0, 1), "reranker": "llm"},
     "ranking.distracted": {"retrieved": (0, 1), "final": (0, 1)},
     "ranking.duplicates": {"retrieved": (0, 1), "final": (0, 1), "k": 1},
+    "ranking.diversified": {"retriever": "mmr", "retrieved": (0, 1), "final": (0, 1), "base_rank": 2},
     "ranking.not_rescued": {"retrieved": (1, 0), "final": (1, 0)},
 }
 

@@ -158,6 +158,7 @@ prints the same table.
 | retriever | `dense` | default | an embedder | - | measured (the demo's recorded run) |
 | retriever | `bm25` | default | - | - | measured (the demo's recorded run) |
 | retriever | `hybrid` | default | an embedder | - | measured (the demo's recorded run) |
+| retriever | `mmr` | default | an embedder (it compares chunk vectors) | - | supported |
 | reranker | `none` | default | - | - | measured (the demo's recorded run) |
 | reranker | `llm` | default | a chat model (the reranker role) | the model's | measured (the demo's recorded run) |
 | reranker | `endpoint` | 1 | a /rerank endpoint in ragcourt.toml | the endpoint's | supported |
