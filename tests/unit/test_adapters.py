@@ -51,5 +51,21 @@ def test_langchain_token_never_returns_a_cut_character(monkeypatch: pytest.Monke
 
     monkeypatch.setattr(tiktoken, "get_encoding", lambda name: ByteEncoding())
     text = "Ünïcödé — ☃ snow. " * 6
-    pieces = stages.find("chunker", "langchain.token").function(text, size=7, overlap=2)
+    pieces = stages.find("chunker", "langchain.token").function(text, size=7, overlap=2, allow_download=True)
     assert pieces and all(piece in text for piece in pieces)
+
+
+@pytest.mark.skipif(find_spec("langchain_text_splitters") is None, reason="the langchain extra is missing")
+def test_langchain_token_lets_tiktoken_fetch_nothing_without_a_yes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import hashlib
+
+    from ragcourt.stages.tiktoken_files import ENCODING_FILES, encoding_on_machine
+
+    monkeypatch.setenv("TIKTOKEN_CACHE_DIR", str(tmp_path))
+    with pytest.raises(ConfigError, match=r"cl100k_base file is not on this machine.*openaipublic"):
+        stages.find("chunker", "langchain.token").function("some text")
+    name = hashlib.sha1(ENCODING_FILES["cl100k_base"].encode()).hexdigest()  # noqa: S324 (tiktoken's file name)
+    (tmp_path / name).write_text("x")
+    assert encoding_on_machine("cl100k_base") and not encoding_on_machine("unknown_base")

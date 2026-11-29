@@ -471,8 +471,11 @@ model is read from the files already on the machine (`local_files_only`, no requ
 check for updates) or the stage stops with a message that says how to agree. `rank` lists every such
 model after the plan, with its stage, whether it is on the machine and, when not, `huggingface.co` and its
 size from the model card (or "size unknown"); a missing one is downloaded only after the user's yes (or
-`--yes`), and only its id is sent. A model that needs `trust_remote_code` is refused with the reason: its
-own Python from the hub would run unshown (§12's rule). A model is loaded once per process (a reranker is
+`--yes`), and only its id is sent (ragcourt sets `HF_HUB_DISABLE_TELEMETRY` and
+`HF_HUB_DISABLE_IMPLICIT_TOKEN` unless the user did). The list also holds the `st` model a `semantic`
+chunker names and the tiktoken encoding file `langchain.token` needs (fetched from
+`openaipublic.blob.core.windows.net` only after the same yes). A model that needs `trust_remote_code` is
+refused with the reason: its own Python from the hub would run unshown (§12's rule). A model is loaded once per process (a reranker is
 called once per question). `st` applies each model's documented question and passage prefixes, from its
 table or the model's own `query` and `document` prompts, as `ollama` does (D-042); the plan shows every
 candidate embedder's prefixes.
@@ -706,7 +709,8 @@ Greedy by stage, embedders first (brief §6), on dev questions, by the chosen me
 3. **Retrievers:** `dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5` and
    `mmr:base=dense,lambda_mult=0.7` with the best chunker and embedder (change 0007). A **wrapper**
    retriever names a base (`base=dense`), found through the registry as `hybrid` finds `dense`; a base is
-   never itself a wrapper (`stages/wrappers.py`). Wrappers compete in this step, so their base is measured
+   `dense`, `bm25` or `hybrid`, never a wrapper or a stage that runs a model, refused before the plan
+   (`stages/wrappers.py`). Wrappers compete in this step, so their base is measured
    beside them.
 4. **Rerankers:** `none` and each candidate reranker on the best so far.
 

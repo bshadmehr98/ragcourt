@@ -13,7 +13,8 @@ only for the models you name with `endpoint:NAME/MODEL`. No telemetry, no update
 | `llm` reranker | a question and up to 20 chunk texts | the reranker's server |
 | `multi_query`, `hyde` retrievers | the question only (never a quote or a document) | the writer's server, or the stage's `model` |
 | `llm_boundaries` chunker | the sentences of one window of a document (about 2,000 tokens), numbered | the writer's server, or the stage's `model` |
-| an in-process model (`st`, `cross-encoder`, `colbert`, `sparse`, `chonkie.semantic`, `chonkie.neural`) not yet on the machine | only the model's id, after your yes | `huggingface.co` |
+| an in-process model (`st`, `cross-encoder`, `colbert`, `sparse`, `chonkie.semantic`, `chonkie.neural`) not yet on the machine | only the model's id, after your yes; no usage report and no token from your Hugging Face login (ragcourt sets `HF_HUB_DISABLE_TELEMETRY=1` and `HF_HUB_DISABLE_IMPLICIT_TOKEN=1` unless you set them) | `huggingface.co` |
+| `langchain.token`, when tiktoken's encoding file is not cached | only the file's name, after your yes | `openaipublic.blob.core.windows.net` |
 | `endpoint` reranker | a question and the candidate chunk texts | the endpoint |
 | doctor | samples of up to 8 documents, 4,000 characters each | the doctor's server |
 | setup, `models` | model names (list, show, pull after your yes) | Ollama |
@@ -34,7 +35,8 @@ downloaded_docs/`.
 In-process models run on this machine. A model already downloaded (a folder, or a snapshot in the
 Hugging Face cache) is read with no request at all, not even a check for updates. A missing one is
 downloaded from `huggingface.co` only after `rank` has listed it with its size and you said yes (or passed
-`--yes`); only its id is sent. A model that needs `trust_remote_code` is refused, because its own Python
+`--yes`); only its id is sent. The same holds for the tiktoken encoding file `langchain.token` needs, from
+`openaipublic.blob.core.windows.net`. A model that needs `trust_remote_code` is refused, because its own Python
 from the hub would run without being shown.
 
 Everything ragcourt keeps is in `.ragcourt/` as plain files (see [files](files.md)): questions with their

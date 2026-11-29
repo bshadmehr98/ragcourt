@@ -14,7 +14,7 @@ from typing import Any
 
 from ragcourt.errors import ExtraMissing
 from ragcourt.stages import embedder
-from ragcourt.stages.local_models import load
+from ragcourt.stages.local_models import load, quiet_hub
 from ragcourt.types import Embedded
 
 AUTO = "auto"
@@ -73,6 +73,7 @@ def st(
     allow_download: bool = False,
 ) -> SentenceTransformerEmbedder:
     """A local sentence-transformers model with its documented prefixes."""
+    quiet_hub()  # before the library reads its settings
     try:
         from sentence_transformers import SentenceTransformer  # noqa: PLC0415 (an optional extra)
     except ImportError as error:

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from ragcourt.errors import ExtraMissing
 from ragcourt.stages import chunker
-from ragcourt.stages.local_models import load
+from ragcourt.stages.local_models import load, quiet_hub
 
 
 @chunker("chonkie.semantic")
@@ -23,6 +23,7 @@ def chonkie_semantic(
     allow_download: bool = False,
 ) -> list[str]:
     """chonkie's semantic groups of sentences, of at most ``size`` tokens."""
+    quiet_hub()  # before the library reads its settings
     try:
         from chonkie import SemanticChunker  # noqa: PLC0415 (optional extras)
         from chonkie.embeddings import SentenceTransformerEmbeddings  # noqa: PLC0415

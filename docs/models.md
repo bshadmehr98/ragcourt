@@ -154,10 +154,13 @@ The `st` embedder, the `cross-encoder` and `colbert` rerankers, the `sparse` ret
 `chonkie.semantic` and `chonkie.neural` chunkers run a model in this Python process (extras `local`,
 `colbert`), not through Ollama.
 
-- **Asked before a download.** After the plan, `rank` lists each such model of the run, its stage, and
+- **Asked before a download.** After the plan, `rank` lists each such model of the run (and the `st`
+  model a `semantic` chunker names, and the tiktoken file `langchain.token` needs), its stage, and
   whether it is on this machine; a missing one shows `huggingface.co` and its size from the model card
   (or "size unknown"). It is downloaded only after you answer yes (or pass `--yes`), and only its id is
-  sent. Answer no and nothing is run. Other commands never ask: such a stage stops with a message saying
+  sent: ragcourt turns off the hub's usage report and the sending of your Hugging Face login token
+  (`HF_HUB_DISABLE_TELEMETRY`, `HF_HUB_DISABLE_IMPLICIT_TOKEN`, unless you set them). Answer no and nothing
+  is run. Other commands never ask: such a stage stops with a message saying
   to agree in `rank`.
 - **On the machine means no request.** A model found as a folder, or as a snapshot in the Hugging Face cache
   (`HF_HUB_CACHE`, `HF_HOME/hub`, else `~/.cache/huggingface/hub`), is read from its files with no request

@@ -16,7 +16,7 @@ from ragcourt.core.relevance import token_map
 from ragcourt.core.search import STEPS, Candidates
 from ragcourt.errors import ConfigError
 from ragcourt.flows.blames import blame_misses
-from ragcourt.flows.downloads import LocalModel, agree_to_downloads, local_models
+from ragcourt.flows.downloads import agree_to_downloads, local_models
 from ragcourt.flows.evaluate import Evaluator
 from ragcourt.flows.external import external_data
 from ragcourt.flows.prefixes import embedder_prefixes
@@ -41,9 +41,9 @@ from ragcourt.flows.stage_inputs import chat_stages
 from ragcourt.io import run_files
 from ragcourt.io.plan_output import chat_stages_text, downloads_text, plan_text, prefixes_text
 from ragcourt.io.project import Project
-from ragcourt.stages.local_models import HUB_HOST
 from ragcourt.stages.specs import calls_a_model, parse_spec
 from ragcourt.types import Corpus
+from ragcourt.types.plan import LocalModel
 from ragcourt.types.questions import Question
 
 
@@ -96,7 +96,7 @@ def _say_models(project: Project, candidates: Candidates, say: Say, calls: int) 
         say(prefixes_text(prefixes))
     in_process = local_models(candidates)
     if in_process:
-        say(downloads_text([vars(item) for item in in_process], HUB_HOST))
+        say(downloads_text(in_process))
     return in_process
 
 

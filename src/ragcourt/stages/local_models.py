@@ -44,6 +44,18 @@ REMOTE_CODE_REASON = (
 )
 
 
+# What makes "a download sends only the model id" true: no usage report, and no token from the user's
+# Hugging Face login sent along. Read by huggingface_hub when it is imported, so set before that.
+HUB_ENVIRONMENT = {"HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1"}
+
+
+def quiet_hub() -> None:
+    """Turn off the hub's telemetry and implicit token, unless the user set them; called before a stage
+    imports its library."""
+    for name, value in HUB_ENVIRONMENT.items():
+        os.environ.setdefault(name, value)
+
+
 def hub_cache() -> Path:
     """Where the Hugging Face libraries keep downloaded models (their environment variables first)."""
     if os.environ.get("HF_HUB_CACHE"):
@@ -78,12 +90,14 @@ def load(loader: Callable[..., Any], model: str, *, allow_download: bool) -> Any
     """``loader(model, trust_remote_code=False, local_files_only=…)``: from the files on the machine, or
     downloaded when the user agreed; loaded once per process."""
     refuse_remote_code(model)
-    if not allow_download and not on_machine(model):
+    quiet_hub()
+    here = on_machine(model)
+    if not allow_download and not here:
         raise ConfigError(
             f"{model} is not on this machine, and ragcourt downloads a model only after you agree: run "
             f"`ragcourt rank` and answer yes when the plan asks (it names {HUB_HOST} and the size)."
         )
-    return _load_once(loader, model, local_only=on_machine(model))
+    return _load_once(loader, model, local_only=here)
 
 
 @functools.lru_cache(maxsize=4)

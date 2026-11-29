@@ -6,6 +6,7 @@ from typing import Any
 
 from ragcourt.io.narration import ROLE_JOBS
 from ragcourt.io.terminal import plural, section, table
+from ragcourt.types.plan import ChatStage, LocalModel
 
 
 def plan_text(plan: dict[str, Any], guess: Any) -> str:
@@ -98,16 +99,14 @@ def _source(source: str) -> str:
     return {"default": "built-in default", "flag": "command-line flag"}.get(source, source)
 
 
-def downloads_text(models: list[dict[str, Any]], host: str) -> str:
-    """The in-process models of the run (change 0007): which are here, and which would be downloaded."""
-    lines = ["In-process models (run here, not through Ollama):"]
+def downloads_text(models: list[LocalModel]) -> str:
+    """What the run needs on this machine (change 0007): which files are here, which would be fetched."""
+    lines = ["In-process models and files (used here, not through Ollama):"]
     for item in models:
-        where = "on this machine" if item["on_machine"] else f"to download from {host}, {item['size']}"
-        lines.append(f"  {item['model']} ({item['stage']}): {where}")
-    if any(not item["on_machine"] for item in models):
-        lines.append(
-            f"A download sends only the model id to {host}; none of your documents leaves the machine."
-        )
+        where = "on this machine" if item.on_machine else f"to download from {item.host}, {item.size}"
+        lines.append(f"  {item.model} ({item.stage}): {where}")
+    if any(not item.on_machine for item in models):
+        lines.append("A download sends only the file's name; none of your documents leaves the machine.")
     return "\n".join(lines)
 
 
@@ -120,9 +119,9 @@ def prefixes_text(rows: list[tuple[str, str, str]]) -> str:
     return "Prefixes the embedders add:\n" + table(["embedder", "before a question", "before a chunk"], shown)
 
 
-def chat_stages_text(rows: list[tuple[str, str, str, str]], calls: int) -> str:
+def chat_stages_text(rows: list[ChatStage], calls: int) -> str:
     """The stages that call a chat model, before any is called (D-030, change 0007)."""
-    shown = [list(row) for row in rows]
+    shown = [[f"{row.kind} {row.spec}", row.model, row.prompt, row.shown] for row in rows]
     return (
         "Stages that call a chat model (replies are kept: a second run asks nothing again):\n"
         + table(["stage", "model", "prompt (`ragcourt prompts show NAME`)", "is shown"], shown)

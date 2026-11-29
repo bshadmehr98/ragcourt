@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from ragcourt.errors import ExtraMissing
 from ragcourt.stages import chunker
-from ragcourt.stages.local_models import load
+from ragcourt.stages.local_models import load, quiet_hub
 
 
 @chunker("chonkie.neural")
@@ -17,6 +17,7 @@ def chonkie_neural(
     text: str, model: str = "mirth/chonky_distilbert_base_uncased_1", *, allow_download: bool = False
 ) -> list[str]:
     """The chunks chonkie's boundary model finds."""
+    quiet_hub()  # before the library reads its settings
     try:
         from chonkie import NeuralChunker  # noqa: PLC0415 (optional extras)
         from transformers import AutoModelForTokenClassification, AutoTokenizer  # noqa: PLC0415

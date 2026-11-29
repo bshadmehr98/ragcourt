@@ -1,14 +1,15 @@
-"""In-process models: named in the plan, and downloaded only after the user's yes (§10.3, §11.3, 0007).
+"""In-process models and files: named in the plan, fetched only after the user's yes (§10.3, §11.3, 0007).
 
 A stage that takes ``allow_download`` runs a model in-process (sentence-transformers and the libraries
-like it). Before anything runs, every such model of the run is listed with where it comes from and its
-size (or "size unknown"); a model not yet on the machine is downloaded from huggingface.co only after the
-user agrees, and a model that needs ``trust_remote_code`` is refused there and then.
+like it) or needs a file fetched (``langchain.token``'s tiktoken encoding). Before anything runs, every
+such model or file of the run is listed with where it comes from and its size (or "size unknown"); one not
+yet on the machine is fetched only after the user agrees, and a model that needs ``trust_remote_code`` is
+refused there and then.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 
 from ragcourt import stages
 from ragcourt.core.search import Candidates
@@ -17,36 +18,44 @@ from ragcourt.io.ask import confirm
 from ragcourt.io.client import ENDPOINT_PREFIX
 from ragcourt.io.project import Project
 from ragcourt.stages.local_models import HUB_HOST, on_machine, refuse_remote_code, size_text
-from ragcourt.stages.specs import default_of, offered, parse_spec
-
-
-@dataclass(frozen=True)
-class LocalModel:
-    """One in-process model of the run: the stage that runs it, its hub id, and whether it is here."""
-
-    stage: str
-    model: str
-    on_machine: bool
-    size: str
+from ragcourt.stages.specs import StageSpec, default_of, parse_spec, takes
+from ragcourt.stages.tiktoken_files import ENCODING_HOST, encoding_on_machine
+from ragcourt.types.plan import LocalModel
 
 
 def local_models(candidates: Candidates) -> list[LocalModel]:
-    """Every in-process model the candidates name, once each, in the order of the search's steps."""
+    """Every file the candidates need on this machine, once each, in the order of the search's steps: the
+    in-process model of a stage that takes ``allow_download``, the ``st`` model a ``semantic`` chunker
+    names, and the tiktoken encoding of ``langchain.token``."""
     named = [("embedder", name) for name in candidates.embedders if _is_stage("embedder", name)]
     named += [("chunker", name) for name in candidates.chunkers]
     named += [("retriever", name) for name in candidates.retrievers]
     named += [("reranker", name) for name in candidates.rerankers]
     found: dict[str, LocalModel] = {}
     for kind, text in named:
-        spec = parse_spec(text)
-        function = stages.find(kind, spec.name).function
-        if not offered(function, {"allow_download": True}):
-            continue
-        model = str(spec.kwargs().get("model", default_of(function, "model") or ""))
-        if model and model not in found:
-            refuse_remote_code(model)
-            found[model] = LocalModel(f"{kind} {spec.name}", model, on_machine(model), size_text(model))
+        for item in _needed(kind, parse_spec(text)):
+            found.setdefault(item.model, item)
     return list(found.values())
+
+
+def _needed(kind: str, spec: StageSpec) -> list[LocalModel]:
+    """What one stage needs on this machine."""
+    function = stages.find(kind, spec.name).function
+    given = spec.kwargs()
+    if takes(function, "embed") and _is_stage("embedder", str(given.get("model", ""))):
+        return _needed("embedder", parse_spec(str(given["model"])))  # semantic:model=st:model=NAME
+    if not takes(function, "allow_download"):
+        return []
+    if takes(function, "encoding"):
+        encoding = str(given.get("encoding", default_of(function, "encoding")))
+        here = encoding_on_machine(encoding)
+        stage = f"{kind} {spec.name}"
+        return [LocalModel(stage, f"tiktoken {encoding}", here, "size unknown", ENCODING_HOST)]
+    model = str(given.get("model", default_of(function, "model") or ""))
+    if not model:
+        return []
+    refuse_remote_code(model)
+    return [LocalModel(f"{kind} {spec.name}", model, on_machine(model), size_text(model), HUB_HOST)]
 
 
 def _is_stage(kind: str, name: str) -> bool:
@@ -61,7 +70,8 @@ def agree_to_downloads(project: Project, models: list[LocalModel], *, yes: bool)
     missing = [item.model for item in models if not item.on_machine]
     if not missing:
         return project
-    if not confirm(f"Download {', '.join(missing)} from {HUB_HOST}?", yes=yes):
+    hosts = ", ".join(sorted({item.host for item in models if not item.on_machine}))
+    if not confirm(f"Download {', '.join(missing)} from {hosts}?", yes=yes):
         raise ConfigError(
             f"Not downloaded: {', '.join(missing)}; nothing was run. Answer yes (or pass --yes) to download "
             "them, or leave their stages out of the candidates."

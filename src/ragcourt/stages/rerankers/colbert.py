@@ -15,7 +15,7 @@ from typing import Any
 
 from ragcourt.errors import ExtraMissing
 from ragcourt.stages import reranker
-from ragcourt.stages.local_models import load
+from ragcourt.stages.local_models import load, quiet_hub
 from ragcourt.stages.scoring import dot
 
 
@@ -36,6 +36,7 @@ def colbert(
     allow_download: bool = False,
 ) -> list[float]:
     """One MaxSim score per candidate."""
+    quiet_hub()  # before the library reads its settings
     try:
         from pylate import models  # noqa: PLC0415 (an optional extra)
     except ImportError as error:

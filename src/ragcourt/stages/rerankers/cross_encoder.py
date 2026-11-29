@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from ragcourt.errors import ExtraMissing
 from ragcourt.stages import reranker
-from ragcourt.stages.local_models import load
+from ragcourt.stages.local_models import load, quiet_hub
 
 
 @reranker("cross-encoder")
@@ -21,6 +21,7 @@ def cross_encoder(
     allow_download: bool = False,
 ) -> list[float]:
     """One relevance score per candidate."""
+    quiet_hub()  # before the library reads its settings
     try:
         from sentence_transformers import CrossEncoder  # noqa: PLC0415 (an optional extra)
     except ImportError as error:

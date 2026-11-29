@@ -14,7 +14,7 @@ from collections.abc import Callable
 
 from ragcourt.errors import ExtraMissing
 from ragcourt.stages import retriever
-from ragcourt.stages.local_models import load
+from ragcourt.stages.local_models import load, quiet_hub
 from ragcourt.types import Search, Vector
 
 
@@ -28,6 +28,7 @@ def sparse(
     allow_download: bool = False,
 ) -> Search:
     """Rank chunks by the dot product of their sparse term weights with the question's."""
+    quiet_hub()  # before the library reads its settings
     try:
         from sentence_transformers import SparseEncoder  # noqa: PLC0415 (an optional extra)
     except ImportError as error:

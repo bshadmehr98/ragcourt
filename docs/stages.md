@@ -77,13 +77,13 @@ from 1 and `overlap` from 0 to below `size`.
 | `langchain.recursive` | `size` (2000), `overlap` (200) | LangChain's `RecursiveCharacterTextSplitter` | extra `langchain`; sizes in **characters** |
 | `langchain.markdown` | `size` (2000), `overlap` (200) | LangChain's `MarkdownTextSplitter` | extra `langchain`; sizes in characters |
 | `paragraph` | `size` (512) | packs whole paragraphs (separated by a blank line) up to `size` | a paragraph is never cut, so a long one passes `size` |
-| `semantic` | `model` (the search step's embedder), `size` (512), `percentile` (25) | embeds every sentence (through the cache), and ends a chunk where the similarity of two neighbouring sentences is below the `percentile`-th of the document's; a group over `size` is packed into several chunks | needs an embedding model: in the search it is named in the spec (`semantic:size=512,model=nomic-embed-text`), so the boards say which |
+| `semantic` | `model` (the search step's embedder; an `st:model=...` spec is listed in the plan and asked about like any in-process model), `size` (512), `percentile` (25) | embeds every sentence (through the cache), and ends a chunk where the similarity of two neighbouring sentences is below the `percentile`-th of the document's; a group over `size` is packed into several chunks | needs an embedding model: in the search it is named in the spec (`semantic:size=512,model=nomic-embed-text`), so the boards say which |
 | `llm_boundaries` | `model` (the `writer` role), `window` (2000) | shows a chat model the sentences of each window of about `window` tokens, numbered, with the prompt `chunker.llm_boundaries`; the model answers where chunks start. The text is never rewritten; an unreadable reply keeps the window as one chunk, and such windows are counted under the board | a chat model; one call per window, kept in the chat cache, so a second run asks nothing; tier 3 (slow) |
 | `chonkie.fast` | `size` (2048) | chonkie's `FastChunker`, cut at new lines, full stops and question marks | extra `chonkie`; sizes in **bytes** |
 | `chonkie.semantic` | `model` (`sentence-transformers/all-MiniLM-L6-v2`), `size` (512), `threshold` (0.8) | chonkie's `SemanticChunker`, with the model loaded by ragcourt | extras `chonkie` and `local`; the model is downloaded only after your yes |
 | `chonkie.neural` | `model` (`mirth/chonky_distilbert_base_uncased_1`) | chonkie's `NeuralChunker`: a BERT model predicts where chunks start | extras `chonkie` and `local`; downloaded only after your yes |
 | `langchain.character` | `size` (2000), `overlap` (200), `separator` (a blank line) | LangChain's `CharacterTextSplitter` | extra `langchain`; sizes in characters |
-| `langchain.token` | `size` (512), `overlap` (64), `encoding` (`cl100k_base`) | LangChain's `TokenTextSplitter` on tiktoken | extras `langchain` and `tokens`; tiktoken fetches its encoding file once. A character the encoding splits across two windows is in neither |
+| `langchain.token` | `size` (512), `overlap` (64), `encoding` (`cl100k_base`) | LangChain's `TokenTextSplitter` on tiktoken | extras `langchain` and `tokens`; a missing encoding file is fetched only after your yes in `rank`. A character the encoding splits across two windows is in neither |
 | `llamaindex.sentence` | `size` (1024), `overlap` (200) | LlamaIndex's `SentenceSplitter`, given ragcourt's reference tokens and sentence rules | extra `llamaindex`; fetches nothing |
 | `llamaindex.markdown` | none | LlamaIndex's `MarkdownNodeParser`: one chunk per heading section | extra `llamaindex`; sections are not cut to a size |
 
@@ -136,8 +136,8 @@ Search is exact: every chunk is compared.
 | `multi_query` | `base` (`dense`), `n` (3), `model` (the `writer` role) | a chat model writes `n` rewordings of the question (prompt `retriever.multi_query`); the question and each rewording are searched by `base`, and the lists fused by reciprocal rank (k = 60) | a chat model, one call per question, kept; a wrapper |
 | `hyde` | `base` (`dense`), `model` (the `writer` role) | a chat model writes a short passage that would answer the question (prompt `retriever.hyde`); the passage is embedded as a document and searched by `base` in the question's place. An empty or unreadable reply searches the question | a chat model, one call per question, kept; a wrapper |
 
-A **wrapper** names a base retriever (`base=dense`, `bm25` or `hybrid`), found through the registry; a
-base is never itself a wrapper. Wrappers compete in the retriever step with their base, so blame can
+A **wrapper** names a base retriever, found through the registry: `dense`, `bm25` or `hybrid`, never a
+wrapper or a stage that runs a model of its own (refused before the plan). Wrappers compete in the retriever step with their base, so blame can
 compare them (`ranking.diversified`, `retriever.child_split`, `retriever.rewrite`,
 [blame](blame.md#the-causes)). What `multi_query` and `hyde` searched is kept in the results. The models
 of these stages see only the question, never a quote or a document.

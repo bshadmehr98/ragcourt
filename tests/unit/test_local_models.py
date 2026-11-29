@@ -108,3 +108,31 @@ def test_no_catalogued_model_needs_code_from_the_hub(monkeypatch: pytest.MonkeyP
         stages.find("embedder", "st").function(
             model="Snowflake/snowflake-arctic-embed-m-v2.0", allow_download=True
         )
+
+
+def test_a_load_sends_no_telemetry_and_no_token(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import os
+
+    install(monkeypatch, tmp_path)
+    monkeypatch.delenv("HF_HUB_DISABLE_TELEMETRY", raising=False)
+    monkeypatch.setenv("HF_HUB_DISABLE_IMPLICIT_TOKEN", "0")  # a value the user set is kept
+    stages.find("embedder", "st").function(model="org/new", allow_download=True)
+    assert (
+        os.environ["HF_HUB_DISABLE_TELEMETRY"] == "1" and os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] == "0"
+    )
+
+
+def test_the_plan_lists_a_semantic_chunker_s_st_model_and_langchain_token_s_encoding(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from ragcourt.core.search import Candidates
+    from ragcourt.flows.downloads import local_models
+
+    install(monkeypatch, tmp_path)
+    monkeypatch.setenv("TIKTOKEN_CACHE_DIR", str(tmp_path / "tiktoken"))
+    chunkers = ("semantic:model=st:model=BAAI/bge-small-en-v1.5", "langchain.token", "recursive")
+    listed = local_models(Candidates(("fake",), chunkers, ("dense",), ("none",)))
+    assert [(item.model, item.host, item.on_machine) for item in listed] == [
+        ("BAAI/bge-small-en-v1.5", "huggingface.co", False),
+        ("tiktoken cl100k_base", "openaipublic.blob.core.windows.net", False),
+    ]

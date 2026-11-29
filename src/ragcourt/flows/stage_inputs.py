@@ -17,9 +17,10 @@ from ragcourt import stages
 from ragcourt.core.search import Candidates
 from ragcourt.io.project import Project
 from ragcourt.io.prompts import load_prompt, prompt_names
-from ragcourt.stages.specs import StageSpec, offered, parse_spec
+from ragcourt.stages.specs import StageSpec, offered, parse_spec, takes
 from ragcourt.text_units import estimate_tokens
 from ragcourt.types import Corpus, ModelClient, Vector
+from ragcourt.types.plan import ChatStage
 from ragcourt.types.questions import Question
 from ragcourt.types.results import QuestionResult
 
@@ -39,12 +40,13 @@ class Given:
 
 def chat_model(project: Project, kind: str, function: object) -> str | None:
     """The chat model a stage gets when its spec names none, or None when it calls no chat model."""
-    if len(offered(function, {"model": None, "client": None})) < 2:
+    if not takes(function, "model", "client"):
         return None
     role = "reranker" if kind == "reranker" else "writer"
     return project.role(role).models[0]
 
 
+WINDOW_TOKENS = 2000  # the window llm_boundaries shows its model by default
 SHOWN = {
     "chunker": "the document's sentences, numbered, a window at a time; it returns where chunks start",
     "retriever": "the question only (never a quote or a document); it returns what to search",
@@ -52,28 +54,27 @@ SHOWN = {
 }
 
 
-def chat_stages(project: Project, named: dict[str, tuple[str, ...]]) -> list[tuple[str, str, str, str]]:
-    """(stage spec, model, prompt, what it is shown) for each candidate that calls a chat model."""
-    rows: list[tuple[str, str, str, str]] = []
+def chat_stages(project: Project, named: dict[str, tuple[str, ...]]) -> list[ChatStage]:
+    """Each candidate that calls a chat model: its spec, model, prompt and what it is shown."""
+    rows: list[ChatStage] = []
     for kind, specs in named.items():
         for text in specs:
             spec = parse_spec(text)
             model = chat_model(project, kind, stages.find(kind, spec.name).function)
             if model is not None:
                 chosen = str(spec.kwargs().get("model", model))
-                rows.append((f"{kind} {text}", chosen, f"{kind}.{spec.name}", SHOWN[kind]))
+                rows.append(ChatStage(kind, text, chosen, f"{kind}.{spec.name}", SHOWN[kind]))
     return rows
 
 
 def stage_inputs(project: Project, kind: str, spec: StageSpec, given: Given) -> dict[str, object]:
     """The keyword arguments ragcourt adds to the spec's own for this stage."""
     function = stages.find(kind, spec.name).function
+    bundled = prompt_names()
     prompt_name = f"{kind}.{spec.name}"
-    if kind == "reranker" and prompt_name not in prompt_names():
+    if kind == "reranker" and prompt_name not in bundled:
         prompt_name = "reranker.llm"  # a reranker of your own that takes a prompt is given the llm one
-    prompt = (
-        load_prompt(prompt_name, project.config.prompts_dir).text if prompt_name in prompt_names() else ""
-    )
+    prompt = load_prompt(prompt_name, project.config.prompts_dir).text if prompt_name in bundled else ""
     offers: dict[str, object] = {
         "client": given.client,
         "embed": given.embed,
@@ -94,14 +95,13 @@ def stage_inputs(project: Project, kind: str, spec: StageSpec, given: Given) -> 
 
 def chat_work(project: Project, corpus: Corpus, candidates: Candidates) -> tuple[int, int]:
     """Retrievers that rewrite each question, and the document windows chunkers show a chat model
-    (a window is about 2,000 reference tokens), for the estimate."""
+    (a window is about ``WINDOW_TOKENS`` reference tokens), for the estimate."""
     named = {"chunker": candidates.chunkers, "retriever": candidates.retrievers}
     rows = chat_stages(project, named)
-    rewriting = sum(1 for row in rows if row[0].startswith("retriever "))
+    rewriting = sum(1 for row in rows if row.kind == "retriever")
     tokens = sum(estimate_tokens(document.text) for document in corpus.documents)
-    windows = sum(1 for row in rows if row[0].startswith("chunker ")) * (
-        tokens // 2000 + len(corpus.documents)
-    )
+    per_chunker = tokens // WINDOW_TOKENS + len(corpus.documents)
+    windows = sum(1 for row in rows if row.kind == "chunker") * per_chunker
     return rewriting, windows
 
 
