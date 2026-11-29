@@ -12,6 +12,7 @@ from ragcourt.cli import build_parser, common_options
 CLI_DOC = Path(__file__).resolve().parents[2] / "docs" / "cli.md"
 DESIGN = CLI_DOC.parents[1] / "design" / "current.md"
 FLAG = re.compile(r"(?<![\w-])--?[a-z][a-z-]*")
+LONG_FLAG = re.compile(r"(?<![\w-])--[a-z][a-z-]*")
 
 
 def sections() -> dict[str, str]:
@@ -80,7 +81,9 @@ def test_the_design_names_only_options_that_exist() -> None:
     known = COMMON | {"--help"}
     for parser in commands().values():
         known |= options(parser)
-    named = set(re.findall(r"(?<![\w-])--[a-z][a-z-]*", DESIGN.read_text()))
+    design = DESIGN.read_text()
+    named = set(LONG_FLAG.findall(design))
     assert not named - known, f"design/current.md names options that do not exist: {sorted(named - known)}"
-    common_line = next(line for line in DESIGN.read_text().splitlines() if line.startswith("Common: "))
-    assert set(FLAG.findall(common_line.split(";", 1)[0])) == COMMON - {"--quiet"}
+    common_line = next(line for line in design.splitlines() if line.startswith("Common: "))
+    every_command = common_line.split(";", 1)[0]  # what follows ';' exists only on some commands (--json)
+    assert set(FLAG.findall(every_command)) == COMMON - {"--quiet"}  # the design writes -q only
