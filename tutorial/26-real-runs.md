@@ -337,9 +337,11 @@ was $0.00 everywhere: every model ran locally.
 2. **The default chunker comes last in all ten.** `recursive` at 512 tokens is the bottom row of every
    chunker board, 0.16 (kubernetes) to 0.23 (prometheus, docker) below the top row (differences in this
    list are from the unrounded scores in `results.json`, so they can differ by 0.01 from the printed
-   ones). Which chunker is best changes with the documents: cutting at headings wins clearly on Docker
-   (0.56, a named winner) and leads on Redis (0.46 against the default's 0.25); 256-token chunks lead on
-   pandas, scikit-learn and rust-book. Docker's board:
+   ones). Which chunker is best changes with the documents: cutting at headings (`markdown` 512) is the
+   top row on three runs, Docker (0.56, a named winner), Redis (0.46 against the default's 0.25) and
+   Prometheus (0.63); a 256-token chunker is the top row on the other seven (`recursive` 256 on pandas,
+   scikit-learn, rust-book, kubernetes, react and django, `sentence` 256 on python-stdlib), with no named
+   winner. Docker's board, trimmed after its "Winner" line:
 
    ```text
    Leaderboard: chunkers (recall_at_budget, held-out)
@@ -370,12 +372,13 @@ was $0.00 everywhere: every model ran locally.
 **What not to read into them:**
 
 - **Distractor scores**, in any run: 0 to 3 questions are far too few, and the boards say "too few to rank".
-- **pandas' numeric questions**: 5 were kept (4 held-out), too few to rank; react kept no distractor
-  question at all, so its boards have no distractor results.
+- **pandas' numeric questions**: 5 were kept (4 held-out), too few to rank; pandas and react kept no
+  distractor question at all, so their boards have no distractor results.
 - **scikit-learn's time**: of its 175.78 minutes, about 105 were writer calls that looped (problem 1
   below), not the size of the corpus.
-- **The chosen pipeline of kubernetes, prometheus, redis and python-stdlib as "the best pipeline"**: their
-  leaderboards rank another pipeline higher on held-out questions (problem 2 below). Read the boards.
+- **The chosen pipeline of kubernetes, python-stdlib, prometheus, redis, pandas and django as "the best
+  pipeline"**: in these six runs a step carried forward a choice the held-out board ranks separably lower
+  (problem 2 below). Read the boards.
 - **A ranking for your documents.** These are ten other corpora; what held across them (keyword search and
   paraphrases, the default chunker) is worth checking on yours, by running ragcourt on yours.
 
@@ -388,9 +391,11 @@ was $0.00 everywhere: every model ran locally.
 2. **The chosen pipeline can leave out a held-out winner.** Choices are made on dev questions (that keeps
    the held-out numbers honest), so a stage's printed "Winner" can be left out of the pipeline carried
    forward: on kubernetes the reranker, on python-stdlib the embedder, and without a "Winner" line on
-   prometheus (the embedder) and redis (the chunker: `fixed` 256 carried forward at 0.38 while `markdown`
-   512 scored 0.46). ragcourt prints a note each time, but the pipeline it reports is not the one its own
-   leaderboard ranks best. The kubernetes reranker board, as printed:
+   prometheus (the embedder), redis (the chunker: `fixed` 256 carried forward at 0.38 while `markdown` 512
+   scored 0.46), pandas (the retriever: `dense` carried forward at 0.62 while `bm25` scored 0.73) and
+   django (the retriever: `dense` at 0.59 while `bm25` scored 0.67). That is six of the ten runs. ragcourt
+   prints a note each time, but the pipeline it reports is not the one its own leaderboard ranks best. The
+   kubernetes reranker board, as printed:
 
    ```text
    Leaderboard: rerankers (recall_at_budget, held-out)
@@ -408,9 +413,9 @@ was $0.00 everywhere: every model ran locally.
    ```
 
 3. **"kept the cheaper" misleads on local models.** Cost counts dollars only, and every local model costs
-   $0, so "cheaper" never decides: kubernetes kept no reranker over `llm`, and redis kept `llm` over no
-   reranker, both by the dev score. A reader takes "kept the cheaper" to mean "no reranker"; on redis the
-   slower option was kept.
+   $0, so "cheaper" never decides: kubernetes kept no reranker over `llm`, while redis and rust-book kept
+   `llm` over no reranker, all by the dev score. A reader takes "kept the cheaper" to mean "no reranker";
+   on redis and rust-book the slower option was kept.
 4. **A smaller one**: `chosen_spec.embedder` in `results.json` names an embedder for a `bm25` pipeline,
    which uses none (its label shows `-`).
 
