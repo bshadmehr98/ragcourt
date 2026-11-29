@@ -79,9 +79,10 @@ def demo_measured(path: Path = DEMO_RESULTS) -> set[tuple[str, str]]:
     for step in data.get("steps", []):
         for label in step["evaluated"]:
             measured |= _label_stages(label)
-    for role in data.get("plan", {}).get("roles", []):  # the chat models of the run: writer, judge, …
-        if role["role"] != "embedders":
-            measured |= {("model", model) for model in role["models"]}
+    if ("reranker", "llm") in measured:  # only the reranker role's chat model was ranked, as the llm stage
+        for role in data.get("plan", {}).get("roles", []):
+            if role["role"] == "reranker":
+                measured |= {("model", model) for model in role["models"]}
     return measured
 
 

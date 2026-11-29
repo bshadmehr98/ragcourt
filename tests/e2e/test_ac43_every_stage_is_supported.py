@@ -1,24 +1,26 @@
-"""Guarantees 43 and 44: every listed stage is supported; "tested against" is what was run (change 0007)."""
+"""Guarantees 43 and 44: every listed stage is supported; "tested against" is what was run (change 0007).
 
-import json
+Through the command line: `ragcourt stages` is what docs/stages.md and the README hold. How a level is
+computed is tested in tests/unit/test_levels.py.
+"""
+
+import re
 from pathlib import Path
 
 from ragcourt import stages
-from ragcourt.core.levels import level
-from ragcourt.flows.levels import stage_levels
-from ragcourt.io.catalog import catalog_entries, record_smoke_run, smoke_runs
-from ragcourt.io.stages_output import claim, markdown_table
-from ragcourt.types.catalog import Entry
+from ragcourt.io.catalog import catalog_entries
 from tests.conftest import Run
 from tests.contract import test_every_stage
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILT_IN = Path(stages.__file__).parent
+STAGE_KINDS = ("chunker", "embedder", "retriever", "reranker")
+COMPARATIVES = re.compile(r"\b(better|best|beats?|outperforms?|more accurate|wins?)\b", re.IGNORECASE)
 
 
 def built_ins() -> set[tuple[str, str]]:
     found: set[tuple[str, str]] = set()
-    for kind in ("chunker", "embedder", "retriever", "reranker"):
+    for kind in STAGE_KINDS:
         for name in stages.names(kind):
             if Path(stages.find(kind, name).file).is_relative_to(BUILT_IN):
                 found.add((kind, name))
@@ -32,43 +34,41 @@ def test_ac43_every_built_in_has_a_row_and_every_row_a_stage() -> None:
     assert tested == listed  # each passes its kind's contract test, parametrised from the same list
 
 
-def test_ac43_docs_hold_every_row_with_its_tier_licence_and_level() -> None:
+def test_ac43_the_docs_hold_the_table_ragcourt_stages_prints(run: Run, project: Path) -> None:
+    code, table, _ = run("stages", "--markdown")
+    assert code == 0 and table.count("\n|") >= len(catalog_entries())
     page = (ROOT / "docs" / "stages.md").read_text()
-    assert markdown_table(stage_levels()) in page, "regenerate it: ragcourt stages --markdown"
+    assert table.strip() in page, "regenerate it: ragcourt stages --markdown"
 
 
 def test_ac44_the_readme_claims_what_ragcourt_stages_prints(run: Run, project: Path) -> None:
     code, out, _ = run("stages")
-    expected = claim(stage_levels())
-    assert code == 0 and expected in out
+    claim = next(line for line in out.splitlines() if line.startswith("ragcourt supports "))
     readme = " ".join((ROOT / "README.md").read_text().split())
-    assert expected in readme
-    for entry in catalog_entries():  # no sentence names a stage as better
-        for sentence in readme.split(". "):
-            if f"`{entry.name}`" in sentence and entry.kind != "retriever":
-                assert " better " not in sentence and "the best " not in sentence, sentence
+    assert code == 0 and claim in readme
+    assert "every stage is contract-tested in the default suite" in claim
 
 
-def test_ac44_smoke_tested_means_a_passing_run_inside_the_extra_s_bounds(tmp_path: Path) -> None:
-    record = tmp_path / "smoke.jsonl"
-    entry = Entry("chunker", "chonkie.token", "1", "-", "MIT", "chonkie", "chonkie")
-    base = {"kind": "chunker", "name": "chonkie.token", "commit": "abc", "machine": "m", "seconds": 1.0}
-    record_smoke_run(
-        {**base, "date": "2026-12-01", "version": "0.9", "device": "gpu", "passed": True}, record
+def test_ac44_no_sentence_names_a_stage_as_better() -> None:
+    readme = " ".join((ROOT / "README.md").read_text().split())
+    names = {entry.name for entry in catalog_entries()}
+    for sentence in re.split(r"(?<=[.!?])\s", readme):
+        named = [name for name in names if f"`{name}`" in sentence]
+        if named and COMPARATIVES.search(sentence):
+            raise AssertionError(f"names {named} beside a comparison: {sentence}")
+
+
+def test_ac43_one_kind_and_your_own_stages(run: Run, project: Path) -> None:
+    code, out, _ = run("stages", "--kind", "retriever")
+    rows = [
+        line.split()[0] for line in out.splitlines()[2:] if line.strip() and not line.startswith("Levels")
+    ]
+    assert code == 0 and set(rows[: len(built_ins())]) <= {"retriever", "Levels:"}
+    assert "mmr" in out and "chunker " not in out
+    (project / "ragcourt_stages").mkdir()
+    (project / "ragcourt_stages" / "mine.py").write_text(
+        "from ragcourt.stages import chunker\n\n\n@chunker('by_line')\ndef by_line(text: str) -> list[str]:\n"
+        "    return text.splitlines()\n"
     )
-    record_smoke_run(
-        {**base, "date": "2026-12-02", "version": "1.7", "device": "cpu", "passed": False}, record
-    )
-    runs = smoke_runs(record)
-    assert level(entry, runs, set(), "1.0") == "supported"  # older than the bound, or failed
-    record_smoke_run(
-        {**base, "date": "2026-12-03", "version": "1.10.0", "device": "cpu", "passed": True}, record
-    )
-    record_smoke_run(
-        {**base, "date": "2026-12-01", "version": "1.7", "device": "gpu", "passed": True}, record
-    )
-    record.write_text(record.read_text() + "{torn\n")
-    runs = smoke_runs(record)
-    assert level(entry, runs, set(), "1.0") == "smoke-tested 2026-12-03 (cpu, gpu)"
-    assert level(entry, runs, {("chunker", "chonkie.token")}, "1.0").startswith("measured")
-    assert all("score" not in json.loads(line) for line in record.read_text().splitlines()[:4])
+    code, out, _ = run("stages")
+    assert code == 0 and "Your own stages:" in out and "by_line" in out and "mine.py" in out

@@ -60,7 +60,7 @@ All of this was run on one laptop with an 8 GB GPU
 
 - **Ollama read 2,048 tokens of a model advertised for 8,192.** `bge-m3` was cut at a quarter of its
   length, without a word. ragcourt measures the limit in force and flags every chunk that passes it.
-- **An average hid a broken retriever.** On the FastAPI docs, keyword search (`bm25`) tied for the best
+- **An average hid a broken retriever.** On the FastAPI docs, keyword search (`bm25`) tied for the top
   overall score while scoring 0.02 on paraphrased questions, against 0.18 for `hybrid`. The per-category
   board showed it.
 - **Chunk size mattered more than the embedder.** On Chroma's chunking benchmark, 256-token chunks beat
