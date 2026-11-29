@@ -162,7 +162,8 @@ An OpenAI-compatible server, named `NAME`; its models are then written `endpoint
 
 ## `[prices]`
 
-Dollars per million tokens, by model name: `"endpoint:openai/text-embedding-3-small" = 0.02`. An endpoint
+Dollars per million tokens, by model name: `"endpoint:openai/text-embedding-3-small" = 0.02` (it also
+prices an `endpoint:model=endpoint:openai/text-embedding-3-small,…` embedder spec). An endpoint
 model without a price has an unknown cost (never zero); with a money budget set, an unknown cost refuses
 the run.
 

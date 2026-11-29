@@ -82,14 +82,15 @@ An embedder is named in `[models] embedders`, `--embedders`, `--embedder`, or by
 |---|---|---|---|
 | an Ollama model name (`nomic-embed-text`) | | the `ollama` stage with that model | Ollama |
 | `ollama` | `model` (`nomic-embed-text`), `query_prefix` and `document_prefix` (`auto`: the model's documented prefixes), `limit` (0: measured) | any Ollama embedding model; token counts measured by Ollama, one text per call; the limit in force measured once | Ollama |
-| `endpoint:NAME/MODEL` | | the `endpoint` stage: any OpenAI-compatible `/embeddings` | an endpoint |
+| `endpoint:NAME/MODEL` | | the `endpoint` stage with that model: any OpenAI-compatible `/embeddings` | an endpoint |
+| `endpoint` | `model` (an `endpoint:NAME/MODEL`), `max_tokens` (0: unknown), `query_prefix` and `document_prefix` (none), `tokenizer` (none: sizes estimated; `tiktoken:<encoding>`: counted exactly, extra `tokens`) | the same, with its limit, prefixes and tokenizer set | an endpoint |
 | `st` | `model` (`sentence-transformers/all-MiniLM-L6-v2`) | a sentence-transformers model in-process (downloaded by that library on first use); counts from its tokenizer | extra `local` |
 
-The `endpoint` stage also has the parameters `max_tokens`, `query_prefix`, `document_prefix` and
-`tokenizer` (`tiktoken:<encoding>`, extra `tokens`, for exact counts). **In 0.1 they cannot be set from a
-name**: a name starting with `endpoint:` is always read as `endpoint:NAME/MODEL`, so an endpoint
-embedder's sizes are estimated and its limit is unknown. An embedder stage of your own can call it with
-them.
+`endpoint:NAME/MODEL` is short for `endpoint:model=endpoint:NAME/MODEL`: its sizes are estimated and its
+limit is unknown. A name starting with `endpoint:` that holds an `=` is a spec of the `endpoint` stage, so
+`endpoint:model=endpoint:openai/text-embedding-3-small,tokenizer=tiktoken:cl100k_base,max_tokens=8191`
+counts sizes exactly and checks them against the model's limit. Its price in `[prices]` is the one of its
+`model`.
 
 An embedder is a factory: called with its parameters (and the model client, when it takes a parameter
 named `client`), it returns an object with:

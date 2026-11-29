@@ -418,7 +418,7 @@ code and run in-process like any Python they write (D-018); code written by a mo
 | chunker | `sentence` (whole sentences packed to a size) | — |
 | chunker | `markdown` (sections by heading, heading kept, then `recursive` inside) | — |
 | embedder | `ollama` (any Ollama embedding model; measured token counts and limit) | Ollama |
-| embedder | `endpoint` (any OpenAI-compatible `/embeddings`) | an endpoint |
+| embedder | `endpoint` (any OpenAI-compatible `/embeddings`; `endpoint:NAME/MODEL` is short for `endpoint:model=endpoint:NAME/MODEL`, and the spec also takes `max_tokens`, `query_prefix`, `document_prefix`, `tokenizer`) | an endpoint |
 | retriever | `dense` (cosine, exact, in memory) | an embedder |
 | retriever | `bm25` (pure Python) | — |
 | retriever | `hybrid` (reciprocal-rank fusion of `dense` and `bm25`) | an embedder |

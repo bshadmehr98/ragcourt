@@ -1,7 +1,8 @@
 """Turning a name from the configuration or a flag into an ``Embedder`` (design §7.3, §11.4).
 
 ``nomic-embed-text`` is an Ollama model; ``endpoint:openai/text-embedding-3-small`` an endpoint model;
-the name of a registered embedder stage (with ``:key=value`` parameters) is that stage. A stage that
+the name of a registered embedder stage (with ``:key=value`` parameters) is that stage, the ``endpoint``
+stage included (``endpoint:model=endpoint:openai/text-embedding-3-small,max_tokens=8191``). A stage that
 takes a ``client`` parameter is given the one client.
 """
 
@@ -24,13 +25,22 @@ def make_embedder(name: str, client: ModelClient, limits: Path | None = None) ->
     An Ollama model's limit in force is measured once per model version and kept in ``limits`` (a JSON
     file), so a second run makes no embedding call at all (design §10.2, D-041).
     """
-    if name.startswith(ENDPOINT_PREFIX):
-        return _build("endpoint", {"model": name}, client)
+    if name.startswith(ENDPOINT_PREFIX) and "=" not in name:
+        return _build("endpoint", {"model": name}, client)  # the short form, endpoint:NAME/MODEL
     if name.split(":", maxsplit=1)[0] not in stages.names("embedder"):
         return _ollama(name, client, limits)  # a model name, tag included: qwen3-embedding:0.6b
     spec = parse_spec(name)
     check_params(stages.find("embedder", spec.name).function, spec, injected=("client",))
     return _build(spec.name, spec.kwargs(), client)
+
+
+def endpoint_model(name: str) -> str | None:
+    """The endpoint model an embedder name uses, which is what ``[prices]`` names; None for others."""
+    if not name.startswith(ENDPOINT_PREFIX):
+        return None
+    if "=" not in name:
+        return name
+    return str(parse_spec(name).kwargs().get("model", ""))
 
 
 def _ollama(model: str, client: ModelClient, limits: Path | None) -> Embedder:
