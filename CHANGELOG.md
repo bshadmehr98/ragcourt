@@ -11,23 +11,23 @@ design changed is in [`design/changes/`](design/changes/).
 - `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
   scripts doctor's prompts without subclassing it; the doctor example and chapter 23 use it.
 - The chunker `llm_boundaries` (tier 3): a chat model chooses where chunks start between numbered
-  sentences; its replies are kept and it never rewrites the text (D-070).
+  sentences; its replies are kept and it never rewrites the text (D-071).
 - The learned sparse retriever `sparse` (SPLADE-style, extra `local`, asked before any download) and the
   blame mechanism `retriever.sparse_only`; a non-commercial encoder can be named, with its licence shown.
 - Chunker adapters `langchain.character`, `langchain.token`, `chonkie.fast`, `chonkie.semantic`,
   `chonkie.neural`, and `llamaindex.sentence` and `llamaindex.markdown` with the new extra `llamaindex`
-  (change 0007, D-069).
+  (change 0007, D-070).
 - The reranker `colbert` (late interaction through PyLate, extra `colbert`) and the cross-encoder models
-  of change 0007 named in `ragcourt stages` (D-069).
+  of change 0007 named in `ragcourt stages` (D-070).
 - Query-rewriting retrievers `multi_query` and `hyde` (a chat model rewrites, the base retriever
   searches), shown in the plan with their model and prompt; their rewritten texts are kept in the
   results, and the blame mechanism `retriever.rewrite`. Chat replies of stages are kept in
-  `.ragcourt/cache/chat/`, so a second run asks nothing again (D-068).
+  `.ragcourt/cache/chat/`, so a second run asks nothing again (D-069).
 - Chunkers `paragraph` and `semantic` and the small-to-big retriever `parent_child`, with the blame
-  mechanism `retriever.child_split`; stages that embed are given an `embed` through the cache (D-067).
+  mechanism `retriever.child_split`; stages that embed are given an `embed` through the cache (D-068).
 - Retrievers `hybrid:fusion=convex,alpha=0.5` (a weighted sum of normalised scores) and
   `mmr:base=dense,lambda_mult=0.7` (maximal marginal relevance), both in the default search, and the
-  blame mechanism `ranking.diversified` (change 0007, D-066).
+  blame mechanism `ranking.diversified` (change 0007, D-067).
 - `tests/real/test_model_tables.py` (by hand): measures the chat models of change 0007 as writer and
   judge, the embedders' speeds, and whether `bge-m3` changes a winner or a blame, into JSON lines under
   `design/history/`; setup's table and the default embedders change only from those files.
@@ -37,7 +37,7 @@ design changed is in [`design/changes/`](design/changes/).
 - `ragcourt stages`: every built-in stage and named model with its tier, needs, licence and level
   (`supported`, `smoke-tested` with its date and devices, or `measured`), computed from the smoke record
   and the demo; the README says exactly that and nothing stronger; `tests/real/test_smoke_stages.py`
-  records smoke runs ([design/changes/0007-more-stages.md](design/changes/0007-more-stages.md), D-065).
+  records smoke runs ([design/changes/0007-more-stages.md](design/changes/0007-more-stages.md), D-066).
 - `ragcourt demo`: in under a minute, with no model and no network, a live audit of the bundled documents
   and a real run on them recorded with local models, labelled as recorded; the README now opens with its
   output ([design/changes/0003-demo-and-readme.md](design/changes/0003-demo-and-readme.md)).
@@ -104,7 +104,7 @@ design changed is in [`design/changes/`](design/changes/).
   its host and size after the plan, a model on the machine is read with no request, and models that need
   `trust_remote_code` are refused; `st` applies each model's documented prefixes, the plan shows every
   embedder's prefixes, and the cross-encoder loads its model once per run, not once per question
-  ([design/changes/0007-more-stages.md](design/changes/0007-more-stages.md), D-064).
+  ([design/changes/0007-more-stages.md](design/changes/0007-more-stages.md), D-065).
 - HTML that leaves out `</tr>`, `</td>` or `</head>` no longer loses tables or the whole body; nested
   tables and code in cells stay in their row; blank lines in `<pre>` are kept.
 - An unreadable document, or a `ragcourt.toml` that is not UTF-8, is reported instead of crashing; a

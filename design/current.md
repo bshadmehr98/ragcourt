@@ -457,7 +457,7 @@ Thin adapters, each one file, each behind an optional extra imported only inside
 
 A missing extra gives `ExtraMissing` naming `pip install 'ragcourt[<extra>]'`.
 
-**`embed`** (change 0007, D-067). A stage that must embed texts that are neither its chunks nor a
+**`embed`** (change 0007, D-068). A stage that must embed texts that are neither its chunks nor a
 question (`semantic`'s sentences, `parent_child`'s children, `hyde`'s passage) takes an `embed` parameter:
 `embed(texts) -> list[Vector]`, as documents, through the embedding cache (§10.2). For a chunker the model is
 its `model` parameter; in the search, a chunker that embeds and names none is given the step's embedder by
@@ -465,7 +465,7 @@ name (`semantic:size=512,model=nomic-embed-text`), so boards and results say whi
 a retriever it is the pipeline's embedder. No stage opens a model itself, and §7.1's signatures are
 unchanged. `flows/stage_inputs.py` gives every injected parameter.
 
-**In-process models** (change 0007, D-064). A stage that runs a model in-process (the `local` extra and
+**In-process models** (change 0007, D-065). A stage that runs a model in-process (the `local` extra and
 the stages like it) takes an `allow_download` parameter that only ragcourt gives (§7.1). Without it, the
 model is read from the files already on the machine (`local_files_only`, no request at all, not even a
 check for updates) or the stage stops with a message that says how to agree. `rank` lists every such

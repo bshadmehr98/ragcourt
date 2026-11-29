@@ -68,6 +68,8 @@ def stage_inputs(project: Project, kind: str, spec: StageSpec, given: Given) -> 
     """The keyword arguments ragcourt adds to the spec's own for this stage."""
     function = stages.find(kind, spec.name).function
     prompt_name = f"{kind}.{spec.name}"
+    if kind == "reranker" and prompt_name not in prompt_names():
+        prompt_name = "reranker.llm"  # a reranker of your own that takes a prompt is given the llm one
     prompt = (
         load_prompt(prompt_name, project.config.prompts_dir).text if prompt_name in prompt_names() else ""
     )

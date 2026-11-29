@@ -4,7 +4,7 @@ A model runs in-process only from files already on the machine, unless the user 
 download it from huggingface.co (only the model id is sent); ragcourt then passes ``allow_download=True``.
 A model that needs ``trust_remote_code`` is refused: its own Python from the hub would run unshown
 (AGENTS.md rule 7). A model is loaded once per process and kept, so a reranker called once per question
-does not load it again (D-064).
+does not load it again (D-065).
 """
 
 from __future__ import annotations

@@ -55,10 +55,9 @@ class ScriptedReplies:
             return self._write(prompt)
         if prompt.startswith("Answer the question below"):
             return self._answer(prompt)
-        if prompt.startswith("You help a search system"):
-            return _rewritten(prompt)
-        if prompt.startswith("You split a document into chunks"):
-            return _boundaries(prompt)
+        for prefix, answer in STAGE_REPLIES.items():  # the prompts of the stages of change 0007
+            if prompt.startswith(prefix):
+                return answer(prompt)
         return self._judge(prompt)
 
     def _write(self, prompt: str) -> str:
@@ -166,3 +165,6 @@ def _labelled_case(prompt: str) -> dict[str, str] | None:
 
 def _verdict(verdict: str) -> str:
     return json.dumps({"verdict": verdict, "reason": f"scripted: {verdict}"})
+
+
+STAGE_REPLIES = {"You help a search system": _rewritten, "You split a document into chunks": _boundaries}

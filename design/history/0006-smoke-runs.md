@@ -9,7 +9,7 @@ A smoke run holds **no score**: it says that a stage works, never how well.
 
 One line per run in [`src/ragcourt/stages/smoke_runs.jsonl`](../../src/ragcourt/stages/smoke_runs.jsonl),
 appended by `tests/real/test_smoke_stages.py` and shipped in the wheel, so `ragcourt stages` reads it
-anywhere (D-065). Each line:
+anywhere (D-066). Each line:
 
 | Key | Holds |
 |---|---|

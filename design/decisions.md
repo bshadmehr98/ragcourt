@@ -740,7 +740,7 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   `seed`, which a spec cannot set); a refused call is tried once more with the seed + 1, so the retry is
   as reproducible as the first call. Rerankers' injected parameters are checked before the plan, so
   `llm:seed=3` or `llm:prompt=x` is refused before any model is called.
-## D-064: In-process models ask first, load once, and use their prefixes  (2026-11-29)
+## D-065: In-process models ask first, load once, and use their prefixes  (2026-11-29)
 
 - **Found** while building [changes/0007](changes/0007-more-stages.md), PR 1: `st` and `cross-encoder`
   downloaded their model from huggingface.co on first use without asking, `st` ignored `as_query`, and the
@@ -766,7 +766,7 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
      same model (the old `-L-6-` name redirects).
 - **Status:** designer's choice.
 
-## D-065: The catalog and the smoke record ship in the package  (2026-11-29)
+## D-066: The catalog and the smoke record ship in the package  (2026-11-29)
 
 - **Question:** change 0007 says levels are shown in `docs/stages.md` and by `ragcourt stages`, and that
   smoke runs are recorded in `design/history/0006-smoke-runs.md`. Neither `docs/` nor `design/` is in the
@@ -784,7 +784,7 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   `--retrievers 'dense,hybrid:fusion=convex,alpha=0.5'` is two retrievers; a list with `;` is split on it.
 - **Status:** designer's choice.
 
-## D-066: The model-free retrievers of change 0007, as built  (2026-11-29)
+## D-067: The model-free retrievers of change 0007, as built  (2026-11-29)
 
 - **Found** while building PR 5 of [changes/0007](changes/0007-more-stages.md):
   1. **`lambda` is a Python keyword**, so it cannot name a stage parameter; MMR's weight is
@@ -798,7 +798,7 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
      looks in the chunker and embedder.
 - **Status:** designer's choice.
 
-## D-067: The `embed` injectable, as built  (2026-11-29)
+## D-068: The `embed` injectable, as built  (2026-11-29)
 
 - **Found** while building PR 6 of [changes/0007](changes/0007-more-stages.md):
   1. **A chunker's model is named in its spec.** The record said "default: the step's embedder", but a
@@ -817,7 +817,7 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
      left out of the plan's chunk counts and of its cost estimate.
 - **Status:** designer's choice.
 
-## D-068: Query rewrites and the chat cache, as built  (2026-11-29)
+## D-069: Query rewrites and the chat cache, as built  (2026-11-29)
 
 - **Found** while building PR 7 of [changes/0007](changes/0007-more-stages.md):
   1. **The chat cache is a client.** `CachedChat` implements `ModelClient`, answers `chat` from the kept
@@ -836,7 +836,7 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
      `model=` names one.
 - **Status:** designer's choice.
 
-## D-069: The extras `colbert` and `llamaindex`, and `local` from sentence-transformers 5  (2026-11-29)
+## D-070: The extras `colbert` and `llamaindex`, and `local` from sentence-transformers 5  (2026-11-29)
 
 - **Question:** change 0007 adds a ColBERT reranker (PR 8), LlamaIndex's two splitters (PR 9) and a
   learned sparse retriever (PR 10).
@@ -855,7 +855,7 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
      `prithivida/Splade_PP_en_v1`, is shown as "to confirm" until a smoke run reads its model card.
 - **Status:** designer's choice; the owner chose the `llamaindex` extra (2026-11-29).
 
-## D-070: `llm_boundaries` and `sparse`, as built  (2026-11-29)
+## D-071: `llm_boundaries` and `sparse`, as built  (2026-11-29)
 
 - **Found** while building PRs 10 and 11 of [changes/0007](changes/0007-more-stages.md):
   1. **`llm_boundaries` answers sentence numbers**, `{"cuts": [4, 9]}`: the sentences (the reference
@@ -870,7 +870,7 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
      default).
 - **Status:** designer's choice.
 
-## D-071: Licences read from the model cards; how the real-model runs are made  (2026-11-29)
+## D-072: Licences read from the model cards; how the real-model runs are made  (2026-11-29)
 
 - **Licences**, read from the Hugging Face model API (`cardData.license`) on 2026-11-29:
   `answerdotai/answerai-colbert-small-v1` Apache-2.0, `prithivida/Splade_PP_en_v1` Apache-2.0,

@@ -116,7 +116,8 @@ def test_edge_cases_are_text_of_the_source(name: str, text: str) -> None:
 @pytest.mark.parametrize("name", names("embedder"))
 def test_one_vector_per_text_with_counts_or_none(name: str) -> None:
     function = stages.find("embedder", name).function
-    built = function(**(inputs(function) | ({"model": "fake-model"} if name != "st" else {})))
+    models = {"ollama": "fake-model", "endpoint": "endpoint:fake/model"}  # st names its own default
+    built = function(**(inputs(function) | ({"model": models[name]} if name in models else {})))
     embedded = built.embed(CHUNKS)
     question = built.embed(["when are jobs retried"], as_query=True)
     assert len(embedded.vectors) == len(CHUNKS) and len({len(vector) for vector in embedded.vectors}) == 1
