@@ -16,11 +16,10 @@ from pathlib import Path
 
 from ragcourt import stages
 from ragcourt.core.chunking import Chunked, chunk_corpus
-from ragcourt.core.generate import MAX_REFUSED
 from ragcourt.core.pipeline import Rerank, Settings, Timing, run_pipeline
 from ragcourt.core.relevance import TokenMap
 from ragcourt.core.sizes import percentile
-from ragcourt.errors import EndpointError
+from ragcourt.flows.guarded_rerank import guarded
 from ragcourt.flows.stage_inputs import Given, stage_inputs, with_rewrites
 from ragcourt.io import run_files
 from ragcourt.io.chat_cache import CachedChat
@@ -49,12 +48,14 @@ class Evaluator:
         default_factory=dict[tuple[str, str], tuple[list[Vector], list[int] | None]]
     )
     queries: dict[str, dict[str, Vector]] = field(default_factory=dict[str, dict[str, Vector]])
-    chat: CachedChat | None = None  # the client with chat replies kept, made when first needed (0007)
+    unreadable: dict[str, int] = field(default_factory=dict[str, int])  # per chunker: replies not read
+    chat: CachedChat = field(init=False)  # the one client, chat replies of stages kept (change 0007)
+
+    def __post_init__(self) -> None:
+        self.chat = CachedChat(self.project.client, self.project.workdir / "cache" / "chat")
 
     def client(self) -> CachedChat:
         """The one client, with the chat replies of stages kept in ``.ragcourt/cache/chat/``."""
-        if self.chat is None:
-            self.chat = CachedChat(self.project.client, self.project.workdir / "cache" / "chat")
         return self.chat
 
     def text_of(self, document: str) -> str:
@@ -68,11 +69,19 @@ class Evaluator:
             stage = stages.find("chunker", spec.name)
             check_params(stage.function, spec)
             model = str(spec.kwargs().get("model") or self.project.role("embedders").models[0])
-            given = Given(self.client(), self._embed(model))
+            given = Given(self.client(), self._embed(model), note_unreadable=self._noter(spec_text))
             inputs = stage_inputs(self.project, "chunker", spec, given)
             chunk = functools.partial(stage.function, **spec.kwargs(), **inputs)
             self.chunkings[spec_text] = chunk_corpus(self.corpus.documents, chunk, str(spec))
         return self.chunkings[spec_text]
+
+    def _noter(self, chunker: str) -> Callable[[], None]:
+        """Counts a chunker's unreadable model replies, for the note under the board."""
+
+        def note() -> None:
+            self.unreadable[chunker] = self.unreadable.get(chunker, 0) + 1
+
+        return note
 
     def embedder(self, name: str) -> Embedder:
         """The embedder, behind the cache, built once."""
@@ -123,12 +132,13 @@ class Evaluator:
             chunks,
             search_of,
             vectors,
-            _guarded(self._rerank(spec.reranker), failures),
+            guarded(self._rerank(spec.reranker), failures),
             self.questions,
             (self.settings, self.tokens, time.perf_counter),
         )
         results = with_rewrites(results, self.questions, rewrites)
         costs = replace(self._costs(spec, (vectors, counts), results, timing), rerank_failures=len(failures))
+        costs = replace(costs, unreadable_replies=self.unreadable.get(spec.chunker, 0))
         evaluation = Evaluation(spec, results, costs)
         run_files.save_evaluation(self.folder, evaluation)
         return evaluation
@@ -215,27 +225,3 @@ def _no_vectors(text: str) -> Vector:
 def latency_at(ordered: list[float], share: float) -> float:
     """The value at ``share`` (0..1) of sorted latencies; 0 for none."""
     return ordered[min(len(ordered) - 1, int(share * len(ordered)))] if ordered else 0.0
-
-
-def _guarded(rerank: Rerank | None, failures: list[str]) -> Rerank | None:
-    """A reranker whose call the server refused even after its retries (a 5xx, a timeout) keeps the
-    retrieval order for that question and is counted, so one refused call does not end an hour-long run
-    (D-057). A server that cannot be reached still stops the run."""
-    if rerank is None:
-        return None
-
-    streak: list[str] = []  # refusals in a row
-
-    def guarded(query: str, candidates: list[str]) -> list[float]:
-        try:
-            scores = rerank(query, candidates)
-        except EndpointError as error:
-            if not error.retryable or len(streak) + 1 >= MAX_REFUSED:  # the server is gone or broken
-                raise
-            streak.append(str(error))
-            failures.append(str(error))
-            return [float(len(candidates) - position) for position in range(len(candidates))]
-        streak.clear()
-        return scores
-
-    return guarded

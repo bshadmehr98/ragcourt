@@ -34,6 +34,7 @@ class Given:
     client: ModelClient
     embed: Embed | None = None
     keep_rewrite: Note | None = None
+    note_unreadable: Callable[[], None] | None = None
 
 
 def chat_model(project: Project, kind: str, function: object) -> str | None:
@@ -78,6 +79,7 @@ def stage_inputs(project: Project, kind: str, spec: StageSpec, given: Given) -> 
         "embed": given.embed,
         "allow_download": project.allow_downloads,
         "keep_rewrite": given.keep_rewrite,
+        "note_unreadable": given.note_unreadable,
     }
     if prompt:  # a stage of your own may take a prompt of its own (D-064)
         offers["prompt"] = prompt

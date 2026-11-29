@@ -164,6 +164,14 @@ def failure_note(label: str, count: int) -> str:
     )
 
 
+def unreadable_note(chunker: str, count: int) -> str:
+    """Said under a board when a chunker's model gave replies that could not be read (change 0007)."""
+    return (
+        f"Note: the chunker {chunker} could not read its model's reply for {plural(count, 'window')}; "
+        "each was kept as one chunk, so its chunks are larger there than the model meant."
+    )
+
+
 def weak_spot_note(category: str, chosen_mean: float, better: str, better_mean: float) -> str:
     """Said under a board when the choice is separably behind another entry on one kind of question."""
     return (

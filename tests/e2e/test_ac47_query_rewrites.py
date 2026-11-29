@@ -77,3 +77,42 @@ def test_ac47_a_chunker_that_asks_a_model_is_planned_and_asks_once(
     code, _, err = run("rank", corpus, "--yes", *flags)
     assert code == 0, err
     assert len([body for path, body in state.requests if path == "/api/chat"]) == asked  # kept replies
+
+
+def test_unreadable_boundary_replies_are_counted_under_the_board(
+    rank_project: tuple[Path, FakeOllamaState], corpus: Path, run: Run
+) -> None:
+    project, state = rank_project
+    state.reply.extra["You split a document into chunks"] = "sorry, I cannot help"  # type: ignore[union-attr]
+    flags = (
+        "--embedders",
+        "fake-embed",
+        "--chunkers",
+        "llm_boundaries",
+        "--retrievers",
+        "dense",
+        "--rerankers",
+        "none",
+    )
+    code, out, err = run("rank", corpus, "--yes", *flags)
+    assert code == 0, err
+    assert "Note: the chunker llm_boundaries could not read its model's reply for" in out
+    costs = [item["costs"] for item in results_of(project)["configurations"]]
+    assert costs[0]["unreadable_replies"] >= len(list(corpus.iterdir()))  # one window per document at least
+
+
+def test_the_chunker_notes_each_unreadable_window() -> None:
+    from ragcourt import stages
+    from ragcourt.testing import ScriptedModel
+
+    noted: list[int] = []
+    chunk = stages.find("chunker", "llm_boundaries").function
+    text = "One is here. Two is here.\n\nThree is here."
+    pieces = chunk(
+        text,
+        client=ScriptedModel(["no"]),
+        prompt="{{sentences}}",
+        model="m",
+        note_unreadable=lambda: noted.append(1),
+    )
+    assert pieces == [text] and noted == [1]

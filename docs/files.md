@@ -213,7 +213,8 @@ own pipeline's label is `your pipeline NAME`.
 `tokens_measured` (whether those sizes are the embedder's counts or estimates), `tokens_per_query`
 (reference tokens in the top k), `latency_ms_p50`, `latency_ms_p95` (per question, embeddings excluded),
 `index_ms`, `cost_usd` (`null` when unknown), `rerank_failures` (questions whose reranker call failed and
-kept their retrieval order).
+kept their retrieval order), `unreadable_replies` (windows whose reply `llm_boundaries` could not read, each
+kept as one chunk).
 
 ```python
 import json

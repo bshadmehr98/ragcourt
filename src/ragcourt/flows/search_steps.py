@@ -22,7 +22,14 @@ from ragcourt.flows.evaluate import Evaluator
 from ragcourt.flows.external import External, external_data, run_external
 from ragcourt.flows.run_plan import RankOptions, check_budget
 from ragcourt.io import run_files
-from ragcourt.io.rank_output import board_text, chosen_note, failure_note, placed_note, weak_spot_note
+from ragcourt.io.rank_output import (
+    board_text,
+    chosen_note,
+    failure_note,
+    placed_note,
+    unreadable_note,
+    weak_spot_note,
+)
 from ragcourt.io.result_data import board_data
 from ragcourt.stages.specs import parse_spec
 from ragcourt.types.questions import Question
@@ -94,6 +101,8 @@ def step_search(
     say(board_text(board_data(leaderboard), chosen_note(choice.best.label, len(choice.tied))))
     for evaluation in [item for item in evaluations if item.costs.rerank_failures]:
         say(failure_note(evaluation.spec.label, evaluation.costs.rerank_failures))
+    for evaluation in [item for item in evaluations if item.costs.unreadable_replies]:
+        say(unreadable_note(evaluation.spec.chunker, evaluation.costs.unreadable_replies))
     chosen = next(item for item in evaluations if item.spec == choice.best)
     for spot in weak_spots(evaluations, chosen, leaderboard_scoring):
         say(weak_spot_note(spot.category, spot.chosen_mean, spot.better, spot.better_mean))

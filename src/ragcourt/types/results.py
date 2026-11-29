@@ -79,6 +79,7 @@ class Costs:
     index_ms: int = 0
     cost_usd: float | None = None
     rerank_failures: int = 0  # questions whose reranker call failed: their retrieval order was kept
+    unreadable_replies: int = 0  # windows a chunker's model answered unreadably: each kept whole (0007)
 
 
 @dataclass(frozen=True)
