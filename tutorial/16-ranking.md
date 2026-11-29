@@ -121,7 +121,7 @@ ragcourt rank my_docs/ --questions 150          # more questions per kind: narro
 ```
 
 Chunker specs carry commas, so they are separated by `;`. In the other lists a `key=value` after a comma
-stays with the spec before it: `--retrievers 'dense,mmr:base=dense,lambda_mult=0.5'` is two retrievers.
+(even `model=qwen3:4b`) stays with the spec before it: `--retrievers 'dense,mmr:base=dense,lambda_mult=0.5'` is two retrievers.
 The default retriever step tries five: `dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5` and
 `mmr:base=dense,lambda_mult=0.7`. The others (`parent_child`, `multi_query`, `hyde`, `sparse`; chapter
 7) are tried when you name them. The same lists can live in `ragcourt.toml`

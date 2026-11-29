@@ -27,19 +27,25 @@ HELP = "rank pipelines on your documents with intervals, and blame every miss (s
 
 def names(text: str | None, separator: str = ",") -> tuple[str, ...] | None:
     """A list from a flag. Specs hold commas (``recursive:size=256,overlap=32``): a list holding ``;`` is
-    separated by it; otherwise a ``key=value`` piece after a comma belongs to the spec before it, so
-    ``dense,hybrid:fusion=convex,alpha=0.5`` is two retrievers (change 0007)."""
+    separated by it; otherwise a ``key=value`` piece after a comma belongs to the spec before it, the value
+    holding colons too (``model=qwen3:4b``), so ``dense,hybrid:fusion=convex,alpha=0.5`` is two retrievers
+    and ``hyde:base=dense,model=qwen3:4b`` one (change 0007)."""
     if not text:
         return None
     if ";" in text:
         separator = ";"
     specs: list[str] = []
     for part in (piece.strip() for piece in text.split(separator)):
-        if specs and separator == "," and "=" in part and ":" not in part:
+        if specs and separator == "," and _is_parameter(part):
             specs[-1] += f",{part}"
         elif part:
             specs.append(part)
     return tuple(specs)
+
+
+def _is_parameter(piece: str) -> bool:
+    """A ``key=value`` piece: an ``=`` before any ``:`` (a new spec is ``name`` or ``name:key=value``)."""
+    return "=" in piece and (":" not in piece or piece.index("=") < piece.index(":"))
 
 
 def register(add_parser: AddParser, common: argparse.ArgumentParser) -> None:

@@ -273,10 +273,10 @@ pipeline; blames every held-out miss; writes `results.json`.
 | `--writer MODEL`, `--judge MODEL` | the roles in `ragcourt.toml` | another writer or judge for this run |
 | `--metric NAME` | `[search] metric` (`recall_at_budget`) | the metric to choose and rank by: `hit_at_k`, `mrr`, `ndcg_at_k`, `recall_at_k`, `token_precision_at_k`, `token_iou_at_k`, `recall_at_budget` ([metrics](metrics.md)) |
 | `--k N` | `[search] k` (5) | how many chunks count as returned to the language model |
-| `--embedders LIST` | `[models] embedders` | the embedders of step 1, comma-separated |
+| `--embedders LIST` | `[models] embedders` | the embedders of step 1, separated as `--retrievers` is |
 | `--chunkers SPECS` | `[search] chunkers` | the chunkers of step 2, separated by `;`; the first is also the chunker of step 1 |
-| `--retrievers LIST` | `[search] retrievers` (`dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5`, `mmr:base=dense,lambda_mult=0.7`) | the retrievers of step 3, separated by `,` (a `key=value` after a comma stays with its spec) or by `;` |
-| `--rerankers LIST` | `[search] rerankers` (`llm`) | the rerankers of step 4; `none` is always compared too |
+| `--retrievers LIST` | `[search] retrievers` (`dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5`, `mmr:base=dense,lambda_mult=0.7`) | the retrievers of step 3, separated by `,` (a piece whose first `=` comes before any `:`, such as `alpha=0.5` or `model=qwen3:4b`, stays with the spec before it) or by `;` |
+| `--rerankers LIST` | `[search] rerankers` (`llm`) | the rerankers of step 4, separated as `--retrievers` is; `none` is always compared too |
 | `--pipeline NAME` | none | also question your own pipeline (a `@pipeline` function in your stages folder) and blame its misses ([stages](stages.md#your-own-pipeline)) |
 | `--no-search` | off | with `--pipeline`: skip the four steps and question only yours (no embedding model needed); refused without `--pipeline` and with any of the four lists |
 | `--budget-minutes M` | `[budget] minutes` (none) | refuse a run estimated over M minutes, and stop before a step that would pass M |

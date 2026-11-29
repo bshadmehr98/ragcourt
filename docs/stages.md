@@ -27,9 +27,11 @@ name:key=value,key=value
   passes itself cannot be set in a spec: a retriever's `chunks`, `vectors` and `embed_query`; `client`,
   `embed`, `allow_download` and `keep_rewrite` for any stage; a reranker's `prompt` and `seed`
   ([what each is](#what-ragcourt-gives-a-stage)).
-- In a list of specs (`--retrievers`, `--rerankers`, `--embedders`), a `key=value` piece after a comma
-  belongs to the spec before it, so `dense,hybrid:fusion=convex,alpha=0.5` is two retrievers; a list
-  that holds a `;` is split at `;` only (`--chunkers` always is).
+- In a list of specs (`--retrievers`, `--rerankers`, `--embedders`), a piece after a comma whose first
+  `=` comes before any `:` is a parameter of the spec before it: `dense,hybrid:fusion=convex,alpha=0.5` is
+  two retrievers, `hyde:base=dense,model=qwen3:4b` is one, and so is
+  `endpoint:model=endpoint:openai/text-embedding-3-small,tokenizer=tiktoken:cl100k_base`. A list that
+  holds a `;` is split at `;` only (`--chunkers` always is).
 - A spec is written back in a fixed form (`recursive:size=256,overlap=32`), which is how it appears in
   leaderboards and results.
 

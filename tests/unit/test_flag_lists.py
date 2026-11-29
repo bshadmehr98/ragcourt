@@ -19,3 +19,9 @@ def test_a_semicolon_separates_whole_specs() -> None:
         "fixed:size=60",
     )
     assert names("a;b") == ("a", "b") and names("") is None and names(" a , ,b ") == ("a", "b")
+
+
+def test_a_value_with_a_colon_stays_with_its_spec() -> None:
+    assert names("dense,hyde:base=dense,model=qwen3:4b") == ("dense", "hyde:base=dense,model=qwen3:4b")
+    spec = "endpoint:model=endpoint:openai/text-embedding-3-small,tokenizer=tiktoken:cl100k_base"
+    assert names(f"nomic-embed-text,{spec}") == ("nomic-embed-text", spec)
