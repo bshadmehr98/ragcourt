@@ -72,6 +72,49 @@ def _cross_encoder(loads: Loads) -> type:
     return CrossEncoder
 
 
+def _sparse_encoder(loads: Loads) -> type:
+    class SparseEncoder:
+        def __init__(self, model: str, **options: Any) -> None:
+            _loaded(loads, "SparseEncoder", model, options)
+
+        def _weights(self, texts: list[str]) -> list[dict[str, float]]:
+            return [dict.fromkeys(text.lower().split(), 1.0) for text in texts]
+
+        def encode_document(self, texts: list[str]) -> list[dict[str, float]]:
+            loads.encoded += texts
+            return self._weights(texts)
+
+        def encode_query(self, texts: list[str]) -> list[dict[str, float]]:
+            return self._weights(texts)
+
+        def similarity(
+            self, queries: list[dict[str, float]], documents: list[dict[str, float]]
+        ) -> list[list[float]]:
+            def dot(query: dict[str, float], doc: dict[str, float]) -> float:
+                return sum(weight * doc.get(term, 0.0) for term, weight in query.items())
+
+            rows: list[list[float]] = []
+            for query in queries:
+                rows.append([dot(query, doc) for doc in documents])
+            return rows
+
+    return SparseEncoder
+
+
+def _colbert(loads: Loads) -> types.ModuleType:
+    class ColBERT:
+        def __init__(self, model: str, **options: Any) -> None:
+            _loaded(loads, "ColBERT", model, options)
+
+        def encode(self, texts: list[str], *, is_query: bool) -> list[list[list[float]]]:
+            del is_query
+            return [EMBEDDER.embed(text.split() or [""]).vectors for text in texts]
+
+    models = types.ModuleType("pylate.models")
+    models.ColBERT = ColBERT  # type: ignore[attr-defined]
+    return models
+
+
 def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Loads:
     """The fake ``sentence_transformers`` in ``sys.modules`` and an empty hub cache; returns the record."""
     loads = Loads(cache=tmp_path / "hf-cache")
@@ -80,6 +123,11 @@ def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Loads:
     module = types.ModuleType("sentence_transformers")
     module.SentenceTransformer = _sentence_transformer(loads)  # type: ignore[attr-defined]
     module.CrossEncoder = _cross_encoder(loads)  # type: ignore[attr-defined]
+    module.SparseEncoder = _sparse_encoder(loads)  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "sentence_transformers", module)
+    pylate = types.ModuleType("pylate")
+    pylate.models = _colbert(loads)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pylate", pylate)
+    monkeypatch.setitem(sys.modules, "pylate.models", pylate.models)  # type: ignore[attr-defined]
     local_models._load_once.cache_clear()
     return loads

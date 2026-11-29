@@ -168,6 +168,7 @@ prints the same table.
 | reranker | `llm` | default | a chat model (the reranker role) | the model's | measured (the demo's recorded run) |
 | reranker | `endpoint` | 1 | a /rerank endpoint in ragcourt.toml | the endpoint's | supported |
 | reranker | `cross-encoder` | 2 | pip install 'ragcourt[local]' (torch); the model, downloaded after your yes | the model's | supported |
+| reranker | `colbert` | 2 | pip install 'ragcourt[colbert]' (PyLate, torch); the model, downloaded after your yes | the model's | supported |
 | model | `nomic-embed-text` | default | embedder ollama; download 0.27 GB | Apache-2.0 | measured (the demo's recorded run) |
 | model | `embeddinggemma` | default | embedder ollama; download 0.62 GB | Gemma Terms | measured (the demo's recorded run) |
 | model | `mxbai-embed-large` | default | embedder ollama; download 0.67 GB | Apache-2.0 | measured (the demo's recorded run) |
@@ -194,6 +195,12 @@ prints the same table.
 | model | `st:model=Snowflake/snowflake-arctic-embed-m-v2.0` | 2 | embedder st; download 1.2 GB | Apache-2.0 | supported |
 | model | `st:model=sentence-transformers/all-MiniLM-L6-v2` | 2 | embedder st; download 0.09 GB | Apache-2.0 | supported |
 | model | `cross-encoder:model=cross-encoder/ms-marco-MiniLM-L6-v2` | 2 | reranker cross-encoder; download 0.09 GB | Apache-2.0 | supported |
+| model | `cross-encoder:model=BAAI/bge-reranker-v2-m3` | 2 | reranker cross-encoder; download 2.3 GB | Apache-2.0 | supported |
+| model | `cross-encoder:model=mixedbread-ai/mxbai-rerank-base-v1` | 2 | reranker cross-encoder; download 0.7 GB | Apache-2.0 | supported |
+| model | `cross-encoder:model=mixedbread-ai/mxbai-rerank-large-v1` | 2 | reranker cross-encoder; download 1.7 GB | Apache-2.0 | supported |
+| model | `cross-encoder:model=Qwen/Qwen3-Reranker-0.6B` | 2 | reranker cross-encoder; download 1.2 GB | Apache-2.0 | supported |
+| model | `cross-encoder:model=Alibaba-NLP/gte-reranker-modernbert-base` | 2 | reranker cross-encoder; download 0.6 GB | Apache-2.0 | supported |
+| model | `colbert:model=answerdotai/answerai-colbert-small-v1` | 2 | reranker colbert; download 0.13 GB | Apache-2.0 (to confirm on its model card) | supported |
 | model | `gemma4` | default | reranker llm (and writer, judge, doctor); download 6.6 GB | Gemma Terms | measured (the demo's recorded run) |
 <!-- end of the stages table -->
 

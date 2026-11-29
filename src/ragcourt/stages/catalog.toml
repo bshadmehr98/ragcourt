@@ -195,6 +195,15 @@ extra = "local"
 library = "sentence-transformers"
 licence = "the model's"
 
+[[stage]]
+kind = "reranker"
+name = "colbert"
+tier = "2"
+needs = "pip install 'ragcourt[colbert]' (PyLate, torch); the model, downloaded after your yes"
+extra = "colbert"
+library = "pylate"
+licence = "the model's"
+
 # Models named for a stage: how to name them on the command line, the stage that runs them, the model's
 # licence and its download size (from the Ollama library or the model card, 2026-11-29; `setup` and the
 # plan show the real size before any download). Speeds are measured in design/history, never here.
@@ -380,6 +389,48 @@ stage = "reranker cross-encoder"
 tier = "2"
 licence = "Apache-2.0"
 download = "0.09 GB"
+
+[[model]]
+name = "cross-encoder:model=BAAI/bge-reranker-v2-m3"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "2.3 GB"
+
+[[model]]
+name = "cross-encoder:model=mixedbread-ai/mxbai-rerank-base-v1"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "0.7 GB"
+
+[[model]]
+name = "cross-encoder:model=mixedbread-ai/mxbai-rerank-large-v1"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "1.7 GB"
+
+[[model]]
+name = "cross-encoder:model=Qwen/Qwen3-Reranker-0.6B"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "1.2 GB"
+
+[[model]]
+name = "cross-encoder:model=Alibaba-NLP/gte-reranker-modernbert-base"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "0.6 GB"
+
+[[model]]
+name = "colbert:model=answerdotai/answerai-colbert-small-v1"
+stage = "reranker colbert"
+tier = "2"
+licence = "Apache-2.0 (to confirm on its model card)"
+download = "0.13 GB"
 
 [[model]]
 name = "gemma4"

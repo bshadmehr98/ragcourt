@@ -835,3 +835,22 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
      `reranker.llm` already followed; `prompts show` lists them. Their chat model is the writer's unless
      `model=` names one.
 - **Status:** designer's choice.
+
+## D-069: The extras `colbert` and `llamaindex`, and `local` from sentence-transformers 5  (2026-11-29)
+
+- **Question:** change 0007 adds a ColBERT reranker (PR 8), LlamaIndex's two splitters (PR 9) and a
+  learned sparse retriever (PR 10).
+- **Choice:**
+  1. `colbert = ["pylate>=1.1"]` (PyLate, MIT): it brings sentence-transformers and torch, so, like
+     `local`, the gate and CI leave it out (`--no-extra local --no-extra colbert`) and its adapter is
+     tested on a fake `pylate` module. MaxSim is summed by the adapter, so PyLate only encodes. In the lock
+     it holds sentence-transformers at 5.3 and torch at 2.11 for both extras (uv resolves one set).
+  2. `llamaindex = ["llama-index-core>=0.12"]`: the gate installs it and runs both adapters on the real
+     library (D-053). `SentenceSplitter` is given ragcourt's reference tokens as its tokenizer, so it
+     fetches no tiktoken file and its sizes match the native chunkers'. LlamaIndex's retrievers stay out
+     (change 0006 measures a system of your own).
+  3. `local` now needs sentence-transformers 5 or newer, the first with `SparseEncoder` and
+     `local_files_only` on every model class.
+  4. The licence of `answerai-colbert-small-v1`, and of the sparse default
+     `prithivida/Splade_PP_en_v1`, is shown as "to confirm" until a smoke run reads its model card.
+- **Status:** designer's choice; the owner chose the `llamaindex` extra (2026-11-29).

@@ -437,6 +437,7 @@ code and run in-process like any Python they write (D-018); code written by a mo
 | reranker | `none` | — |
 | reranker | `llm` (a chat model orders the top 20 in one listwise call, with the run's seed; Ollama has no rerank route) | a chat model (D-015, D-064) |
 | reranker | `endpoint` (a `/rerank` endpoint in the Jina/Cohere format: vLLM, llama.cpp, TEI, Jina, Cohere) | an endpoint (D-015) |
+| reranker | `cross-encoder` and `colbert` (in-process, §7.4; the cross-encoder models named in `ragcourt stages`: MiniLM, bge-reranker-v2-m3, mxbai-rerank, Qwen3-Reranker, gte-reranker-modernbert) | an extra |
 
 ### 7.4 Adapters and extras
 
@@ -446,7 +447,8 @@ Thin adapters, each one file, each behind an optional extra imported only inside
 |---|---|---|
 | `tokens` | `tiktoken` | exact token counts for the `endpoint` embedder (§4.3) |
 | `pdf` | `pypdf` | reading `.pdf` documents (§4.1) |
-| `local` | `sentence-transformers` | embedder `st` and reranker `cross-encoder`, in-process (D-007) |
+| `local` | `sentence-transformers` (5 or newer) | embedder `st`, reranker `cross-encoder`, retriever `sparse`, in-process (D-007) |
+| `colbert` | `pylate` | reranker `colbert` (late interaction, MaxSim over token vectors; change 0007) |
 | `chonkie` | `chonkie` | chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive` |
 | `langchain` | `langchain-text-splitters` | chunkers `langchain.recursive`, `langchain.markdown` |
 

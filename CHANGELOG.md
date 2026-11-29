@@ -10,6 +10,8 @@ design changed is in [`design/changes/`](design/changes/).
 
 - `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
   scripts doctor's prompts without subclassing it; the doctor example and chapter 23 use it.
+- The reranker `colbert` (late interaction through PyLate, extra `colbert`) and the cross-encoder models
+  of change 0007 named in `ragcourt stages` (D-069).
 - Query-rewriting retrievers `multi_query` and `hyde` (a chat model rewrites, the base retriever
   searches), shown in the plan with their model and prompt; their rewritten texts are kept in the
   results, and the blame mechanism `retriever.rewrite`. Chat replies of stages are kept in
