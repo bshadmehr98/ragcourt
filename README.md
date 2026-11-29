@@ -128,7 +128,7 @@ version in [examples/own_pipeline.py](https://github.com/bshadmehr98/ragcourt/bl
 2. **A search over the four stages.** Embedder, chunker, retriever, reranker: each step is chosen on one
    third of the questions and reported on the other two thirds, with bootstrap intervals, per kind of
    question.
-3. **Blame by code.** For every miss, offsets, ranks, scores and probes name one cause out of 16 (cut in
+3. **Blame by code.** For every miss, offsets, ranks, scores and probes name one cause out of 20 (cut in
    half by the chunker, drowned in a long chunk, past the embedder's input limit, exact words the embedder
    blurred, a look-alike passage, demoted by the reranker…). It is `confirmed` when another pipeline
    measured in the same run finds the answer. No model is ever asked who is to blame.

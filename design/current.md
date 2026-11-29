@@ -1101,12 +1101,30 @@ bundled corpus take about two minutes with eight questions per category. Changes
 [0005](changes/0005-pdf.md) (PDF) and [0006](changes/0006-your-own-pipeline.md) (your own pipeline) are
 implemented, with guarantees 36 to 42.
 
+Change [0007](changes/0007-more-stages.md) (more stages) is built except what needs a real model, with
+guarantees 43 to 49: in-process models ask first and load once, and `st` uses prefixes (§7.4); the
+catalog, levels and `ragcourt stages` (§13.1); the chunkers `paragraph`, `semantic`, `llm_boundaries` and
+the adapters `langchain.character`, `langchain.token`, `chonkie.fast`, `chonkie.semantic`,
+`chonkie.neural`, `llamaindex.sentence`, `llamaindex.markdown`; the retrievers
+`hybrid:fusion=convex`, `mmr`, `parent_child`, `multi_query`, `hyde`, `sparse`; the reranker `colbert`;
+the `embed` injectable and the chat cache (§10.2); the mechanisms `retriever.rewrite`,
+`retriever.child_split`, `retriever.sparse_only` and `ranking.diversified`. **Not yet done, because each
+needs a real model:** the smoke runs (with and without the GPU) that make a stage `smoke-tested`
+(history/0006 holds none, so every stage is `supported`, or `measured` where the demo ranked it); the
+measurement that decides whether `bge-m3` joins the default embedders (it does not until then); the
+measurements of the chat models for setup's table and of the new embedders' and rerankers' speeds
+(`tests/real/test_model_tables.py` records them); the licences marked "to confirm".
+
 **Planned** (after 0.1): converters for public datasets with quote gold (history/0005); multi-quote
 questions.
 
 ## 18. Known limits (0.1)
 
-Chunkers must return text found in the source (no added context or rewriting), and a chunk of your own
+Every stage added by change 0007 is `supported` only until its smoke run is recorded, and the
+download sizes and licences of the models named in `ragcourt stages` are from the Ollama library and model
+cards, not measured; `parent_child` does not compute `chunker.over_limit` on its children; the time
+estimate of the new chat-calling stages uses the measured rates of other calls. Chunkers must return text
+found in the source (no added context or rewriting), and a chunk of your own
 pipeline that is not text of the source, or is found in more than one place, cannot be scored; blame for
 your own pipeline stops at `retrieval.not_found` (ragcourt cannot see its embedder or its search), and one
 pipeline is questioned per run; text formats and PDFs with a text layer (no

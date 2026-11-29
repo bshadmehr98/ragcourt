@@ -2,7 +2,8 @@
 
 ## Status
 
-`accepted` (accepted by the maintainer 2026-11-29, proposed the same day; not yet built). The owner's
+`accepted` (accepted by the maintainer 2026-11-29, proposed the same day). Built on branch
+`feat/more-stages` except the parts that need a real model (design §17 lists them). The owner's
 answers are under "Open questions for the maintainer" below. Touches design §3.3, §7, §9.1, §9.4, §10.1, §10.2, §11.3, §16, §17 and §18, the
 extras, and what the README may say about the stages.
 
