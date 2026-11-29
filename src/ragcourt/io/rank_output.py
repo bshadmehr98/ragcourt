@@ -20,7 +20,7 @@ LEGEND = {
     "= (tied)": "an entry the top cannot be told apart from",
     "too few to rank": "a category with fewer held-out questions than the minimum; not in the overall",
     "smallest difference": "half the width of the top two's paired interval: smaller gaps cannot be seen",
-    "recall_at_budget": "share of the quote's tokens in the first 400 reference tokens retrieved",
+    "recall_at_budget": "share of the quote's tokens in the first {budget} reference tokens retrieved",
     "ceilings": "chunker: an intact chunk exists; retrieval: it was retrieved; hit@k: it made the top k",
 }
 
@@ -101,7 +101,8 @@ def summary_text(results: dict[str, Any], *, quiet: bool) -> str:
     if results["plan"].get("quick"):
         lines += ["", quick_note(results["plan"]["quick"])]
     if not quiet:
-        lines += ["", legend(LEGEND)]
+        budget = results["plan"]["settings"]["budget_tokens"]
+        lines += ["", legend({name: text.format(budget=budget) for name, text in LEGEND.items()})]
     return "\n".join(lines) + "\n"
 
 
