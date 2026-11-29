@@ -4,8 +4,8 @@
 
 `accepted` (accepted by the maintainer 2026-11-29, proposed the same day; not yet built). The maintainer
 chose options 2 and 4 below together. Part 5 of the decision (the dev score leaves out the categories the
-boards leave out) was found while writing the record, after the acceptance: it restores design §8.4 and
-§10.1 as written, and the maintainer confirms it in the review of this record (open question 0). Touches design §6.4, §6.5, §6.8, §10.1, §13.2, §13.3, §16, §17 and
+boards leave out), found while writing the record, was added by the maintainer the same day (open question
+0); it restores design §8.4 and §10.1 as written. Open questions 1 to 4 are still open. Touches design §6.4, §6.5, §6.8, §10.1, §13.2, §13.3, §16, §17 and
 §18, and D-011, D-032, D-050 and D-057 points 1 and 2.
 
 ## Context
@@ -88,7 +88,7 @@ less often, at a cost that is stated.
 
 ## Decision
 
-Options 2 and 4, and part 5 (found after the acceptance, above).
+Options 2 and 4, and part 5 (found after the acceptance, above; added by the maintainer 2026-11-29).
 
 ### 1. The result names what the boards rank higher
 
@@ -322,7 +322,8 @@ Each follows `implement-change` and `sync-docs`. PR 4 is independent and may lan
 0. **Part 5** (found after the acceptance): the dev score leaves out the categories the boards leave out,
    as §8.4 and §10.1 already say. Proposed: yes, as PR 0. It is a fix of documented behaviour, but it
    changes about a quarter of the step choices on real corpora, so it is put to the maintainer here
-   rather than made quietly.
+   rather than made quietly. **Answered 2026-11-29: yes**: dev is scored on the categories the boards rank,
+   and a category too few to rank is left out on dev too.
 1. **120 questions per category** (60 dev, 60 held-out) as the new default, to win back the held-out
    intervals at about a third more writing time? Proposed: not now; first read PR 3's re-scoring of the ten
    runs.
