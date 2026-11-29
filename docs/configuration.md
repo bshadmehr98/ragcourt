@@ -72,7 +72,7 @@ boilerplate_share = 0.5
 
 | Key | Type | Default | Means |
 |---|---|---|---|
-| `seed` | integer | `0` | the seed of every random choice (passages offered to the writer, the dev/held-out split, bootstrap draws, doctor's sample, model sampling, except the `llm` reranker, which always samples with seed 0, and seed 1 on its one retry); `--seed` overrides it |
+| `seed` | integer | `0` | the seed of every random choice (passages offered to the writer, the dev/held-out split, bootstrap draws, doctor's sample, model sampling; the `llm` reranker's one retry uses the seed + 1); `--seed` overrides it |
 | `ollama_url` | string | `"http://localhost:11434"` | where Ollama answers; a trailing `/` is removed |
 | `stages_dir` | string (a folder, relative to the project folder) | `ragcourt_stages`, used only when it exists | the folder of your own stages; a folder named here must exist; `--stages` overrides it |
 | `prompts_dir` | string (a folder, relative to the project folder) | none | a folder of your own prompt files: `NAME.txt` replaces the bundled prompt `NAME` ([judge](judge.md#its-prompts)) |

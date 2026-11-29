@@ -64,6 +64,8 @@ design changed is in [`design/changes/`](design/changes/).
   (`endpoint:model=endpoint:NAME/MODEL,tokenizer=tiktoken:cl100k_base,max_tokens=8191`); a name starting
   with `endpoint:` was always read as `endpoint:NAME/MODEL`. The spec's model is what `[prices]` prices.
 - The legend of `rank` states the configured `[search] budget_tokens`; it always said 400.
+- The `llm` reranker samples with the run's seed (`--seed`), and its one retry with the seed + 1; it
+  always sent seed 0 (D-064).
 - HTML that leaves out `</tr>`, `</td>` or `</head>` no longer loses tables or the whole body; nested
   tables and code in cells stay in their row; blank lines in `<pre>` are kept.
 - An unreadable document, or a `ragcourt.toml` that is not UTF-8, is reported instead of crashing; a

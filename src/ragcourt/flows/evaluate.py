@@ -33,7 +33,7 @@ from ragcourt.types.questions import Question
 from ragcourt.types.results import Costs, Evaluation, PipelineSpec, QuestionResult
 
 RETRIEVER_ARGUMENTS = ("chunks", "vectors", "embed_query")
-RERANKER_INJECTED = ("client", "prompt")
+RERANKER_INJECTED = ("client", "prompt", "seed")
 
 
 @dataclass
@@ -149,6 +149,8 @@ class Evaluator:
             extra["client"] = self.project.client
         if "prompt" in accepted:
             extra["prompt"] = load_prompt("reranker.llm", self.project.config.prompts_dir).text
+        if "seed" in accepted:
+            extra["seed"] = self.project.config.seed
         if "model" in accepted and "model" not in spec.kwargs():
             extra["model"] = self.project.role("reranker").models[0]
         return functools.partial(stage.function, **spec.kwargs(), **extra)

@@ -24,8 +24,8 @@ name:key=value,key=value
 - A parameter the stage does not take is an error that lists the ones it does take; so is a malformed
   spec (`recursive:256`).
 - A parameter is any keyword argument of the stage's function that has a default. Arguments ragcourt
-  passes itself (a retriever's `chunks`, `vectors`, `embed_query`; a `client`; the `llm` reranker's
-  `prompt`) cannot be set.
+  passes itself (a retriever's `chunks`, `vectors`, `embed_query`; a `client`; a reranker's `prompt` and
+  `seed`) cannot be set.
 - A spec is written back in a fixed form (`recursive:size=256,overlap=32`), which is how it appears in
   leaderboards and results.
 
@@ -162,7 +162,7 @@ chunkers beside the native ones.
 | chunker | `@chunker("name")` | `(text, **params) -> list[str]`; every string must be found in the text |
 | embedder | `@embedder("name")` | `(**params) -> Embedder` (the object above); take a `client` parameter to be given ragcourt's model client |
 | retriever | `@retriever("name")` | `(chunks, vectors, embed_query, **params) -> search`, where `search(query, depth)` returns `(chunk number, score)` pairs, best first |
-| reranker | `@reranker("name")` | `(query, candidates, **params) -> list[float]`: one score per candidate, higher is better. A parameter named `client` is given the model client, one named `model` (when the spec does not set it) the `reranker` role's model, one named `prompt` the text of the prompt `reranker.llm` |
+| reranker | `@reranker("name")` | `(query, candidates, **params) -> list[float]`: one score per candidate, higher is better. A parameter named `client` is given the model client, one named `model` (when the spec does not set it) the `reranker` role's model, one named `prompt` the text of the prompt `reranker.llm`, one named `seed` the run's seed |
 | pipeline | `@pipeline("name")` | `(query, depth) -> list[str]`: your system's chunk texts, best first ([below](#your-own-pipeline)) |
 | pipeline_chunks | `@pipeline_chunks("name")` | `() -> list[str]`: every chunk that pipeline holds (optional) |
 
