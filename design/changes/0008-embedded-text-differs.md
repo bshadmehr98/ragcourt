@@ -2,7 +2,11 @@
 
 ## Status
 
-`proposed` (2026-11-29). Named by change 0007 (`changes/0007-more-stages.md`, accepted, being built on its
+`accepted` (accepted by the maintainer 2026-11-29, proposed the same day; not yet built). The owner's
+answers take the record's recommendations: the context is shown to the generator and counts against the
+budget; contexts are a search step of their own; a compressed pipeline returns only its top k; (context,
+text) pairs from your own pipeline wait for a later record; `headings` joins the defaults only if measured
+to help; the `llm` context asks before a long run like other long steps. Named by change 0007 (`changes/0007-more-stages.md`, accepted, being built on its
 own branch), which deferred these stages to this record. Depends on two pieces 0007 builds: the injected
 `embed` (its PR 6) and the cache of chat replies (its PR 7). Touches design §2, §4.2, §5, §7, §8.2, §8.3,
 §9.1, §9.2, §9.4, §10.1, §11.4, §13.3, §16, §17 and §18.
@@ -350,7 +354,7 @@ file is the same as today's (tested), labels are unchanged, and the question fil
 cache needs no migration. `ragcourt.toml` gains two optional keys under `[search]` and one role,
 `context`.
 
-## Open questions for the maintainer
+## Open questions for the maintainer (answered 2026-11-29: each as proposed)
 
 1. **Is the context also given to the generator?** Proposed: yes, and its tokens count against the
    budget and precision. The alternative, a `shown=false` option (indexed only, the generator reads just

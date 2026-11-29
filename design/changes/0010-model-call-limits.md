@@ -2,7 +2,10 @@
 
 ## Status
 
-`proposed` (2026-11-29). From ISSUES.md problem 1 of the ten real runs of 2026-11-28/29
+`accepted` (accepted by the maintainer 2026-11-29, proposed the same day; not yet built). The owner's
+answers take the record's recommendations: the caps as proposed; a chat 500 is treated like a timeout; a
+per-endpoint `max_tokens_field`; the 300 s timeout kept as a backstop; `num_ctx` for chat calls in a later
+record. From ISSUES.md problem 1 of the ten real runs of 2026-11-28/29
 (`~/Projects/ragcourt-runs/`). Touches design §6.2, §6.6, §10.3, §10.4, §11.1, §11.4, §13.2, §13.3, §16 and
 §18, D-057 point 7, and the reply-reading of every model role.
 
@@ -276,7 +279,7 @@ the defaults. Runs are slightly different from before only where a call hit a li
 change was a timeout. The time estimate (D-057 point 8) is unchanged; PR 4 updates it if the measurement
 moves it.
 
-## Open questions for the maintainer
+## Open questions for the maintainer (answered 2026-11-29: each as proposed)
 
 1. **The default caps** (512 for the writer, 256 for judges and the reranker, 1,024 and 4,096 for doctor):
    proposed as above, from the longest kept replies of the ten runs and the prompts; PR 4 may change them
