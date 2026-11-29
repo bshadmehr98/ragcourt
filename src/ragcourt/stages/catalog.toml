@@ -81,6 +81,69 @@ licence = "MIT"
 
 [[stage]]
 kind = "chunker"
+name = "chonkie.fast"
+tier = "1"
+needs = "pip install 'ragcourt[chonkie]'"
+extra = "chonkie"
+library = "chonkie"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.semantic"
+tier = "2"
+needs = "pip install 'ragcourt[chonkie,local]' (torch); the model, downloaded after your yes"
+extra = "local"
+library = "chonkie"
+licence = "MIT; the model's"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.neural"
+tier = "2"
+needs = "pip install 'ragcourt[chonkie,local]' (torch); the model, downloaded after your yes"
+extra = "local"
+library = "chonkie"
+licence = "MIT; the model's"
+
+[[stage]]
+kind = "chunker"
+name = "langchain.character"
+tier = "1"
+needs = "pip install 'ragcourt[langchain]'"
+extra = "langchain"
+library = "langchain-text-splitters"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "langchain.token"
+tier = "1"
+needs = "pip install 'ragcourt[langchain,tokens]'; tiktoken fetches its encoding file once"
+extra = "langchain"
+library = "langchain-text-splitters"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "llamaindex.sentence"
+tier = "2"
+needs = "pip install 'ragcourt[llamaindex]'"
+extra = "llamaindex"
+library = "llama-index-core"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "llamaindex.markdown"
+tier = "2"
+needs = "pip install 'ragcourt[llamaindex]'"
+extra = "llamaindex"
+library = "llama-index-core"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
 name = "paragraph"
 tier = "1"
 needs = "-"

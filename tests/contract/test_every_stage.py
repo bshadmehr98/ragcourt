@@ -6,6 +6,7 @@ calls a model gets the scripted model, the fake embedder or the fake ``sentence_
 """
 
 from collections.abc import Callable
+from importlib.metadata import PackageNotFoundError, version
 from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,17 @@ EDGE_CASES = ["", "one line with no end", "x" * 3000, "Ünïcödé — ☃ text.
 EMBEDDER = FakeEmbedder()
 CHUNKS = ["the worker retries failed jobs", "cron schedules the sweeper", "retries wait ten seconds"]
 LIBRARIES = {"chonkie": "chonkie", "langchain": "langchain_text_splitters", "llamaindex": "llama_index"}
+# Adapters whose library drives a real model (a tokenizer, a network): too deep to fake, so they run here
+# only with the real `local` extra, and are smoke-tested (tests/real).
+REAL_MODEL_ONLY = {"chonkie.semantic", "chonkie.neural"}
+
+
+def installed(distribution: str) -> bool:
+    try:
+        version(distribution)
+    except PackageNotFoundError:
+        return False
+    return True
 
 
 def names(kind: str) -> list[str]:
@@ -53,9 +65,23 @@ def inputs(function: object) -> dict[str, Any]:
     )
 
 
+class CharacterEncoding:
+    """A tiktoken stand-in, one token per character, so langchain.token needs no encoding file."""
+
+    def encode(self, text: str, **_: object) -> list[int]:
+        return [ord(char) for char in text]
+
+    def decode(self, tokens: list[int]) -> str:
+        return "".join(chr(token) for token in tokens)
+
+
 @pytest.fixture(autouse=True)
 def fake_local(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     install(monkeypatch, tmp_path)
+    if find_spec("tiktoken") is not None:
+        import tiktoken
+
+        monkeypatch.setattr(tiktoken, "get_encoding", lambda name: CharacterEncoding())
 
 
 def chunk_with(name: str) -> Callable[[str], list[str]]:
@@ -63,6 +89,8 @@ def chunk_with(name: str) -> Callable[[str], list[str]]:
     module = LIBRARIES.get(entry.extra)
     if module and find_spec(module) is None:
         pytest.skip(f"the {entry.extra} extra is not installed")
+    if name in REAL_MODEL_ONLY and not installed("sentence-transformers"):
+        pytest.skip("runs a real model: needs the local extra (and is smoke-tested)")
     function = stages.find("chunker", name).function
     extra = inputs(function)
     return lambda text: function(text, **extra)

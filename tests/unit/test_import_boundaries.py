@@ -13,6 +13,9 @@ OPTIONAL = (
     "chonkie",
     "langchain",
     "numpy",
+    "llama_index",
+    "pylate",
+    "transformers",
 )
 
 

@@ -10,6 +10,9 @@ design changed is in [`design/changes/`](design/changes/).
 
 - `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
   scripts doctor's prompts without subclassing it; the doctor example and chapter 23 use it.
+- Chunker adapters `langchain.character`, `langchain.token`, `chonkie.fast`, `chonkie.semantic`,
+  `chonkie.neural`, and `llamaindex.sentence` and `llamaindex.markdown` with the new extra `llamaindex`
+  (change 0007, D-069).
 - The reranker `colbert` (late interaction through PyLate, extra `colbert`) and the cross-encoder models
   of change 0007 named in `ragcourt stages` (D-069).
 - Query-rewriting retrievers `multi_query` and `hyde` (a chat model rewrites, the base retriever

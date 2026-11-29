@@ -449,8 +449,9 @@ Thin adapters, each one file, each behind an optional extra imported only inside
 | `pdf` | `pypdf` | reading `.pdf` documents (§4.1) |
 | `local` | `sentence-transformers` (5 or newer) | embedder `st`, reranker `cross-encoder`, retriever `sparse`, in-process (D-007) |
 | `colbert` | `pylate` | reranker `colbert` (late interaction, MaxSim over token vectors; change 0007) |
-| `chonkie` | `chonkie` | chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive` |
-| `langchain` | `langchain-text-splitters` | chunkers `langchain.recursive`, `langchain.markdown` |
+| `chonkie` | `chonkie` | chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive`, `chonkie.fast`; with `local`, `chonkie.semantic` and `chonkie.neural` (their model loaded by ragcourt, after a yes) |
+| `langchain` | `langchain-text-splitters` | chunkers `langchain.recursive`, `langchain.markdown`, `langchain.character`; with `tokens`, `langchain.token` |
+| `llamaindex` | `llama-index-core` | chunkers `llamaindex.sentence` (sizes in reference tokens, reference sentences) and `llamaindex.markdown` (change 0007) |
 
 A missing extra gives `ExtraMissing` naming `pip install 'ragcourt[<extra>]'`.
 
@@ -1118,7 +1119,9 @@ the writer); a full run on 160 pages of documentation took about 70 minutes on a
 and would take much longer on CPU only. Measured on the bundled corpus with `gemma4`: `distractor` questions are the hardest to obtain (the
 judge rightly drops many whose look-alike passage also answers them), and on a dozen documents dev and
 held-out choices can disagree; the output says so. One question is written per offered passage. The
-`chonkie.semantic` adapter is left out (it downloads its own model, D-054). The time budget is checked
+`chonkie.semantic` and `chonkie.neural` adapters are contract-tested only where the `local` extra is
+installed (their library drives a real model), and `langchain.token` may cut inside a character its
+encoding splits, which stops the run with `ChunkNotInSource`. The time budget is checked
 before each step, not during one; the money budget covers endpoint embeddings only and is an upper
 bound. The overall ceiling pools all held-out questions; the time estimate uses measured rates, not a
 calibration call; an unreadable `llm` reranker reply keeps the retrieval order (D-056). A key may travel over plain

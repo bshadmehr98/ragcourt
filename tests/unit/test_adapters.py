@@ -1,0 +1,35 @@
+"""The library adapters of change 0007: they translate, and a model-backed one asks before loading."""
+
+from importlib.util import find_spec
+from pathlib import Path
+
+import pytest
+
+from ragcourt import ConfigError, ExtraMissing, stages
+from ragcourt.stages.chunkers.llamaindex_sentence import reference_sentences, reference_tokens
+from tests.fake_libraries import install
+
+
+def test_llamaindex_is_given_the_reference_units() -> None:
+    text = "First one. Second one!  Third?"
+    assert "".join(reference_sentences(text)) == text and len(reference_sentences(text)) == 3
+    assert reference_tokens("Hi, you.") == ["Hi", ",", "you", "."]
+    assert reference_sentences("") == []
+
+
+@pytest.mark.skipif(find_spec("chonkie") is None, reason="the chonkie extra is not installed")
+def test_chonkie_s_model_backed_chunkers_load_nothing_without_a_yes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    loads = install(monkeypatch, tmp_path)
+    with pytest.raises(ConfigError, match="not on this machine"):
+        stages.find("chunker", "chonkie.semantic").function("Some text. More text.")
+    with pytest.raises((ConfigError, ExtraMissing)):  # transformers is in the local extra
+        stages.find("chunker", "chonkie.neural").function("Some text. More text.")
+    assert loads.models == []
+
+
+@pytest.mark.skipif(find_spec("langchain_text_splitters") is None, reason="the langchain extra is missing")
+def test_langchain_character_splits_on_its_separator() -> None:
+    pieces = stages.find("chunker", "langchain.character").function("a b\n\nc d\n\ne f", size=4, overlap=0)
+    assert pieces == ["a b", "c d", "e f"]

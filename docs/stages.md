@@ -152,6 +152,13 @@ prints the same table.
 | chunker | `chonkie.recursive` | 1 | pip install 'ragcourt[chonkie]' | MIT | supported |
 | chunker | `langchain.recursive` | 1 | pip install 'ragcourt[langchain]' | MIT | supported |
 | chunker | `langchain.markdown` | 1 | pip install 'ragcourt[langchain]' | MIT | supported |
+| chunker | `chonkie.fast` | 1 | pip install 'ragcourt[chonkie]' | MIT | supported |
+| chunker | `chonkie.semantic` | 2 | pip install 'ragcourt[chonkie,local]' (torch); the model, downloaded after your yes | MIT; the model's | supported |
+| chunker | `chonkie.neural` | 2 | pip install 'ragcourt[chonkie,local]' (torch); the model, downloaded after your yes | MIT; the model's | supported |
+| chunker | `langchain.character` | 1 | pip install 'ragcourt[langchain]' | MIT | supported |
+| chunker | `langchain.token` | 1 | pip install 'ragcourt[langchain,tokens]'; tiktoken fetches its encoding file once | MIT | supported |
+| chunker | `llamaindex.sentence` | 2 | pip install 'ragcourt[llamaindex]' | MIT | supported |
+| chunker | `llamaindex.markdown` | 2 | pip install 'ragcourt[llamaindex]' | MIT | supported |
 | chunker | `paragraph` | 1 | - | - | supported |
 | chunker | `semantic` | 1 | an embedding model (the step's embedder unless model= names one); one embedding per sentence, cached | - | supported |
 | embedder | `ollama` | default | Ollama and the model (ollama pull MODEL) | the model's | measured (the demo's recorded run) |
