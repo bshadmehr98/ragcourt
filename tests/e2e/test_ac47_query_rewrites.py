@@ -117,3 +117,16 @@ def test_the_chunker_notes_each_unreadable_window() -> None:
         note_unreadable=lambda: noted.append(1),
     )
     assert pieces == [text] and noted == [1]
+
+
+def test_cache_clear_forgets_the_kept_replies(
+    rank_project: tuple[Path, FakeOllamaState], corpus: Path, run: Run
+) -> None:
+    project, state = rank_project
+    assert run("rank", corpus, "--yes", *FLAGS)[0] == 0
+    first = rewrite_calls(state)
+    assert (project / ".ragcourt" / "cache" / "chat").is_dir()
+    code, out, _ = run("cache", "clear")
+    assert code == 0 and "cache/chat" in out and not (project / ".ragcourt" / "cache" / "chat").exists()
+    assert run("rank", corpus, "--yes", *FLAGS)[0] == 0
+    assert rewrite_calls(state) == 2 * first  # every rewrite asked again

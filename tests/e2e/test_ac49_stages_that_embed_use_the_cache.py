@@ -37,3 +37,20 @@ def test_ac49_a_second_run_embeds_nothing(
     code, _, err = run("rank", corpus, "--yes", *FLAGS)
     assert code == 0, err
     assert embed_calls(state) == first  # sentences, children, chunks and questions all from the cache
+
+
+def test_ac49_every_chunk_of_the_stages_that_embed_is_its_span_of_the_document(corpus: Path) -> None:
+    from ragcourt import load_documents, stages
+    from ragcourt.core.chunking import chunk_corpus
+    from ragcourt.testing import FakeEmbedder
+
+    documents = load_documents(corpus).documents
+    texts = {document.id: document.text for document in documents}
+    semantic = stages.find("chunker", "semantic").function
+
+    def chunk(text: str) -> list[str]:
+        return semantic(text, embed=lambda pieces: FakeEmbedder().embed(pieces).vectors, size=200)
+
+    chunked = chunk_corpus(documents, chunk, "semantic:size=200")
+    assert chunked.chunks
+    assert all(item.text == texts[item.document][item.start : item.end] for item in chunked.chunks)
