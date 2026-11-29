@@ -118,3 +118,13 @@ def prefixes_text(rows: list[tuple[str, str, str]]) -> str:
         for name, question, chunk in rows
     ]
     return "Prefixes the embedders add:\n" + table(["embedder", "before a question", "before a chunk"], shown)
+
+
+def chat_stages_text(rows: list[tuple[str, str, str, str]], calls: int) -> str:
+    """The stages that call a chat model, before any is called (D-030, change 0007)."""
+    shown = [list(row) for row in rows]
+    return (
+        "Stages that call a chat model (replies are kept: a second run asks nothing again):\n"
+        + table(["stage", "model", "prompt (`ragcourt prompts show NAME`)", "is shown"], shown)
+        + f"\nAbout {calls} such calls on a first run (estimated); it never decides blame."
+    )

@@ -11,6 +11,16 @@ def _lost(facts: Facts) -> bool:
     return facts.hit is not None and facts.rank(facts.retrieved, facts.hit) is None
 
 
+def rewrite(facts: Facts) -> str | None:
+    """multi_query or hyde: the base retriever with the question itself finds the chunk; the rewritten
+    search does not."""
+    if facts.retriever not in ("multi_query", "hyde") or not _lost(facts) or facts.base_rank is None:
+        return None
+    searched = "; ".join(text[:120] for text in facts.rewrites) or "nothing readable"
+    base = f"the base with the question ranks it {facts.base_rank}"
+    return f"{base}; the rewritten search does not (it searched: {searched})"
+
+
 def child_split(facts: Facts) -> str | None:
     """parent_child: no child of the chunk holds the whole quote, and the base on whole chunks finds it."""
     if facts.retriever != "parent_child" or not _lost(facts) or facts.child_holds is not False:
@@ -53,6 +63,7 @@ def crowded(facts: Facts) -> str | None:
 
 
 MECHANISMS: list[tuple[str, Callable[[Facts], str | None]]] = [
+    ("retriever.rewrite", rewrite),
     ("retriever.child_split", child_split),
     ("retriever.keyword_only", keyword_only),
     ("retriever.fusion", fusion),

@@ -55,6 +55,8 @@ class ScriptedReplies:
             return self._write(prompt)
         if prompt.startswith("Answer the question below"):
             return self._answer(prompt)
+        if prompt.startswith("You help a search system"):
+            return _rewritten(prompt)
         return self._judge(prompt)
 
     def _write(self, prompt: str) -> str:
@@ -91,6 +93,14 @@ class ScriptedReplies:
         if self.lenient and case["kind"] in ("refusal", "generic", "guess"):
             return "correct"
         return case["expected"]
+
+
+def _rewritten(prompt: str) -> str:
+    """A query rewrite (change 0007): the question reworded, or the question as a passage."""
+    question = _after(prompt, "QUESTION: ")
+    if '"queries"' in prompt:
+        return json.dumps({"queries": [f"{question} exactly", f"what about {question}"]})
+    return json.dumps({"passage": question})
 
 
 def _after(prompt: str, marker: str) -> str:

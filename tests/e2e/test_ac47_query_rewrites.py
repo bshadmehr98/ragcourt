@@ -1,0 +1,56 @@
+"""Guarantees 47 and 48: query rewrites are shown and paid once; the new mechanisms are precise (0007)."""
+
+import json
+from pathlib import Path
+
+from ragcourt.core.blame import MECHANISM_NAMES
+from ragcourt.testing import FakeOllamaState
+from tests.conftest import Run, results_of
+
+FLAGS = (
+    "--embedders",
+    "fake-embed",
+    "--chunkers",
+    "recursive:size=200,overlap=20",
+    "--retrievers",
+    "dense,hyde,multi_query:n=2",
+    "--rerankers",
+    "none",
+)
+
+
+def rewrite_calls(state: FakeOllamaState) -> int:
+    asked = [body for path, body in state.requests if path == "/api/chat"]
+    return sum(1 for body in asked if "You help a search system" in json.dumps(body))
+
+
+def test_ac47_rewrites_are_in_the_plan_the_results_and_asked_once(
+    rank_project: tuple[Path, FakeOllamaState], corpus: Path, run: Run
+) -> None:
+    project, state = rank_project
+    code, out, err = run("rank", corpus, "--yes", *FLAGS)
+    assert code == 0, err
+    plan = out[: out.index("Step 1 of 4")]
+    for words in ("Stages that call a chat model", "retriever hyde", "retriever.multi_query", "fake-chat"):
+        assert words in plan
+    assert "the question only" in plan
+    first = rewrite_calls(state)
+    assert first > 0
+    saved = [
+        json.loads(path.read_text()) for path in (project / ".ragcourt" / "runs").glob("*/configs/*.json")
+    ]
+    kept = [saved_one for saved_one in saved if saved_one["spec"]["retriever"].startswith("multi_query")]
+    rewritten = [result["rewrites"] for result in kept[0]["results"].values()]
+    assert all(len(texts) == 2 and texts[0].endswith(" exactly") for texts in rewritten)
+    configurations = results_of(project)["configurations"]
+    assert any("rewrites" in item for item in configurations if "hyde" in item["label"])
+    code, _, err = run("rank", corpus, "--yes", *FLAGS)
+    assert code == 0, err
+    assert rewrite_calls(state) == first  # every reply was kept
+
+
+def test_ac48_every_new_mechanism_is_named_and_ordered() -> None:
+    for name in ("retriever.rewrite", "retriever.child_split", "ranking.diversified"):
+        assert name in MECHANISM_NAMES
+    assert MECHANISM_NAMES.index("retriever.rewrite") < MECHANISM_NAMES.index("retriever.child_split")
+    assert MECHANISM_NAMES.index("ranking.diversified") < MECHANISM_NAMES.index("ranking.not_rescued")

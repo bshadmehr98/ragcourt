@@ -1,0 +1,7 @@
+You help a search system find passages. Write one short passage, three or four sentences, that could
+appear in a document and would answer the QUESTION below. Write it as documentation states facts, not as
+a reply to a person. If you do not know the answer, write what such a passage would talk about.
+
+QUESTION: {{question}}
+
+Reply with JSON only: {"passage": "the passage"}

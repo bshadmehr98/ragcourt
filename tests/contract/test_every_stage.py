@@ -39,8 +39,9 @@ def reply(request: ChatRequest) -> str:
 
 
 def inputs(function: object) -> dict[str, Any]:
-    """What ragcourt would inject, from the fakes."""
-    return offered(
+    """What ragcourt would inject, from the fakes (and a chat model's name, for a stage that calls one)."""
+    given = offered(function, {"model": "fake-chat"}) if offered(function, {"client": None}) else {}
+    return given | offered(
         function,
         {
             "client": ScriptedModel(reply),
@@ -87,7 +88,7 @@ def test_edge_cases_are_text_of_the_source(name: str, text: str) -> None:
 @pytest.mark.parametrize("name", names("embedder"))
 def test_one_vector_per_text_with_counts_or_none(name: str) -> None:
     function = stages.find("embedder", name).function
-    built = function(**inputs(function), **({"model": "fake-model"} if name != "st" else {}))
+    built = function(**(inputs(function) | ({"model": "fake-model"} if name != "st" else {})))
     embedded = built.embed(CHUNKS)
     question = built.embed(["when are jobs retried"], as_query=True)
     assert len(embedded.vectors) == len(CHUNKS) and len({len(vector) for vector in embedded.vectors}) == 1

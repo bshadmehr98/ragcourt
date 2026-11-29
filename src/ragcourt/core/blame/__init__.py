@@ -50,6 +50,7 @@ MEANINGS = {
     "embedder.exact_words": "keyword search finds it; the embedder blurs the exact words",
     "embedder.distracted": "a similar passage that does not answer took its place",
     "embedder.meaning": "the embedder does not connect the question to its answer",
+    "retriever.rewrite": "the question itself finds it; the rewritten question does not",
     "retriever.child_split": "no child holds the whole quote; the chunk itself would be found",
     "retriever.keyword_only": "BM25 misses it; dense search finds it",
     "retriever.fusion": "one half of the hybrid search finds it; the fused list does not",

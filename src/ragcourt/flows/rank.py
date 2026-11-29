@@ -37,8 +37,9 @@ from ragcourt.flows.run_plan import (
     settings_of,
 )
 from ragcourt.flows.search_steps import Questions, Say, SearchState, draws, guard, pipeline_step, step_search
+from ragcourt.flows.stage_inputs import chat_stages
 from ragcourt.io import run_files
-from ragcourt.io.plan_output import downloads_text, plan_text, prefixes_text
+from ragcourt.io.plan_output import chat_stages_text, downloads_text, plan_text, prefixes_text
 from ragcourt.io.project import Project
 from ragcourt.stages.local_models import HUB_HOST
 from ragcourt.stages.specs import calls_a_model, parse_spec
@@ -57,7 +58,7 @@ def run_rank(project: Project, corpus: Corpus, options: RankOptions, say: Say) -
     counts = {chunker: len(evaluator.chunked(chunker).chunks) for chunker in _model_free(candidates)}
     plan, guess = make_plan(project, corpus, options, candidates, counts)
     say(plan_text(plan, guess))
-    in_process = _say_models(candidates, say)
+    in_process = _say_models(project, candidates, say, guess.stage_calls)
     minutes, dollars = budgets(project, options)
     cost = estimated_cost(project, candidates.embedders, _texts(evaluator, candidates))
     say(
@@ -83,8 +84,13 @@ def run_rank(project: Project, corpus: Corpus, options: RankOptions, say: Say) -
     return _search(evaluator, candidates, (plan, guess), options, (say, started))
 
 
-def _say_models(candidates: Candidates, say: Say) -> list[LocalModel]:
-    """The embedders' prefixes and the in-process models, said with the plan; returns those models."""
+def _say_models(project: Project, candidates: Candidates, say: Say, calls: int) -> list[LocalModel]:
+    """The embedders' prefixes, the stages that call a chat model and the in-process models, said with
+    the plan; returns those models."""
+    named = {"chunker": candidates.chunkers, "retriever": candidates.retrievers}
+    chatting = chat_stages(project, named)
+    if chatting:
+        say(chat_stages_text(chatting, calls))
     prefixes = embedder_prefixes(candidates.embedders)
     if prefixes:
         say(prefixes_text(prefixes))

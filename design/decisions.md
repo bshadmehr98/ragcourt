@@ -816,3 +816,22 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   4. A plan cannot count a chunking that calls a model before the plan is shown, so such chunkers are
      left out of the plan's chunk counts and of its cost estimate.
 - **Status:** designer's choice.
+
+## D-068: Query rewrites and the chat cache, as built  (2026-11-29)
+
+- **Found** while building PR 7 of [changes/0007](changes/0007-more-stages.md):
+  1. **The chat cache is a client.** `CachedChat` implements `ModelClient`, answers `chat` from the kept
+     replies and passes every other call on; a stage is given it as its `client`, so no stage knows about
+     the cache. The `llm` reranker gets it too, so a second run asks it nothing either (its replies are the
+     same: temperature 0, the run's seed).
+  2. **`multi_query` searches the question too**, beside its `n` rewordings, and fuses the lists by
+     reciprocal rank (k = 60), so a poor rewording cannot lose what the question alone finds.
+  3. **`hyde` embeds its passage as a document** through `embed`; an empty or unreadable reply searches
+     the question itself.
+  4. **A rewrite is noted through `keep_rewrite`**, injected like `client`: the evaluator keeps what was
+     searched per question in `QuestionResult.rewrites`, saved with the pipeline and, when any, under
+     `rewrites` in the results file's configuration (an optional key; `format_version` unchanged).
+  5. **A stage's prompt is `<kind>.<name>.txt`** (`retriever.multi_query`, `retriever.hyde`), the rule
+     `reranker.llm` already followed; `prompts show` lists them. Their chat model is the writer's unless
+     `model=` names one.
+- **Status:** designer's choice.

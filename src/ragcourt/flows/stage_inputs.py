@@ -11,13 +11,17 @@ reranker's for a reranker, the writer's for the others; the plan names it.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ragcourt import stages
+from ragcourt.core.search import Candidates
 from ragcourt.io.project import Project
 from ragcourt.io.prompts import load_prompt, prompt_names
-from ragcourt.stages.specs import StageSpec, offered
-from ragcourt.types import ModelClient, Vector
+from ragcourt.stages.specs import StageSpec, offered, parse_spec
+from ragcourt.text_units import estimate_tokens
+from ragcourt.types import Corpus, ModelClient, Vector
+from ragcourt.types.questions import Question
+from ragcourt.types.results import QuestionResult
 
 Embed = Callable[[list[str]], list[Vector]]
 Note = Callable[[str, list[str]], None]
@@ -38,6 +42,26 @@ def chat_model(project: Project, kind: str, function: object) -> str | None:
         return None
     role = "reranker" if kind == "reranker" else "writer"
     return project.role(role).models[0]
+
+
+SHOWN = {
+    "chunker": "the document's sentences, numbered, a window at a time; it returns where chunks start",
+    "retriever": "the question only (never a quote or a document); it returns what to search",
+    "reranker": "the question and the top candidates; it returns their order",
+}
+
+
+def chat_stages(project: Project, named: dict[str, tuple[str, ...]]) -> list[tuple[str, str, str, str]]:
+    """(stage spec, model, prompt, what it is shown) for each candidate that calls a chat model."""
+    rows: list[tuple[str, str, str, str]] = []
+    for kind, specs in named.items():
+        for text in specs:
+            spec = parse_spec(text)
+            model = chat_model(project, kind, stages.find(kind, spec.name).function)
+            if model is not None:
+                chosen = str(spec.kwargs().get("model", model))
+                rows.append((f"{kind} {text}", chosen, f"{kind}.{spec.name}", SHOWN[kind]))
+    return rows
 
 
 def stage_inputs(project: Project, kind: str, spec: StageSpec, given: Given) -> dict[str, object]:
@@ -62,3 +86,27 @@ def stage_inputs(project: Project, kind: str, spec: StageSpec, given: Given) -> 
     if model is not None and "model" not in spec.kwargs():
         inputs["model"] = model
     return inputs
+
+
+def chat_work(project: Project, corpus: Corpus, candidates: Candidates) -> tuple[int, int]:
+    """Retrievers that rewrite each question, and the document windows chunkers show a chat model
+    (a window is about 2,000 reference tokens), for the estimate."""
+    named = {"chunker": candidates.chunkers, "retriever": candidates.retrievers}
+    rows = chat_stages(project, named)
+    rewriting = sum(1 for row in rows if row[0].startswith("retriever "))
+    tokens = sum(estimate_tokens(document.text) for document in corpus.documents)
+    windows = sum(1 for row in rows if row[0].startswith("chunker ")) * (
+        tokens // 2000 + len(corpus.documents)
+    )
+    return rewriting, windows
+
+
+def with_rewrites(
+    results: dict[str, QuestionResult], questions: list[Question], rewrites: dict[str, list[str]]
+) -> dict[str, QuestionResult]:
+    """Each question's result with what a rewriting retriever searched in its place, if any."""
+    texts = {question.id: question.question for question in questions}
+    return {
+        key: replace(result, rewrites=tuple(rewrites.get(texts.get(key, ""), ())))
+        for key, result in results.items()
+    }

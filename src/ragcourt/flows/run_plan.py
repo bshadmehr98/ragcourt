@@ -18,6 +18,7 @@ from ragcourt.flows.checks import (
     check_stages,
 )
 from ragcourt.flows.questions import QuestionOptions, question_plan
+from ragcourt.flows.stage_inputs import chat_work
 from ragcourt.io.ask import confirm
 from ragcourt.io.embedders import endpoint_model
 from ragcourt.io.project import Project
@@ -84,7 +85,8 @@ def make_plan(
     """The plan (everything that decides the results, so a resumed run must match it) and the estimate."""
     reused, to_write, total = question_plan(project, corpus, options.questions)
     llm = sum(1 for name in candidates.rerankers if name.split(":", maxsplit=1)[0] == "llm")
-    work = Workload(to_write, total, candidates.embedders, counts, llm)
+    rewriting, windows = chat_work(project, corpus, candidates)
+    work = Workload(to_write, total, candidates.embedders, counts, llm, rewriting, windows)
     guess = estimate(work)
     flag = ",".join(options.embedders) if options.embedders else None
     roles = [project.role("writer", options.questions.writer), project.role("judge", options.questions.judge)]

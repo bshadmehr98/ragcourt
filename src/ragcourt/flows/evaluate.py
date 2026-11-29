@@ -21,8 +21,9 @@ from ragcourt.core.pipeline import Rerank, Settings, Timing, run_pipeline
 from ragcourt.core.relevance import TokenMap
 from ragcourt.core.sizes import percentile
 from ragcourt.errors import EndpointError
-from ragcourt.flows.stage_inputs import Given, stage_inputs
+from ragcourt.flows.stage_inputs import Given, stage_inputs, with_rewrites
 from ragcourt.io import run_files
+from ragcourt.io.chat_cache import CachedChat
 from ragcourt.io.embedders import endpoint_model
 from ragcourt.io.project import Project
 from ragcourt.stages.specs import RERANKER_INJECTED, check_params, parse_spec
@@ -48,6 +49,13 @@ class Evaluator:
         default_factory=dict[tuple[str, str], tuple[list[Vector], list[int] | None]]
     )
     queries: dict[str, dict[str, Vector]] = field(default_factory=dict[str, dict[str, Vector]])
+    chat: CachedChat | None = None  # the client with chat replies kept, made when first needed (0007)
+
+    def client(self) -> CachedChat:
+        """The one client, with the chat replies of stages kept in ``.ragcourt/cache/chat/``."""
+        if self.chat is None:
+            self.chat = CachedChat(self.project.client, self.project.workdir / "cache" / "chat")
+        return self.chat
 
     def text_of(self, document: str) -> str:
         """A document's text."""
@@ -60,7 +68,7 @@ class Evaluator:
             stage = stages.find("chunker", spec.name)
             check_params(stage.function, spec)
             model = str(spec.kwargs().get("model") or self.project.role("embedders").models[0])
-            given = Given(self.project.client, self._embed(model))
+            given = Given(self.client(), self._embed(model))
             inputs = stage_inputs(self.project, "chunker", spec, given)
             chunk = functools.partial(stage.function, **spec.kwargs(), **inputs)
             self.chunkings[spec_text] = chunk_corpus(self.corpus.documents, chunk, str(spec))
@@ -108,7 +116,8 @@ class Evaluator:
             else (None, None)
         )
         embed_query = self.query_vector(spec.embedder) if spec.embedder and needs_vectors else _no_vectors
-        search_of = self._search_of(spec.retriever, embed_query, spec.embedder)
+        rewrites: dict[str, list[str]] = {}
+        search_of = self._search_of(spec.retriever, embed_query, spec.embedder, rewrites.__setitem__)
         failures: list[str] = []
         results, timing = run_pipeline(
             chunks,
@@ -118,18 +127,23 @@ class Evaluator:
             self.questions,
             (self.settings, self.tokens, time.perf_counter),
         )
+        results = with_rewrites(results, self.questions, rewrites)
         costs = replace(self._costs(spec, (vectors, counts), results, timing), rerank_failures=len(failures))
         evaluation = Evaluation(spec, results, costs)
         run_files.save_evaluation(self.folder, evaluation)
         return evaluation
 
     def _search_of(
-        self, retriever: str, embed_query: Callable[[str], Vector], embedder: str | None
+        self,
+        retriever: str,
+        embed_query: Callable[[str], Vector],
+        embedder: str | None,
+        note: Callable[[str, list[str]], None],
     ) -> Callable[[list[str], list[Vector] | None], Search]:
         spec = parse_spec(retriever)
         stage = stages.find("retriever", spec.name)
         check_params(stage.function, spec)
-        given = Given(self.project.client, self._embed(embedder) if embedder else None)
+        given = Given(self.client(), self._embed(embedder) if embedder else None, note)
         inputs = stage_inputs(self.project, "retriever", spec, given)
 
         def search_of(texts: list[str], vectors: list[Vector] | None) -> Search:
@@ -144,7 +158,7 @@ class Evaluator:
             return None
         stage = stages.find("reranker", spec.name)
         check_params(stage.function, spec, injected=RERANKER_INJECTED)
-        extra = stage_inputs(self.project, "reranker", spec, Given(self.project.client))
+        extra = stage_inputs(self.project, "reranker", spec, Given(self.client()))
         return functools.partial(stage.function, **spec.kwargs(), **extra)
 
     def _embed(self, embedder: str) -> Callable[[list[str]], list[Vector]]:

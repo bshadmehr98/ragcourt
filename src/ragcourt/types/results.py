@@ -53,6 +53,7 @@ class QuestionResult:
     retrieved: tuple[int, ...]
     final: tuple[int, ...]
     metrics: dict[str, float] = field(default_factory=dict[str, float])
+    rewrites: tuple[str, ...] = ()  # what a query-rewriting retriever searched instead (change 0007)
 
 
 @dataclass(frozen=True)

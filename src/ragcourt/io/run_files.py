@@ -105,7 +105,11 @@ def load_evaluation(folder: Path, spec: PipelineSpec) -> Evaluation | None:
 
 def _result(data: dict[str, Any]) -> QuestionResult:
     return QuestionResult(
-        data["question"], tuple(data["retrieved"]), tuple(data["final"]), dict(data["metrics"])
+        data["question"],
+        tuple(data["retrieved"]),
+        tuple(data["final"]),
+        dict(data["metrics"]),
+        tuple(data.get("rewrites", ())),
     )
 
 

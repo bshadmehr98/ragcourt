@@ -142,7 +142,7 @@ own file and the package's `__init__.py` holds the ordered list.
 ### 3.3 Files
 
 Everything ragcourt writes goes in `.ragcourt/` beside the corpus (or `--workdir`), as plain files a
-user can open; there is no database (D-016): `cache/embeddings/` (§10.2), `questions.jsonl` (§6.5),
+user can open; there is no database (D-016): `cache/embeddings/` and `cache/chat/` (§10.2), `questions.jsonl` (§6.5),
 `runs/<run-id>/` with `progress.jsonl`, `results.json` and `report.html` (§10.4, §13), `doctor/` (§12). The optional `ragcourt.toml` in the project names endpoints, models, prices, stages to
 consider, `k` and the budget; keys are named by environment variable (`api_key_env = "OPENAI_API_KEY"`),
 never written in the file (D-016).
@@ -430,6 +430,8 @@ code and run in-process like any Python they write (D-018); code written by a mo
 | retriever | `dense` (cosine, exact, in memory) | an embedder |
 | retriever | `bm25` (pure Python) | — |
 | retriever | `hybrid` (reciprocal-rank fusion of `dense` and `bm25`; `fusion=convex,alpha=0.5`: a weighted sum of their min-max-normalised scores, change 0007) | an embedder |
+| retriever | `multi_query` (a chat model writes `n` rewordings of the question; the question and each are searched by `base`, fused by RRF; change 0007) | a chat model (kept replies) |
+| retriever | `hyde` (a chat model writes a passage that would answer; it is embedded as a document and searched by `base`; change 0007) | a chat model (kept replies), an embedder |
 | retriever | `parent_child` (small-to-big: each chunk's children, cut by `child` at `child_size`, embedded and searched by `base`; a chunk scores as its best child; change 0007) | an embedder, through `embed` |
 | retriever | `mmr` (maximal marginal relevance: the `base` list re-ordered against near-duplicate chunks, `lambda_mult`; a wrapper, below) | an embedder |
 | reranker | `none` | — |
@@ -603,6 +605,7 @@ is listed as **also seen**. A miss always gets exactly one cause.
 
 | Mechanism | Holds when | Evidence shown |
 |---|---|---|
+| `retriever.rewrite` | the retriever is `multi_query` or `hyde`; its base with the question itself puts the chunk in the top 50 and the rewritten search does not (change 0007) | the base's rank; the rewritten texts |
 | `retriever.child_split` | the retriever is `parent_child`; no child of the chunk holds the whole quote, and the base on whole chunks finds the chunk (change 0007) | the base's rank |
 | `retriever.keyword_only` | the retriever is `bm25`, it misses the chunk, and dense search with a measured embedder finds it | both ranks |
 | `retriever.fusion` | the retriever is `hybrid`, one of its two lists has the chunk in the top 50, and the fused list does not | the rank in each list and after fusion |
@@ -642,6 +645,7 @@ A fix comes from the mechanism and, wherever possible, from a measurement alread
 | `embedder.distracted`, `ranking.distracted` | a reranker, or the measured embedder that ranks the right passage above its twin |
 | `embedder.meaning` | the measured embedder that finds it; if none does, "no tested embedder connects this question to its answer" |
 | `retriever.keyword_only`, `retriever.fusion` | the measured retriever that finds it (`dense`, `hybrid`, fusion weights) |
+| `retriever.rewrite` | the base retriever without the rewriting (measured in the same step: `confirmed`) |
 | `retriever.child_split` | a larger `child_size`, or the base retriever on whole chunks |
 | `retriever.crowded`, `ranking.duplicates` | remove the near-duplicates (the audit lists them) |
 | `ranking.reranker_demoted` | no reranker, or the measured one that keeps it |
@@ -711,6 +715,14 @@ says so with both intervals. Because each step varies one stage, the search also
 
 ### 10.2 The cache
 
+Chat replies a stage uses (`multi_query`, `hyde`, `llm_boundaries`, the `llm` reranker) are kept the
+same way (change 0007): one folder per model identity (the model and its digest) under
+`.ragcourt/cache/chat/`, one `replies.jsonl` keyed by the SHA-256 of the prompt and the sampling, only
+appended to, a torn last line trimmed (`io/chat_cache.py`). The calls are at temperature 0 with the run's
+seed, so a kept reply is the reply; a rewritten question depends on the question, the model and the
+prompt, never the chunker, so one call serves every pipeline and every later run. `cache clear` deletes
+both folders.
+
 Embeddings are cached in plain files, one folder per model under `.ragcourt/cache/embeddings/`, named
 after the model identity (the endpoint's base URL and model name, or the local model's name and
 digest). Each folder holds `model.json` (identity, dimension, cache version), `keys.txt` (one
@@ -724,7 +736,8 @@ deletes the cache (D-016).
 
 Before any model call, `rank` prints **the plan** in plain words (D-030): each step in order; for each, the
 role and the model that does it, where that choice came from (default, `ragcourt.toml`, flag), what the
-model is shown and what it returns; the stages and candidates per search step; the number of chunks and
+model is shown and what it returns; each candidate stage that calls a chat model (change 0007), with its
+model, its prompt file and what it is shown, and the calls it adds (in the estimate); the stages and candidates per search step; the number of chunks and
 tokens to embed after the cache, the number of chat and judge calls, and an estimate of time and cost:
 time from a calibration call (one small batch per endpoint, timed) or from the last run's timing; cost from
 the configured prices, or `unknown`. `--budget-usd` and `--budget-minutes` stop the run before a step
@@ -1060,6 +1073,12 @@ Guarantees 34 and 35 are proposed in [changes/0002](changes/0002-established-pac
 43. **Every listed stage is supported.** Every built-in stage has a row in `docs/stages.md` (and in
     `stages/catalog.toml`) with its tier, extra, licence and level, and passes its kind's contract test in
     the default suite; a stage without a row, or a row without a stage, fails the test (change 0007).
+47. **Query rewrites are shown and paid once.** A `hyde` or `multi_query` run shows the model and prompt
+    in the plan, keeps each rewritten text in the results, and a second identical run makes no chat call
+    for them.
+48. **New mechanisms are precise.** `retriever.rewrite`, `retriever.child_split`, `retriever.sparse_only`
+    and `ranking.diversified` each fire on their planted case and not on their near miss, and every miss
+    still has exactly one cause.
 49. **Stages that embed use the cache.** A `semantic` chunker or `parent_child` retriever run twice makes
     no embedding call the second time, and every chunk it returns is found in the source.
 44. **"Tested against" is what was run.** A stage is shown as smoke-tested only with a passing entry in the

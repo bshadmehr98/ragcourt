@@ -59,6 +59,7 @@ class Prober:
             dense_rank=self._rank("dense", question, hit),
             bm25_rank=self._rank("bm25", question, hit),
             base_rank=self._base_rank(question, hit),
+            rewrites=result.rewrites,
             child_holds=self._child_holds(chunks, question, hit),
             other_embedders=self._others(question),
             duplicates=duplicates,

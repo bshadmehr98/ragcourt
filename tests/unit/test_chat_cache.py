@@ -1,0 +1,37 @@
+"""The chat cache: a reply is asked once, kept in plain files, and a torn write is trimmed (change 0007)."""
+
+from pathlib import Path
+
+from ragcourt.io.chat_cache import REPLIES, CachedChat, load_replies
+from ragcourt.stages.retrievers.hyde import read_passage
+from ragcourt.stages.retrievers.multi_query import rank_fusion, read_queries
+from ragcourt.testing import ScriptedModel
+from ragcourt.types import ChatRequest
+
+
+def test_a_reply_is_asked_once_and_kept_across_clients(tmp_path: Path) -> None:
+    model = ScriptedModel(lambda request: f"reply to {request.prompt}")
+    first = CachedChat(model, tmp_path)
+    assert first.chat(ChatRequest("m", "p1")) == "reply to p1"
+    assert first.chat(ChatRequest("m", "p1")) == "reply to p1" and first.calls == 1
+    assert first.chat(ChatRequest("m", "p1", seed=1)) == "reply to p1" and first.calls == 2  # other sampling
+    again = CachedChat(model, tmp_path)
+    assert again.chat(ChatRequest("m", "p1")) == "reply to p1" and again.calls == 0
+    assert len(model.requests) == 2
+    assert again.embed("e", ["a"]).vectors and again.show("e").name == "e" and again.rerank("e", "q", ["q"])
+
+
+def test_a_torn_last_line_is_trimmed(tmp_path: Path) -> None:
+    model = ScriptedModel(lambda request: "ok")
+    CachedChat(model, tmp_path).chat(ChatRequest("m", "p"))
+    (path,) = tmp_path.glob(f"*/{REPLIES}")
+    path.write_text(path.read_text() + '{"key": "torn')
+    assert len(load_replies(path)) == 1 and path.read_text().endswith("}\n")
+    assert load_replies(tmp_path / "missing.jsonl") == {}
+
+
+def test_replies_are_read_and_lists_fused() -> None:
+    assert read_queries('x {"queries": ["a", "a", " ", "b", 3]} y', 5) == ["a", "b"]
+    assert read_queries("no json", 2) == [] and read_queries('{"queries": "a"}', 2) == []
+    assert read_passage('{"passage": " text "}') == "text" and read_passage("{bad") == ""
+    assert rank_fusion([[(0, 1.0), (1, 0.5)], [(1, 9.0)]], 2) == [(1, 1 / 62 + 1 / 61), (0, 1 / 61)]

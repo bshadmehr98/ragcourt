@@ -35,6 +35,8 @@ class Workload:
     embedders: tuple[str, ...]
     chunk_counts: dict[str, int]  # chunker spec -> number of chunks
     llm_rerankers: int
+    rewrite_retrievers: int = 0  # retrievers that ask a chat model once per question (change 0007)
+    boundary_windows: int = 0  # document windows a chunker shows a chat model (change 0007)
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,7 @@ class Estimate:
     embed_texts: int
     rerank_calls: int
     step_minutes: dict[str, float]
+    stage_calls: int = 0  # chat calls of chunkers and retrievers, on a first run
 
     @property
     def minutes(self) -> float:
@@ -69,8 +72,8 @@ def estimate(work: Workload) -> Estimate:
     steps = {
         "questions": question_calls * CHAT_SECONDS / 60,
         "embedder": embed_step_one / 60,
-        "chunker": embed_step_two / 60,
-        "retriever": 0.1,
+        "chunker": embed_step_two / 60 + work.boundary_windows * RERANK_SECONDS / 60,
+        "retriever": 0.1 + work.question_total * work.rewrite_retrievers * CHAT_SECONDS / 60,
         "reranker": rerank_calls * RERANK_SECONDS / 60,
     }
     texts = (
@@ -78,6 +81,6 @@ def estimate(work: Workload) -> Estimate:
         + sum(counts[1:])
         + work.question_total * (len(work.embedders) + 2)
     )
-    return Estimate(
-        question_calls, texts, rerank_calls, {name: round(value, 2) for name, value in steps.items()}
-    )
+    stage_calls = work.boundary_windows + work.question_total * work.rewrite_retrievers
+    minutes = {name: round(value, 2) for name, value in steps.items()}
+    return Estimate(question_calls, texts, rerank_calls, minutes, stage_calls)

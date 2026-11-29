@@ -162,6 +162,8 @@ prints the same table.
 | retriever | `hybrid` | default | an embedder | - | measured (the demo's recorded run) |
 | retriever | `mmr` | default | an embedder (it compares chunk vectors) | - | supported |
 | retriever | `parent_child` | 1 | an embedder; one more embedding pass, of the children | - | supported |
+| retriever | `multi_query` | 1 | a chat model (the writer's unless model= names one); one call per question, kept | the model's | supported |
+| retriever | `hyde` | 1 | a chat model (the writer's unless model= names one); one call per question, kept | the model's | supported |
 | reranker | `none` | default | - | - | measured (the demo's recorded run) |
 | reranker | `llm` | default | a chat model (the reranker role) | the model's | measured (the demo's recorded run) |
 | reranker | `endpoint` | 1 | a /rerank endpoint in ragcourt.toml | the endpoint's | supported |
