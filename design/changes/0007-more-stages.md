@@ -2,7 +2,8 @@
 
 ## Status
 
-`proposed` (2026-11-29). Touches design §3.3, §7, §9.1, §9.4, §10.1, §10.2, §11.3, §16, §17 and §18, the
+`accepted` (accepted by the maintainer 2026-11-29, proposed the same day; not yet built). The owner's
+answers are under "Open questions for the maintainer" below. Touches design §3.3, §7, §9.1, §9.4, §10.1, §10.2, §11.3, §16, §17 and §18, the
 extras, and what the README may say about the stages.
 
 ## Context
@@ -404,19 +405,17 @@ Unreleased, so no user is affected. Stage names are only added; the defaults cha
 and the plan names every candidate, so a run with the old defaults is one flag away. Results files keep
 `format_version` (new keys are optional); caches stay valid, and the chat cache is new.
 
-## Open questions for the maintainer
+## Open questions for the maintainer (answered 2026-11-29)
 
-1. **`bge-m3` in the default embedders**, if its measurement agrees (recommended), or keep three.
-2. **A preset** such as `rank --wide` that adds every installed tier-1 stage, shown in the plan with its
-   time; or lists only, as now (recommended: lists only until users ask).
-3. **Non-commercial models** (jina, `splade-v3`): reachable through `endpoint` only (recommended), listed
-   with a licence warning, or not mentioned.
-4. **Tier 3 and `sparse`:** build now, or wait for a user to ask.
-5. **Record 0008** for "the text embedded may differ from the span" (contextual headers, extractive
-   compression, header-repeating table chunks): write it next?
-6. **Hugging Face downloads:** after the user's yes, is huggingface.co an allowed host (only the model
-   id is sent), with the host named in the plan and `docs/privacy.md`?
-7. **Where smoke runs are recorded from:** the owner's machine only, or also a CPU-only machine, so the
-   cost columns hold for laptops without a GPU.
-8. **`llamaindex` as an extra:** worth its install size for users who want their exact splitter compared,
-   given 0006 chose not to adapt LlamaIndex retrievers.
+1. **`bge-m3` in the default embedders:** yes, if its measurement agrees.
+2. **A preset** such as `rank --wide`: no; candidate lists only, as now.
+3. **Non-commercial models** (jina, `splade-v3`): listed, and usable, with a note that the user must honour
+   the model's licence; not built-in defaults.
+4. **Tier 3 and `sparse`:** build them now, in this change (PRs 10 and 11 stay in the plan).
+5. **Record 0008** ("the text embedded may differ from the span"): write it next.
+6. **Hugging Face downloads:** yes; after the user's yes, huggingface.co is an allowed host (only the model
+   id is sent), named in the plan and in `docs/privacy.md`.
+7. **Where smoke runs are recorded from:** the owner's machine only, recorded twice: once as it is, and once
+   with the GPU hidden (CPU only), so the cost columns hold for laptops without a GPU.
+8. **`llamaindex` as an extra:** yes; its chunkers (`llamaindex.sentence`, `llamaindex.markdown`) are
+   adapted like the langchain and chonkie ones; its retrievers stay out (0006).
