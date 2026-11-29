@@ -740,4 +740,28 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   `seed`, which a spec cannot set); a refused call is tried once more with the seed + 1, so the retry is
   as reproducible as the first call. Rerankers' injected parameters are checked before the plan, so
   `llm:seed=3` or `llm:prompt=x` is refused before any model is called.
+## D-064: In-process models ask first, load once, and use their prefixes  (2026-11-29)
+
+- **Found** while building [changes/0007](changes/0007-more-stages.md), PR 1: `st` and `cross-encoder`
+  downloaded their model from huggingface.co on first use without asking, `st` ignored `as_query`, and the
+  cross-encoder loaded its model once per question.
+- **Choice:**
+  1. **Consent is an injected parameter.** A stage that runs an in-process model takes a keyword-only
+     `allow_download: bool = False`, which only ragcourt passes (`INJECTED` in `stages/specs.py`; a spec
+     that names it is refused). `rank` lists the models after the plan (stage, on the machine or not, host,
+     size from the model card or "size unknown") and asks once for all the missing ones, after "Start this
+     run?"; `--yes` answers both. Other commands do not ask: such a stage stops with a message that says
+     to agree in `rank`.
+  2. **On the machine means no request.** A model found as a folder or as a snapshot in the Hugging Face
+     cache (`HF_HUB_CACHE`, `HF_HOME`, then `~/.cache/huggingface/hub`) is loaded with
+     `local_files_only=True`, so not even the check for a newer revision is sent.
+  3. **`trust_remote_code` is always `False`.** Models known to need it (jina embeddings, nomic through
+     st) are refused before any download; a load whose error asks for it becomes the same refusal.
+  4. **Loaded once per process**, by an `lru_cache` of four models in `stages/local_models.py`: the one
+     module-level cache beside the registry, because a reranker is a function called once per question
+     and the alternative, a factory kind for rerankers, would change §7.1's signature.
+  5. **Prefixes in `st`** come from a table of model cards (e5, bge English, arctic v2), else from the
+     model's own `query` and `document` prompts; the plan prints every candidate embedder's prefixes.
+  6. The default cross-encoder is `cross-encoder/ms-marco-MiniLM-L6-v2`, the hub's current name for the
+     same model (the old `-L-6-` name redirects).
 - **Status:** designer's choice.

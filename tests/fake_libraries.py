@@ -1,0 +1,85 @@
+"""Stand-ins for the libraries of the ``local`` extra, so their adapters are tested without torch (D-053).
+
+``install`` puts a fake ``sentence_transformers`` module in ``sys.modules`` and points the Hugging Face
+cache at an empty folder. Every model load is recorded with its arguments, so a test can see that nothing
+was loaded, or that a model on the machine was read with ``local_files_only=True``.
+"""
+
+from __future__ import annotations
+
+import sys
+import types
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from ragcourt.stages import local_models
+from ragcourt.testing import FakeEmbedder
+
+EMBEDDER = FakeEmbedder()
+
+
+@dataclass
+class Loads:
+    """What the fake libraries were asked to load and encode."""
+
+    models: list[tuple[str, str, bool]] = field(default_factory=list)  # (class, model, local_files_only)
+    encoded: list[str] = field(default_factory=list)
+    cache: Path = Path()
+
+    def put_on_machine(self, model: str) -> None:
+        """Make ``model`` look downloaded before."""
+        (self.cache / f"models--{model.replace('/', '--')}" / "snapshots" / "abc").mkdir(parents=True)
+
+
+def _loaded(loads: Loads, kind: str, model: str, options: dict[str, Any]) -> None:
+    if options.get("trust_remote_code"):
+        raise AssertionError("trust_remote_code must never be passed as True")
+    if "needs-code" in model:
+        raise ValueError(f"{model} requires you to execute code: set the option trust_remote_code=True")
+    loads.models.append((kind, model, bool(options.get("local_files_only"))))
+
+
+def _sentence_transformer(loads: Loads) -> type:
+    class SentenceTransformer:
+        max_seq_length = 128
+
+        def __init__(self, model: str, **options: Any) -> None:
+            _loaded(loads, "SentenceTransformer", model, options)
+            self.prompts = {"query": "own-query: ", "document": "own-doc: "} if "prompted" in model else {}
+
+        def encode(self, texts: list[str]) -> list[list[float]]:
+            loads.encoded += texts
+            return EMBEDDER.embed(list(texts)).vectors
+
+        def tokenizer(self, text: str) -> dict[str, list[int]]:
+            return {"input_ids": [0] * len(text.split())}
+
+    return SentenceTransformer
+
+
+def _cross_encoder(loads: Loads) -> type:
+    class CrossEncoder:
+        def __init__(self, model: str, **options: Any) -> None:
+            _loaded(loads, "CrossEncoder", model, options)
+
+        def predict(self, pairs: list[tuple[str, str]]) -> list[float]:
+            asked = set(pairs[0][0].lower().split()) if pairs else set()
+            return [float(len(asked & set(text.lower().split()))) for _, text in pairs]
+
+    return CrossEncoder
+
+
+def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Loads:
+    """The fake ``sentence_transformers`` in ``sys.modules`` and an empty hub cache; returns the record."""
+    loads = Loads(cache=tmp_path / "hf-cache")
+    loads.cache.mkdir()
+    monkeypatch.setenv("HF_HUB_CACHE", str(loads.cache))
+    module = types.ModuleType("sentence_transformers")
+    module.SentenceTransformer = _sentence_transformer(loads)  # type: ignore[attr-defined]
+    module.CrossEncoder = _cross_encoder(loads)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "sentence_transformers", module)
+    local_models._load_once.cache_clear()
+    return loads

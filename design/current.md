@@ -89,7 +89,7 @@ cli                         layer 5  argument parsing
 A module imports only from layers below its own. `core` and `io` never import each other: a flow or a
 command reads with `io`, computes with `core`, and writes with `io`. Within `stages`, an implementation
 (`stages/<kind>s/<name>.py`) imports only the registry and its shared modules (`stages/specs`,
-`stages/splitting`, `stages/loader`), never another implementation; only the pipeline joins stages. A
+`stages/splitting`, `stages/loader`, `stages/local_models`), never another implementation; only the pipeline joins stages. A
 command never imports another command; what two commands share (building the question set, evaluating a
 pipeline, the judge's self-test) is a flow. Nothing imports `cli` (except `__main__`) or `testing`. The
 package root (the public API) may import from every layer except `flows`, `commands` and `cli`.
@@ -115,7 +115,7 @@ own file and the package's `__init__.py` holds the ordered list.
 |---|---|---|
 | `types/documents.py`, `stages.py`, `models.py`, `config.py`, `audit.py`, `questions.py`, `results.py` | frozen dataclasses and protocols; no logic | §2 |
 | `errors.py`, `text_units.py` | `RagCourtError` and its subclasses; reference tokens and sentences | §14, §4.3 |
-| `stages/__init__.py`, `loader.py`, `specs.py`, `splitting.py` | the decorators and registry; loading built-ins and the user's folder; `name:key=value` specs; span arithmetic the chunkers share | §7 |
+| `stages/__init__.py`, `loader.py`, `specs.py`, `splitting.py`, `local_models.py` | the decorators and registry; loading built-ins and the user's folder; `name:key=value` specs and what ragcourt injects; span arithmetic the chunkers share; in-process models, loaded once, downloaded only after a yes | §7 |
 | `stages/<kind>s/<name>.py` | one stage per file | §7.3, §7.4 |
 | `core/offsets.py`, `core/chunking.py`, `core/structure.py`, `core/sizes.py`, `core/boundaries.py` | spans of chunks; a corpus cut by one chunker; headings, tables, code; size summaries; boundaries marked | §4, §5 |
 | `core/audit/<check>.py` | one audit check per file; `__init__.py` lists them | §5.1 |
@@ -130,6 +130,7 @@ own file and the package's `__init__.py` holds the ordered list.
 | `io/terminal.py`, `io/narration.py`, `io/audit_output.py`, `io/question_output.py`, `io/plan_output.py`, `io/rank_output.py`, `io/explain_output.py`, `io/result_data.py`, `io/html_report.py` | everything written for people, rendered from data | §13 |
 | `io/project.py`, `io/ask.py`, `io/machine.py`, `io/isolated_run.py` | a command's view of the project; asking before what cannot be undone; memory of the machine; running generated code apart | §3.3, §11.3, §12 |
 | `core/external.py`, `flows/external.py`, `core/blame/retrieval.py` | the user's own pipeline: its texts placed in the documents; asked, scored and blamed | §7.5 |
+| `flows/downloads.py`, `flows/prefixes.py` | the in-process models of a run and the yes before a download; each embedder's prefixes for the plan | §7.4, §10.3 |
 | `flows/audit.py`, `flows/questions.py`, `flows/judge.py`, `flows/evaluate.py`, `flows/probes.py`, `flows/blames.py`, `flows/run_plan.py`, `flows/rank.py`, `flows/search_steps.py`, `flows/results.py`, `flows/doctor.py` | the parts of `questions`, `rank` and `doctor` | §6 to §12 |
 | `commands/<command>.py` | one command per file | §13.1 |
 | `demo/results.json`, `demo/recording.json` | the recorded real run `ragcourt demo` replays, and when, where and how it was made | §13.1 |
@@ -393,7 +394,9 @@ questions".
 | reranker | `(query: str, candidates: list[str]) -> list[float]` | scores; the pipeline sorts |
 
 Each takes its parameters as keyword arguments with defaults (`recursive:size=512,overlap=64`). Ties in
-scores are broken by chunk index, so results are deterministic.
+scores are broken by chunk index, so results are deterministic. Some parameters are given by ragcourt and
+never by a spec (`stages/specs.py`, `INJECTED`): a retriever's inputs, `client` (the one client),
+`prompt` (the stage's prompt file), `embed` and `keep_rewrite` (change 0007), and `allow_download` (§7.4).
 
 ### 7.2 Registration and the user's folder
 
@@ -437,10 +440,22 @@ Thin adapters, each one file, each behind an optional extra imported only inside
 | `tokens` | `tiktoken` | exact token counts for the `endpoint` embedder (§4.3) |
 | `pdf` | `pypdf` | reading `.pdf` documents (§4.1) |
 | `local` | `sentence-transformers` | embedder `st` and reranker `cross-encoder`, in-process (D-007) |
-| `chonkie` | `chonkie` | chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive` (`chonkie.semantic` left out, D-054) |
+| `chonkie` | `chonkie` | chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive` |
 | `langchain` | `langchain-text-splitters` | chunkers `langchain.recursive`, `langchain.markdown` |
 
 A missing extra gives `ExtraMissing` naming `pip install 'ragcourt[<extra>]'`.
+
+**In-process models** (change 0007, D-064). A stage that runs a model in-process (the `local` extra and
+the stages like it) takes an `allow_download` parameter that only ragcourt gives (§7.1). Without it, the
+model is read from the files already on the machine (`local_files_only`, no request at all, not even a
+check for updates) or the stage stops with a message that says how to agree. `rank` lists every such
+model after the plan, with its stage, whether it is on the machine and, when not, `huggingface.co` and its
+size from the model card (or "size unknown"); a missing one is downloaded only after the user's yes (or
+`--yes`), and only its id is sent. A model that needs `trust_remote_code` is refused with the reason: its
+own Python from the hub would run unshown (§12's rule). A model is loaded once per process (a reranker is
+called once per question). `st` applies each model's documented question and passage prefixes, from its
+table or the model's own `query` and `document` prompts, as `ollama` does (D-042); the plan shows every
+candidate embedder's prefixes.
 
 ### 7.5 Your own pipeline (change 0006)
 
@@ -726,7 +741,8 @@ contacts. Nothing leaves the machine unless the user configured an endpoint, and
 endpoint: the
 document windows for question generation and for `doctor`, the questions (alone, for the
 answerable-without-documents check), the judge's prompts, chunk texts for embedding and reranking.
-`audit` contacts nothing but the local Ollama, and only for token counts and limits. Keys are read from the environment variable the configuration names. No telemetry,
+`audit` contacts nothing but the local Ollama, and only for token counts and limits. An in-process
+model (§7.4) is downloaded from `huggingface.co` only after the user's yes, sending only its id. Keys are read from the environment variable the configuration names. No telemetry,
 no update check. Logs never contain document text or keys. `docs/privacy.md` lists every call.
 
 ### 11.3 Setup
@@ -995,6 +1011,11 @@ Guarantees 34 and 35 are proposed in [changes/0002](changes/0002-established-pac
     cause: a `chunker` mechanism only when its chunks are listed, else `retrieval.not_found` or a
     `ranking` mechanism; without its chunks a retrieval miss says to list them; a blame is `confirmed` only
     when a pipeline measured in the same run hits the question.
+45. **No in-process download without a yes.** With an empty model cache, `st` and `cross-encoder` load
+    nothing; the plan names each model, its host and size (or "size unknown"), and the run asks first; a
+    model that needs `trust_remote_code` is refused with its reason (change 0007).
+46. **Prefixes apply in-process.** `st` sends a model's documented query and passage prefixes (or its
+    `query`/`document` prompts), and the plan shows them, as `ollama` does (D-042).
 
 ## 17. Implemented and planned
 

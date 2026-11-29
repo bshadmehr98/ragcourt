@@ -72,6 +72,11 @@ design changed is in [`design/changes/`](design/changes/).
 - The legend of `rank` states the configured `[search] budget_tokens`; it always said 400.
 - The `llm` reranker samples with the run's seed (`--seed`), and its one retry with the seed + 1; it
   always sent seed 0 (D-064).
+- In-process models (`st`, `cross-encoder`) are downloaded only after a yes: `rank` names each one with
+  its host and size after the plan, a model on the machine is read with no request, and models that need
+  `trust_remote_code` are refused; `st` applies each model's documented prefixes, the plan shows every
+  embedder's prefixes, and the cross-encoder loads its model once per run, not once per question
+  ([design/changes/0007-more-stages.md](design/changes/0007-more-stages.md), D-064).
 - HTML that leaves out `</tr>`, `</td>` or `</head>` no longer loses tables or the whole body; nested
   tables and code in cells stay in their row; blank lines in `<pre>` are kept.
 - An unreadable document, or a `ragcourt.toml` that is not UTF-8, is reported instead of crashing; a

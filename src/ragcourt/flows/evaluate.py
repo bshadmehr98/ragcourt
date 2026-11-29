@@ -26,14 +26,11 @@ from ragcourt.io import run_files
 from ragcourt.io.embedders import endpoint_model
 from ragcourt.io.project import Project
 from ragcourt.io.prompts import load_prompt
-from ragcourt.stages.specs import check_params, parse_spec
+from ragcourt.stages.specs import RERANKER_INJECTED, check_params, offered, parse_spec
 from ragcourt.text_units import count_tokens, estimate_tokens
 from ragcourt.types import Chunk, Corpus, Embedder, Search, Vector
 from ragcourt.types.questions import Question
 from ragcourt.types.results import Costs, Evaluation, PipelineSpec, QuestionResult
-
-RETRIEVER_ARGUMENTS = ("chunks", "vectors", "embed_query")
-RERANKER_INJECTED = ("client", "prompt", "seed")
 
 
 @dataclass
@@ -63,7 +60,7 @@ class Evaluator:
             spec = parse_spec(spec_text)
             stage = stages.find("chunker", spec.name)
             check_params(stage.function, spec)
-            chunk = functools.partial(stage.function, **spec.kwargs())
+            chunk = functools.partial(stage.function, **spec.kwargs(), **self._inputs(stage.function))
             self.chunkings[spec_text] = chunk_corpus(self.corpus.documents, chunk, str(spec))
         return self.chunkings[spec_text]
 
@@ -129,10 +126,11 @@ class Evaluator:
     ) -> Callable[[list[str], list[Vector] | None], Search]:
         spec = parse_spec(retriever)
         stage = stages.find("retriever", spec.name)
-        check_params(stage.function, spec, injected=RETRIEVER_ARGUMENTS)
+        check_params(stage.function, spec)
+        inputs = self._inputs(stage.function)
 
         def search_of(texts: list[str], vectors: list[Vector] | None) -> Search:
-            built: Search = stage.function(texts, vectors, embed_query, **spec.kwargs())
+            built: Search = stage.function(texts, vectors, embed_query, **spec.kwargs(), **inputs)
             return built
 
         return search_of
@@ -144,9 +142,7 @@ class Evaluator:
         stage = stages.find("reranker", spec.name)
         check_params(stage.function, spec, injected=RERANKER_INJECTED)
         accepted = inspect.signature(stage.function).parameters
-        extra: dict[str, object] = {}
-        if "client" in accepted:
-            extra["client"] = self.project.client
+        extra = self._inputs(stage.function)
         if "prompt" in accepted:
             extra["prompt"] = load_prompt("reranker.llm", self.project.config.prompts_dir).text
         if "seed" in accepted:
@@ -154,6 +150,11 @@ class Evaluator:
         if "model" in accepted and "model" not in spec.kwargs():
             extra["model"] = self.project.role("reranker").models[0]
         return functools.partial(stage.function, **spec.kwargs(), **extra)
+
+    def _inputs(self, function: object) -> dict[str, object]:
+        """What ragcourt gives a stage that asks for it: the one client, consent to download its model."""
+        project = self.project
+        return offered(function, {"client": project.client, "allow_download": project.allow_downloads})
 
     def _costs(
         self,

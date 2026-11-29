@@ -96,3 +96,25 @@ def _question_step(questions: dict[str, Any], calls: int) -> str:
 
 def _source(source: str) -> str:
     return {"default": "built-in default", "flag": "command-line flag"}.get(source, source)
+
+
+def downloads_text(models: list[dict[str, Any]], host: str) -> str:
+    """The in-process models of the run (change 0007): which are here, and which would be downloaded."""
+    lines = ["In-process models (run here, not through Ollama):"]
+    for item in models:
+        where = "on this machine" if item["on_machine"] else f"to download from {host}, {item['size']}"
+        lines.append(f"  {item['model']} ({item['stage']}): {where}")
+    if any(not item["on_machine"] for item in models):
+        lines.append(
+            f"A download sends only the model id to {host}; none of your documents leaves the machine."
+        )
+    return "\n".join(lines)
+
+
+def prefixes_text(rows: list[tuple[str, str, str]]) -> str:
+    """What each embedder puts before a question and before a chunk (D-042)."""
+    shown = [
+        [name, repr(question) if question else "none", repr(chunk) if chunk else "none"]
+        for name, question, chunk in rows
+    ]
+    return "Prefixes the embedders add:\n" + table(["embedder", "before a question", "before a chunk"], shown)

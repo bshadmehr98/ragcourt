@@ -44,10 +44,12 @@ class Project:
     workdir: Path
     client: Client
     user_stage_files: tuple[Path, ...]
+    allow_downloads: bool = False  # the user agreed, for this run, to download its in-process models
 
     def embedder(self, name: str) -> Embedder:
         """The embedder ``name``, behind the embedding cache."""
-        built = make_embedder(name, self.client, self.workdir / "cache" / "limits.json")
+        limits = self.workdir / "cache" / "limits.json"
+        built = make_embedder(name, self.client, limits, allow_download=self.allow_downloads)
         store = EmbeddingStore.open(self.workdir / "cache" / "embeddings", identity_of(built))
         return CachedEmbedder(built, store)
 

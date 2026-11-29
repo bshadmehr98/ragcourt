@@ -3,7 +3,8 @@
 ``nomic-embed-text`` is an Ollama model; ``endpoint:openai/text-embedding-3-small`` an endpoint model;
 the name of a registered embedder stage (with ``:key=value`` parameters) is that stage, the ``endpoint``
 stage included (``endpoint:model=endpoint:openai/text-embedding-3-small,max_tokens=8191``). A stage that
-takes a ``client`` parameter is given the one client.
+takes a ``client`` parameter is given the one client; one that takes ``allow_download`` is told whether the
+user agreed to download its in-process model (change 0007).
 """
 
 from __future__ import annotations
@@ -15,11 +16,13 @@ from pathlib import Path
 
 from ragcourt import stages
 from ragcourt.io.client import ENDPOINT_PREFIX
-from ragcourt.stages.specs import check_params, parse_spec
+from ragcourt.stages.specs import check_params, offered, parse_spec
 from ragcourt.types import Embedder, ModelClient
 
 
-def make_embedder(name: str, client: ModelClient, limits: Path | None = None) -> Embedder:
+def make_embedder(
+    name: str, client: ModelClient, limits: Path | None = None, *, allow_download: bool = False
+) -> Embedder:
     """The embedder ``name`` stands for, built with the client where it needs one.
 
     An Ollama model's limit in force is measured once per model version and kept in ``limits`` (a JSON
@@ -30,8 +33,10 @@ def make_embedder(name: str, client: ModelClient, limits: Path | None = None) ->
     if name.split(":", maxsplit=1)[0] not in stages.names("embedder"):
         return _ollama(name, client, limits)  # a model name, tag included: qwen3-embedding:0.6b
     spec = parse_spec(name)
-    check_params(stages.find("embedder", spec.name).function, spec, injected=("client",))
-    return _build(spec.name, spec.kwargs(), client)
+    factory = stages.find("embedder", spec.name).function
+    check_params(factory, spec)
+    params: dict[str, object] = {**spec.kwargs(), **offered(factory, {"allow_download": allow_download})}
+    return _build(spec.name, params, client)
 
 
 def endpoint_model(name: str) -> str | None:

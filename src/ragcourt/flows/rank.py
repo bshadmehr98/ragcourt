@@ -10,13 +10,16 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
+from ragcourt import stages
 from ragcourt.core.plan import Estimate
 from ragcourt.core.relevance import token_map
 from ragcourt.core.search import STEPS, Candidates
 from ragcourt.errors import ConfigError
 from ragcourt.flows.blames import blame_misses
+from ragcourt.flows.downloads import LocalModel, agree_to_downloads, local_models
 from ragcourt.flows.evaluate import Evaluator
 from ragcourt.flows.external import external_data
+from ragcourt.flows.prefixes import embedder_prefixes
 from ragcourt.flows.questions import ensure_questions
 from ragcourt.flows.results import results_data
 from ragcourt.flows.run_plan import (
@@ -35,8 +38,10 @@ from ragcourt.flows.run_plan import (
 )
 from ragcourt.flows.search_steps import Questions, Say, SearchState, draws, guard, pipeline_step, step_search
 from ragcourt.io import run_files
-from ragcourt.io.plan_output import plan_text
+from ragcourt.io.plan_output import downloads_text, plan_text, prefixes_text
 from ragcourt.io.project import Project
+from ragcourt.stages.local_models import HUB_HOST
+from ragcourt.stages.specs import calls_a_model, parse_spec
 from ragcourt.types import Corpus
 from ragcourt.types.questions import Question
 
@@ -49,9 +54,10 @@ def run_rank(project: Project, corpus: Corpus, options: RankOptions, say: Say) -
     candidates = candidates_of(project, options)
     check_run(project, options, candidates)
     evaluator = _evaluator(project, corpus, options, [])
-    counts = {chunker: len(evaluator.chunked(chunker).chunks) for chunker in candidates.chunkers}
+    counts = {chunker: len(evaluator.chunked(chunker).chunks) for chunker in _model_free(candidates)}
     plan, guess = make_plan(project, corpus, options, candidates, counts)
     say(plan_text(plan, guess))
+    in_process = _say_models(candidates, say)
     minutes, dollars = budgets(project, options)
     cost = estimated_cost(project, candidates.embedders, _texts(evaluator, candidates))
     say(
@@ -64,6 +70,7 @@ def run_rank(project: Project, corpus: Corpus, options: RankOptions, say: Say) -
     if not ready_to_go(project, yes=options.yes, minutes=guess.minutes, cost=cost):
         say("Not started. Run again with --yes to start without asking.")
         return None
+    project = agree_to_downloads(project, in_process, yes=options.yes)
     check_models(project, options, candidates, int(plan["questions"]["to_write"]))  # type: ignore[index]
     folder = _folder(project, plan, resume=options.resume, say=say)
     run_files.log_progress(folder, {"step": "questions", "event": "start"})
@@ -76,9 +83,29 @@ def run_rank(project: Project, corpus: Corpus, options: RankOptions, say: Say) -
     return _search(evaluator, candidates, (plan, guess), options, (say, started))
 
 
+def _say_models(candidates: Candidates, say: Say) -> list[LocalModel]:
+    """The embedders' prefixes and the in-process models, said with the plan; returns those models."""
+    prefixes = embedder_prefixes(candidates.embedders)
+    if prefixes:
+        say(prefixes_text(prefixes))
+    in_process = local_models(candidates)
+    if in_process:
+        say(downloads_text([vars(item) for item in in_process], HUB_HOST))
+    return in_process
+
+
+def _model_free(candidates: Candidates) -> list[str]:
+    """The chunkers that can be run before the plan is shown: those that call no model (0007)."""
+    free: list[str] = []
+    for text in candidates.chunkers:
+        if not calls_a_model(stages.find("chunker", parse_spec(text).name).function):
+            free.append(text)
+    return free
+
+
 def _texts(evaluator: Evaluator, candidates: Candidates) -> list[str]:
     texts: list[str] = []
-    for chunker in candidates.chunkers:
+    for chunker in _model_free(candidates):
         texts += [chunk.text for chunk in evaluator.chunked(chunker).chunks]
     return texts
 
