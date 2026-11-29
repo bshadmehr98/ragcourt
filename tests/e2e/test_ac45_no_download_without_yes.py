@@ -1,5 +1,6 @@
 """Guarantees 45 and 46: no in-process download without a yes; prefixes apply in-process (change 0007)."""
 
+import itertools
 import socket
 from importlib.util import find_spec
 from pathlib import Path
@@ -64,7 +65,7 @@ def test_ac45_every_in_process_stage_is_named_and_a_no_loads_nothing(  # noqa: P
     loads = install(monkeypatch, tmp_path)
     answers(monkeypatch, "y", "n")
     flags = {**DEFAULTS, "--rerankers": "none", flag: spec}
-    code, out, err = run("rank", corpus, *[part for pair in flags.items() for part in pair])
+    code, out, err = run("rank", corpus, *itertools.chain.from_iterable(flags.items()))
     assert code == 1 and "Not downloaded: org/new-model; nothing was run" in err
     assert f"org/new-model ({stage}): to download from huggingface.co, size unknown" in out
     assert loads.models == [] and no_internet == []
