@@ -7,6 +7,7 @@ import pytest
 from ragcourt import ConfigError
 from ragcourt.io.client import Client
 from ragcourt.io.embedders import endpoint_model, make_embedder
+from ragcourt.stages.embedders.endpoint import tiktoken_counter
 from ragcourt.stages.embedders.ollama import known_prefixes
 from ragcourt.testing import FakeEmbedder, FakeOllamaState, fake_endpoint
 from ragcourt.types.config import Config, Endpoint
@@ -68,3 +69,20 @@ def test_the_endpoint_model_of_an_embedder_name_is_what_is_priced() -> None:
     assert endpoint_model("endpoint:model=endpoint:e/text-embed,max_tokens=512") == "endpoint:e/text-embed"
     assert endpoint_model("nomic-embed-text") is None
     assert endpoint_model("fake:max_tokens=7") is None
+    assert endpoint_model("endpoint:max_tokens=512") is None  # a spec without a model names none
+
+
+def test_a_named_tokenizer_counts_with_tiktoken(
+    no_network: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("tiktoken")
+    try:
+        tiktoken_counter("cl100k_base")  # loaded once, with the network blocked: the suite stays offline
+    except Exception:  # noqa: BLE001 (tiktoken raises its HTTP library's errors when the file is not cached)
+        pytest.skip("tiktoken's cl100k_base is not cached on this machine")
+    monkeypatch.undo()  # the fake endpoint below is on 127.0.0.1
+    with fake_endpoint() as (url, _):
+        client = Client(Config(project=Path(), endpoints={"e": Endpoint("e", url)}))
+        remote = make_embedder("endpoint:model=endpoint:e/text-embed,tokenizer=tiktoken:cl100k_base", client)
+        assert remote.tokenizer == "tiktoken:cl100k_base (measured)"
+        assert remote.embed(["hello world"]).token_counts == [2]
