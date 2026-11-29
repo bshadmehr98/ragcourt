@@ -1141,8 +1141,9 @@ and would take much longer on CPU only. Measured on the bundled corpus with `gem
 judge rightly drops many whose look-alike passage also answers them), and on a dozen documents dev and
 held-out choices can disagree; the output says so. One question is written per offered passage. The
 `chonkie.semantic` and `chonkie.neural` adapters are contract-tested only where the `local` extra is
-installed (their library drives a real model), and `langchain.token` may cut inside a character its
-encoding splits, which stops the run with `ChunkNotInSource`. The time budget is checked
+installed (their library drives a real model). `langchain.token` cuts the replacement characters off a
+window that starts or ends inside a character its encoding splits into several tokens, so its chunks are
+text of the source; such a character is then in no chunk. The time budget is checked
 before each step, not during one; the money budget covers endpoint embeddings only and is an upper
 bound. The overall ceiling pools all held-out questions; the time estimate uses measured rates, not a
 calibration call; an unreadable `llm` reranker reply keeps the retrieval order (D-056). A key may travel over plain

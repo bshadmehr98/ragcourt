@@ -12,6 +12,8 @@ from __future__ import annotations
 from ragcourt.errors import ExtraMissing
 from ragcourt.stages import chunker
 
+REPLACEMENT = "\ufffd"  # what a decoder gives for the bytes of a character cut between windows
+
 
 @chunker("langchain.token")
 def langchain_token(
@@ -25,4 +27,7 @@ def langchain_token(
             "langchain.token needs LangChain and tiktoken: pip install 'ragcourt[langchain,tokens]'."
         ) from error
     splitter = TokenTextSplitter(encoding_name=encoding, chunk_size=size, chunk_overlap=overlap)
-    return [piece for piece in splitter.split_text(text) if piece.strip()]
+    pieces = splitter.split_text(text)
+    if REPLACEMENT not in text:
+        pieces = [piece.strip(REPLACEMENT) for piece in pieces]
+    return [piece for piece in pieces if piece.strip()]
