@@ -84,8 +84,18 @@ with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder)):
     header, first = json.loads(lines[0]), json.loads(lines[1])
     assert header["format_version"] == "1" and header["complete"] is True
     assert set(first) == {
-        "id", "question", "category", "document", "start", "end", "quote",
-        "split", "term", "twin", "verdicts", "offer",
+        "id",
+        "question",
+        "category",
+        "document",
+        "start",
+        "end",
+        "quote",
+        "split",
+        "term",
+        "twin",
+        "verdicts",
+        "offer",
     }
     text = (corpus_path() / first["document"]).read_text()
     assert text[first["start"] : first["end"]] == first["quote"]  # the gold is a span of the document

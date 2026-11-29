@@ -104,7 +104,7 @@ from pathlib import Path
 from ragcourt import load_config
 
 with tempfile.TemporaryDirectory() as folder:
-    (Path(folder) / "ragcourt.toml").write_text('[search]\nk = 3\n')
+    (Path(folder) / "ragcourt.toml").write_text("[search]\nk = 3\n")
     config = load_config(Path(folder))
     assert config.search.k == 3  # what the file sets
     assert config.search.metric == "recall_at_budget"  # what it does not: the default

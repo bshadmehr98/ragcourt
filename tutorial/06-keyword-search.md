@@ -34,7 +34,8 @@ search = stages.find("retriever", "bm25").function(chunks, None, None)  # BM25 n
 
 assert search("what does max_inflight do", 3)[0][0] == 0  # the rare exact word decides
 assert search("unrelated words", 3) == []  # no shared word: nothing is retrieved at all
-assert [index for index, _ in search("worker jobs", 3)] == [1, 0]  # shorter chunk first; chunk 2 has neither word
+ranked = [index for index, _ in search("worker jobs", 3)]
+assert ranked == [1, 0]  # the shorter chunk first; chunk 2 has neither word
 ```
 
 ## What it is good and bad at

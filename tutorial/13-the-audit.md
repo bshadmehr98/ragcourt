@@ -106,7 +106,9 @@ from ragcourt.testing import corpus_path, offline_project
 with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder)):
     docs = str(corpus_path())
     assert main(["audit", docs, "--chunker", "markdown", "--embedder", "fake", "-q"]) == 0
-    code = main(["audit", docs, "--chunker", "fixed:size=40,overlap=0", "--fail-on", "cut.mid_sentence", "-q"])
+    code = main(
+        ["audit", docs, "--chunker", "fixed:size=40,overlap=0", "--fail-on", "cut.mid_sentence", "-q"]
+    )
     assert code == 3  # a check named by --fail-on fired
 ```
 
