@@ -4,7 +4,8 @@ It reads the prompt ragcourt sends and answers the way a careful model would, so
 pipeline runs offline: the writer copies a sentence of the passage as its quote and words a question for
 the category; the closed-book answerer says UNKNOWN unless told it knows; the judge answers the labelled
 self-test cases correctly (or, as a ``lenient`` judge, grades refusals as correct) and otherwise passes
-questions unless told to fail them. Use it as the ``reply`` of ``fake_ollama`` or with ``ScriptedModel``.
+questions unless told to fail them. ``extra`` adds replies by prompt prefix, for the prompts it does not
+script (doctor's advice and code). Use it as the ``reply`` of ``fake_ollama`` or with ``ScriptedModel``.
 """
 
 from __future__ import annotations
@@ -41,11 +42,15 @@ class ScriptedReplies:
     invalid: set[str] = field(default_factory=set[str])  # questions the judge calls invalid
     lenient: bool = False  # a judge that grades refusals and generic answers as correct
     unverbatim: bool = False  # a writer whose quotes are not in the passage
+    extra: dict[str, str] = field(default_factory=dict[str, str])  # prompt prefix: its reply, checked first
     calls: list[str] = field(default_factory=list[str])
 
     def __call__(self, prompt: str) -> str:
         """The reply to one prompt."""
         self.calls.append(prompt.split("\n", 1)[0])
+        for prefix, reply in self.extra.items():
+            if prompt.startswith(prefix):
+                return reply
         if prompt.startswith("You write one"):
             return self._write(prompt)
         if prompt.startswith("Answer the question below"):

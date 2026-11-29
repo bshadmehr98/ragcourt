@@ -17,19 +17,10 @@ from ragcourt.testing import ScriptedReplies, corpus_path, offline_project
 ADVICE = '{"structure": {"headings": "Markdown"}, "recommendations": [{"chunker": "sentence:size=120"}]}'
 CODE = "def chunk(text):\n    return [part for part in text.split('\\n\\n') if part.strip()]\n"
 
+# The scripted writer and judge, plus the doctor's advice and code, chosen by how the prompt starts.
+DOCTOR = ScriptedReplies(extra={"You advise on how to chunk": ADVICE, "Write a Python chunker": CODE})
 
-class Doctor(ScriptedReplies):
-    """Scripted replies, plus the doctor's advice and code."""
-
-    def __call__(self, prompt: str) -> str:
-        if prompt.startswith("You advise on how to chunk"):
-            return ADVICE
-        if prompt.startswith("Write a Python chunker"):
-            return CODE
-        return super().__call__(prompt)
-
-
-with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder), Doctor()):
+with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder), DOCTOR):
     assert main(["doctor", str(corpus_path()), "-q"]) == 0  # shown, not run: nobody approved it
     digest = next((Path(folder) / ".ragcourt" / "doctor").glob("*.py")).stem
     assert main(["doctor", str(corpus_path()), "--approve", code_hash(CODE), "-q"]) == 0

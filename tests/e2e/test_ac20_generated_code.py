@@ -13,26 +13,17 @@ INVENTS = "def chunk(text):\n    return ['Summary: ' + text[:20]]\n"
 ADVICE = '{"structure": {"headings": "yes"}, "recommendations": [{"chunker": "sentence:size=100", "why": "short"}, {"chunker": "magic"}]}'
 
 
-class Doctor(ScriptedReplies):
+def doctor_replies(code: str) -> ScriptedReplies:
     """Scripted replies plus the doctor's two prompts."""
-
-    def __init__(self, code: str) -> None:
-        super().__init__()
-        self.code = code
-
-    def __call__(self, prompt: str) -> str:
-        if prompt.startswith("You advise on how to chunk"):
-            return ADVICE
-        if prompt.startswith("Write a Python chunker"):
-            return f"```python\n{self.code}```"
-        return super().__call__(prompt)
+    written = f"```python\n{code}```"
+    return ScriptedReplies(extra={"You advise on how to chunk": ADVICE, "Write a Python chunker": written})
 
 
 def run_doctor(
     rank_project: tuple[Path, FakeOllamaState], corpus: Path, run: Run, code: str, *args: str
 ) -> tuple[int, str, str]:
     _, state = rank_project
-    state.reply = Doctor(code)
+    state.reply = doctor_replies(code)
     return run("doctor", corpus, "--timeout", "2", *args)
 
 
