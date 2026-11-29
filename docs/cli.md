@@ -28,7 +28,7 @@ python -m ragcourt COMMAND [options]
 | `--workdir DIR` | `.ragcourt/` in the current folder | where ragcourt keeps every file it writes ([files](files.md)) |
 | `--config FILE` | `ragcourt.toml` in the current folder, if it exists | the settings file; a file named here must exist |
 | `--stages DIR` | `ragcourt_stages/` in the current folder, if it exists | the folder of your own stages; a folder named here must exist |
-| `--seed N` | `seed` from `ragcourt.toml`, else `0` | the seed of every random choice: passages, splits, bootstrap draws, model sampling |
+| `--seed N` | `seed` from `ragcourt.toml`, else `0` | the seed of every random choice: passages, splits, bootstrap draws, model sampling (except the `llm` reranker, which always samples with seed 0, and seed 1 on its one retry) |
 | `-q`, `--quiet` | off | leave out legends and explanations under tables |
 | `-h`, `--help` | | the command's help |
 

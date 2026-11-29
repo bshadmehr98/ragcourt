@@ -150,7 +150,7 @@ One client carries every model call; it is the only code in ragcourt that opens 
 | | |
 |---|---|
 | Ollama routes | `/api/tags` (installed models), `/api/show` (context length, digest), `/api/embed`, `/api/chat` (JSON output, thinking off), `/api/pull` (only `setup` and `models set`, after your yes) |
-| Sampling | temperature 0 and the run's seed; a refused `llm` reranker call is tried once more at temperature 0.7 |
+| Sampling | temperature 0 and the run's seed, except the `llm` reranker: temperature 0 and seed 0 whatever the run's seed, and a refused call tried once more at temperature 0.7 with seed 1 |
 | Time limit | 300 seconds per request (an hour for a model download) |
 | Retries | timeouts, 429 and 5xx: three more tries after 1, 2 and 4 seconds; anything else stops with a message naming the address and status |
 | Refused | redirects (so a key goes only to the address you configured), replies over 64 MB, addresses that are not `http://` or `https://` |

@@ -70,19 +70,22 @@ import json
 import tempfile
 from pathlib import Path
 
+from ragcourt import load_documents
 from ragcourt.cli import main
 from ragcourt.testing import corpus_path, offline_project
 
 with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder)):
     assert main(["questions", str(corpus_path()), "-q"]) == 0
     work = Path(folder) / ".ragcourt"
-    kept = [json.loads(line) for line in (work / "questions.jsonl").read_text().splitlines()[1:]]
+    header, *rows = (work / "questions.jsonl").read_text().splitlines()  # line 1 is the header
+    kept = [json.loads(row) for row in rows]
     dropped = [json.loads(line) for line in (work / "questions.dropped.jsonl").read_text().splitlines()]
 
 question = kept[0]
-text = (corpus_path() / question["document"]).read_text()
-assert text[question["start"] : question["end"]] == question["quote"]  # the gold is a span
-assert [verdict["check"] for verdict in question["verdicts"]][0] == "code rules"
+# Offsets are into the text ragcourt reads (HTML extracted, line endings \n), not the raw file.
+texts = {document.id: document.text for document in load_documents(corpus_path()).documents}
+assert texts[question["document"]][question["start"] : question["end"]] == question["quote"]
+assert question["verdicts"][0]["check"] == "code rules"
 assert {item["reason"] for item in dropped} <= {"duplicate", "code rules", "not of its category"}
 ```
 

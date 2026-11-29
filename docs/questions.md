@@ -118,7 +118,8 @@ with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder)):
     mine.write_text("".join(json.dumps(row) + "\n" for row in rows))
     assert main(["questions", str(corpus_path()), "--questions-file", str(mine), "-q"]) == 0
     work = Path(folder) / ".ragcourt"
-    kept = [json.loads(line) for line in (work / "questions.jsonl").read_text().splitlines()[1:]]
+    header, *rows = (work / "questions.jsonl").read_text().splitlines()  # line 1 is the header
+    kept = [json.loads(row) for row in rows]
     dropped = [json.loads(line) for line in (work / "questions.dropped.jsonl").read_text().splitlines()]
     assert [q["document"] for q in kept if q["category"] == "user"] == ["security.md"]  # found for you
     assert [d["reason"] for d in dropped if d["category"] == "user"] == ["quote not found verbatim"]
