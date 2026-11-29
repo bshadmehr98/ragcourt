@@ -10,6 +10,8 @@ measuring on your own documents.
 - how the default models were chosen, and what local models get wrong;
 - what real documents look like to a RAG pipeline (HTML menus, silent truncation, chunks that cut answers);
 - full ragcourt runs on four sets of documents, step by step, and what each one showed;
+- ten documentation sets run overnight with every setting at its default: what held across all ten, and
+  the problems in ragcourt they found;
 - public datasets with exact-quote gold answers, to test retrieval on.
 
 ## 1. Choosing the default models
@@ -262,9 +264,163 @@ rerankers    llm 0.66 [0.62, 0.71]  = none 0.63                                 
   reranking). The estimate now uses these measurements. Running `rank` again, with the questions and
   embeddings reused, took 23 minutes, nearly all of it the reranker. Memory never passed 720 MB.
 
-## 10. What the real runs changed in ragcourt
+## 10. Ten documentation sets overnight, every setting at its default
 
-Every problem below was found by these runs, then fixed and covered by a test:
+The runs above each taught one lesson and led to a fix. This one asks a different question: with nothing
+tuned, what does ragcourt say about ten well-known documentation sets, and what holds across all of them?
+
+**The setup.** From 2026-11-28 21:03 to 2026-11-29 10:39 (13 h 36 min), one corpus after another on the
+same laptop, with the default models (`gemma4` as writer, judge and reranker; `nomic-embed-text`,
+`embeddinggemma` and `mxbai-embed-large` as embedders) and every setting at its default: 90 questions per
+kind, k = 5, every built-in chunker, retriever and reranker. Each run was `ragcourt audit docs/ --json`,
+`ragcourt rank docs/ --yes`, `ragcourt explain` and `ragcourt report`. The judge passed its self-test
+first (98% of 40 labelled cases, 90% needed). The documents, each a folder of a public repository at a
+fixed commit:
+
+| Run | Repository and folder | Commit | Licence of the docs | Files | MB |
+|---|---|---|---|---|---|
+| prometheus | `prometheus/prometheus` docs | `ccdfcea89903` | Apache-2.0 | 30 | 0.60 |
+| pandas | `pandas-dev/pandas` doc/source/user_guide | `cba083cdf1fd` | BSD-3-Clause | 31 | 1.02 |
+| scikit-learn | `scikit-learn/scikit-learn` doc/modules | `fc603cdfb7d5` | BSD-3-Clause | 45 | 1.16 |
+| rust-book | `rust-lang/book` src | `c976903459e3` | MIT OR Apache-2.0 | 112 | 1.22 |
+| kubernetes | `kubernetes/website` content/en/docs/concepts | `38552b318453` | CC BY 4.0 | 189 | 2.29 |
+| react | `reactjs/react.dev` src/content/learn and src/content/reference | `15653c0f9b95` | CC BY 4.0 | 182 | 3.17 |
+| django | `django/django` docs/topics and docs/ref | `c896b3e536e5` | BSD-3-Clause | 188 | 3.97 |
+| redis | `redis/docs` content/develop, without its ai/ folder | `b73d316f1c28` | CC BY-NC-SA 4.0 | 479 | 5.72 |
+| docker | `docker/docs` content/manuals | `f6ab951fc90f` | Apache-2.0 | 862 | 7.10 |
+| python-stdlib | `python/cpython` Doc/library | `a32f37ed99a3` | PSF-2.0 | 331 | 7.24 |
+
+The Redis docs are licensed CC BY-NC-SA 4.0 (non-commercial, share-alike), so this chapter gives only
+their numbers and quotes none of their text. The question and quote quoted below are from the Kubernetes
+documentation (© The Kubernetes Authors, CC BY 4.0).
+
+**Every run finished**, none was interrupted or stopped by a budget, and no `--resume` was needed. The
+`rank` steps took 779.96 minutes in all. "Best" is the top overall score of the last board
+(`recall_at_budget`, held-out); "confirmed" is the share of the misses' causes that a measured alternative
+confirmed:
+
+| Run | Questions kept (of drafted) | Held-out | `rank` minutes | Stages with a winner | Best | Misses | Confirmed | ragcourt's peak MB |
+|---|---|---|---|---|---|---|---|---|
+| prometheus | 413 of 1,132 | 277 | 45.25 | reranker | 0.73 | 50 | 0.10 | 295 |
+| pandas | 343 of 1,636 | 230 | 56.41 | reranker | 0.73 | 37 | 0.24 | 492 |
+| scikit-learn | 452 of 1,695 | 301 | 175.78 | reranker | 0.84 | 30 | 0.10 | 576 |
+| rust-book | 409 of 1,769 | 273 | 66.42 | none | 0.70 | 61 | 0.05 | 613 |
+| kubernetes | 453 of 1,032 | 302 | 55.28 | retriever, reranker | 0.77 | 58 | 0.41 | 703 |
+| react | 417 of 1,977 | 279 | 70.98 | none | 0.61 | 75 | 0.32 | 1,307 |
+| django | 453 of 1,698 | 302 | 72.76 | embedder, reranker | 0.68 | 54 | 0.17 | 1,589 |
+| redis | 452 of 1,279 | 301 | 76.13 | retriever | 0.51 | 116 | 0.17 | 2,158 |
+| docker | 451 of 1,200 | 301 | 78.11 | chunker | 0.64 | 87 | 0.40 | 3,048 |
+| python-stdlib | 452 of 1,298 | 301 | 82.84 | embedder, reranker | 0.74 | 65 | 0.05 | 2,851 |
+
+Memory in use on the whole machine, Ollama's models included, peaked between 20.6 and 27.0 GB. The cost
+was $0.00 everywhere: every model ran locally.
+
+**What held across the ten:**
+
+1. **Keyword search tops the retriever board in all ten runs, and fails paraphrased questions in all
+   ten.** `bm25` is first overall every time (a named winner on kubernetes and redis), yet scores 0.05 to
+   0.20 on paraphrase questions, where dense search scores 0.22 to 0.47 on the same chunks. The overall
+   score hides it; `retriever.keyword_only` is the largest cause of misses in five runs (rust-book,
+   kubernetes, react, docker, python-stdlib). On kubernetes, only 0.40 of the paraphrase answers were
+   retrieved at all, and 0.18 reached the top 5, although every answer sat whole in a chunk. A typical
+   miss, as `explain` printed it:
+
+   ```text
+   bde01265fe30 [paraphrase] When the list of node selectors contains entries, what modifications are permitted to the matching criteria?
+     quote (content/en/docs/concepts/scheduling-eviction/pod-scheduling-readiness.md): If not empty, then only additions of `NodeSelectorRequirements` to `matchExpressions` or `fieldExpressions` are allowed, and no changes to existing [...]
+     cause: retriever.keyword_only, confirmed
+     evidence: BM25 does not retrieve the chunk; dense search ranks it 1
+     fix: dense or hybrid retrieval: with retriever dense it reaches the top k (measured in this run)
+   ```
+
+   If your users ask in their own words, `hybrid` is the safe choice, whatever the overall board says.
+2. **The default chunker comes last in all ten.** `recursive` at 512 tokens is the bottom row of every
+   chunker board, 0.16 (kubernetes) to 0.23 (prometheus, docker) below the top row (differences in this
+   list are from the unrounded scores in `results.json`, so they can differ by 0.01 from the printed
+   ones). Which chunker is best changes with the documents: cutting at headings wins clearly on Docker
+   (0.56, a named winner) and leads on Redis (0.46 against the default's 0.25); 256-token chunks lead on
+   pandas, scikit-learn and rust-book. Docker's board:
+
+   ```text
+   Leaderboard: chunkers (recall_at_budget, held-out)
+   ==================================================
+     pipeline                                                       overall            distractor         exact_term         keyword            negation           numeric            paraphrase
+     -------------------------------------------------------------  -----------------  -----------------  -----------------  -----------------  -----------------  -----------------  -----------------
+     markdown:size=512,overlap=64 | embeddinggemma | dense | none   0.56 [0.51, 0.61]  0.00 [0.00, 0.00]  0.67 [0.55, 0.78]  0.73 [0.62, 0.85]  0.55 [0.43, 0.67]  0.46 [0.33, 0.58]  0.41 [0.28, 0.53]
+     recursive:size=256,overlap=32 | embeddinggemma | dense | none  0.46 [0.41, 0.51]  0.00 [0.00, 0.00]  0.57 [0.43, 0.69]  0.66 [0.54, 0.77]  0.46 [0.34, 0.58]  0.44 [0.32, 0.57]  0.19 [0.10, 0.29]
+     sentence:size=256 | embeddinggemma | dense | none              0.45 [0.40, 0.50]  0.00 [0.00, 0.00]  0.51 [0.39, 0.64]  0.55 [0.43, 0.68]  0.48 [0.35, 0.60]  0.51 [0.39, 0.64]  0.20 [0.10, 0.30]
+     fixed:size=256,overlap=32 | embeddinggemma | dense | none      0.41 [0.36, 0.46]  0.00 [0.00, 0.00]  0.46 [0.34, 0.59]  0.46 [0.34, 0.57]  0.49 [0.37, 0.62]  0.37 [0.25, 0.48]  0.26 [0.15, 0.37]
+     recursive:size=512,overlap=64 | embeddinggemma | dense | none  0.34 [0.28, 0.39]  0.00 [0.00, 0.00]  0.41 [0.28, 0.53]  0.45 [0.32, 0.57]  0.38 [0.26, 0.51]  0.25 [0.15, 0.37]  0.20 [0.10, 0.30]
+   Winner: markdown:size=512,overlap=64 | embeddinggemma | dense | none.
+   distractor: too few to rank (1 held-out question).
+   ```
+
+3. **The `llm` reranker is the most frequent winner (6 of 10 runs), and it is not free.** Where it wins it
+   adds +0.04 (kubernetes) to +0.12 (scikit-learn, whose best pipeline, `sentence` 256 with
+   `mxbai-embed-large`, `hybrid` and `llm`, scored 0.84, the best of the ten). On the other four it ties,
+   twice with a lower score (react -0.05, redis -0.04); on react keyword questions fell from 0.87 to 0.68,
+   and on redis it pushed 20 answers out of the top 5 (`ranking.reranker_demoted`). It also costs a model
+   call per question.
+4. **The embedder rarely matters.** The three embedders tie in eight runs. `embeddinggemma` is a named
+   winner on django (0.45 against 0.37 and 0.33) and on python-stdlib (0.41 against 0.35 and 0.35).
+5. **Distractor questions barely exist in documentation.** Every run kept 0 to 3 of them. ragcourt stopped
+   writing them on its own after 60 or 61 drafts, with the note "under 1 in 20 drafts kept, so these
+   documents hold few such passages", and never ranked them.
+
+**What not to read into them:**
+
+- **Distractor scores**, in any run: 0 to 3 questions are far too few, and the boards say "too few to rank".
+- **pandas' numeric questions**: 5 were kept (4 held-out), too few to rank; react kept no distractor
+  question at all, so its boards have no distractor results.
+- **scikit-learn's time**: of its 175.78 minutes, about 105 were writer calls that looped (problem 1
+  below), not the size of the corpus.
+- **The chosen pipeline of kubernetes, prometheus, redis and python-stdlib as "the best pipeline"**: their
+  leaderboards rank another pipeline higher on held-out questions (problem 2 below). Read the boards.
+- **A ranking for your documents.** These are ten other corpora; what held across them (keyword search and
+  paraphrases, the default chunker) is worth checking on yours, by running ragcourt on yours.
+
+**Problems in ragcourt these runs found.** Not fixed when this was written:
+
+1. **A looping writer call costs 20 minutes, silently.** On scikit-learn, `gemma4` sometimes never stopped
+   writing (about 32,000 tokens). ragcourt's request sets no output limit, so the call ended only at the
+   300-second timeout; a timeout is retried, and with the same seed and temperature the model looped again.
+   21 calls timed out, about 105 of the run's 175.78 minutes, and nothing in ragcourt's output said so.
+2. **The chosen pipeline can leave out a held-out winner.** Choices are made on dev questions (that keeps
+   the held-out numbers honest), so a stage's printed "Winner" can be left out of the pipeline carried
+   forward: on kubernetes the reranker, on python-stdlib the embedder, and without a "Winner" line on
+   prometheus (the embedder) and redis (the chunker: `fixed` 256 carried forward at 0.38 while `markdown`
+   512 scored 0.46). ragcourt prints a note each time, but the pipeline it reports is not the one its own
+   leaderboard ranks best. The kubernetes reranker board, as printed:
+
+   ```text
+   Leaderboard: rerankers (recall_at_budget, held-out)
+   ===================================================
+     pipeline                                         overall            distractor         exact_term         keyword            negation           numeric            paraphrase
+     -----------------------------------------------  -----------------  -----------------  -----------------  -----------------  -----------------  -----------------  -----------------
+     recursive:size=256,overlap=32 | - | bm25 | llm   0.77 [0.73, 0.80]  0.50 [0.00, 1.00]  0.97 [0.93, 1.00]  0.77 [0.65, 0.87]  0.93 [0.87, 0.98]  0.90 [0.82, 0.97]  0.27 [0.17, 0.38]
+     recursive:size=256,overlap=32 | - | bm25 | none  0.72 [0.69, 0.76]  0.50 [0.00, 1.00]  0.97 [0.92, 1.00]  0.88 [0.80, 0.95]  0.88 [0.79, 0.95]  0.83 [0.74, 0.92]  0.06 [0.01, 0.13]
+   Winner: recursive:size=256,overlap=32 | - | bm25 | llm.
+   distractor: too few to rank (2 held-out questions).
+   Smallest difference these questions can tell apart: distractor 0.00, exact_term 0.06, keyword 0.12, negation 0.10, numeric 0.07, paraphrase 0.10.
+   Chosen for the next step (on dev questions): recursive:size=256,overlap=32 | - | bm25 | none (tied on dev with 1 more; kept the cheaper, then the higher on dev, then the smaller)
+   Note: on held-out questions recursive:size=256,overlap=32 | - | bm25 | llm is separably better than this choice; the dev questions could not tell them apart. Prefer it, or write more questions (--questions N).
+   Note: on paraphrase questions this choice scores 0.06, separably below recursive:size=256,overlap=32 | - | bm25 | llm (0.27). If those questions matter to you, prefer it.
+   ```
+
+3. **"kept the cheaper" misleads on local models.** Cost counts dollars only, and every local model costs
+   $0, so "cheaper" never decides: kubernetes kept no reranker over `llm`, and redis kept `llm` over no
+   reranker, both by the dev score. A reader takes "kept the cheaper" to mean "no reranker"; on redis the
+   slower option was kept.
+4. **A smaller one**: `chosen_spec.embedder` in `results.json` names an embedder for a `bm25` pipeline,
+   which uses none (its label shows `-`).
+
+**Lesson**: on documentation, check the paraphrase column before you trust an overall winner, and do not
+keep the default chunker without measuring it. When a board names a winner the chosen pipeline left out,
+take the winner, or write more questions so the dev questions can see the difference too.
+
+## 11. What the real runs changed in ragcourt
+
+Every problem below was found by the runs of sections 1 to 9, then fixed and covered by a test:
 
 - The judge wrongly rejected keyword searches as "not a question": its prompt now says they are valid.
 - Distractor questions were almost never kept: the code check was too strict and the judge's prompt was a
@@ -283,7 +439,7 @@ Every problem below was found by these runs, then fixed and covered by a test:
   are shown as escapes, no traceback for a wrong setting or a missing model, one ragcourt per working
   folder, and chunking in linear time (a 4 MB file: 80 seconds before, 9 now).
 
-## 11. Public datasets for testing RAG
+## 12. Public datasets for testing RAG
 
 If you want to test retrieval on data with known answers (not your own), these public sets have gold
 answers as exact quotes in whole documents ([0005](../design/history/0005-rag-datasets.md)):
