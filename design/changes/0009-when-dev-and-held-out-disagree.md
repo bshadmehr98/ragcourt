@@ -5,7 +5,7 @@
 `accepted` (accepted by the maintainer 2026-11-29, proposed the same day; not yet built). The maintainer
 chose options 2 and 4 below together. Part 5 of the decision (the dev score leaves out the categories the
 boards leave out), found while writing the record, was added by the maintainer the same day (open question
-0); it restores design §8.4 and §10.1 as written. Open questions 1 to 4 were answered by the maintainer the same day, each as proposed: no 120 per category now (decided after PR 3's re-scoring), no `dev_share` setting, time is not a tie-break, no ceilings or blames for the held-out-best. Touches design §6.4, §6.5, §6.8, §10.1, §13.2, §13.3, §16, §17 and
+0); it restores design §8.4 and §10.1 as written. Open questions 1 to 4 were answered by the maintainer the same day, each as proposed: no 120 per category now (decided after PR 3's re-scoring), no `dev_share` setting, time is not a tie-break, no ceilings or blames for the pipeline a board ranks higher. After review (2026-11-29) part 1 names only each board's own disagreement, with no best taken across boards. Touches design §6.4, §6.5, §6.8, §10.1, §13.2, §13.3, §16, §17 and
 §18, and D-011, D-032, D-050 and D-057 points 1 and 2.
 
 ## Context
@@ -60,7 +60,8 @@ category out as too few to rank. On python-stdlib's embedder step it decided the
 0.44 on dev against embeddinggemma 0.26 and nomic-embed-text 0.30, with the single dev `distractor`
 question at 1.0 for mxbai-embed-large and 0.0 for the other two; without that category the dev scores are
 0.33, 0.32 and 0.36. Recomputed from the saved evaluations of the ten runs (no model call; the top on dev
-before the tie rule), scoring dev on the categories the boards rank changes 11 of the 40 step choices,
+before the tie rule), scoring dev on the categories the boards rank changes 10 of the 40 step choices
+(django twice, kubernetes, pandas twice, python-stdlib twice, redis, the Rust book twice),
 including two of the six disagreements above: redis's chunker step would choose `markdown:size=512` and
 django's retriever step `bm25`, the entries the held-out boards rank first.
 
@@ -74,9 +75,10 @@ less often, at a cost that is stated.
 
 1. **Leave it as it is.** The note under each board is there; the chosen pipeline is honest about its own
    numbers.
-2. **Keep choosing on dev; name the held-out-best in the result** (chosen, with 4). The choice and its
-   held-out number stay clean; the summary and `results.json` also name the pipeline the boards rank
-   higher, with its numbers, and say that its number is flattered by being picked on held-out questions.
+2. **Keep choosing on dev; name what the boards rank higher in the result** (chosen, with 4). The choice
+   and its held-out number stay clean; the summary and `results.json` also name, for each board whose
+   held-out top is separably above the dev choice, that top with its numbers (refined after review: per
+   board only, no best taken across boards; see part 1).
 3. **Choose on held-out when it disagrees.** Simple to read, but every reported number would then be the
    best of several on the same questions: the flattering that the split exists to prevent (D-011).
 4. **Choose on one half instead of one third** (chosen, with 2). Dev intervals narrow by about a fifth
@@ -95,12 +97,14 @@ Options 2 and 4, and part 5 (found after the acceptance, above; added by the mai
 The choice stays on dev at every step; AC 9 holds unchanged (changing only held-out results never changes
 the chosen pipeline). What changes is what is said about it.
 
-**The held-out-best pipeline** is the measured configuration (of every board of the run) with the highest
-held-out overall score, named only when the paired bootstrap on held-out questions (§8.4, the same rule as
-every board) separates it from the chosen pipeline. **A step's disagreement** is a step whose held-out top
-is separably above the step's dev choice (what D-057's note already detects).
+**A disagreement** is a step whose held-out board puts its top entry separably above the step's dev
+choice, by that board's own paired bootstrap (§8.4): the test D-057's note already makes, one board at a
+time. ragcourt does not pick a "best" across boards: taking the highest of about 15 configurations on
+held-out questions and then testing it with an ordinary paired bootstrap would test after choosing, and
+the interval would overstate the difference. So the result names, for each disagreement, the board's own
+top, with its numbers.
 
-The end of a run (kubernetes, as it would print):
+The end of a run (kubernetes as it ran, before part 5):
 
 ```text
 Chosen pipeline (on dev questions)
@@ -109,45 +113,44 @@ recursive:size=256,overlap=32 | - | bm25 | none        0.72 [0.69, 0.76] held-ou
 
 The leaderboards rank another pipeline higher
 =============================================
-recursive:size=256,overlap=32 | - | bm25 | llm         0.77 [0.73, 0.80] held-out
-  Better than the chosen pipeline on held-out questions by 0.04 […, …] (paired): separably.
-  At step 4 (rerankers) the dev questions tied them (0.81 and 0.81); the tie kept the higher on dev.
-  It was found by looking at held-out questions, so its 0.77 is flattered; the chosen pipeline's 0.72 is
-  not. ragcourt ranks it higher on held-out questions and could not tell them apart on dev ones; which to
-  use is yours. To settle it on new questions: ragcourt rank DOCS --questions 120.
+step 4 (rerankers): recursive:size=256,overlap=32 | - | bm25 | llm   0.77 [0.73, 0.80] held-out
+  Better than the chosen pipeline on this board's held-out questions by 0.04 […, …] (paired): separably.
+  The dev questions tied them (0.81 and 0.81); the tie kept the higher on dev.
+  ragcourt ranks it higher on held-out questions and could not tell them apart on dev ones; which to use
+  is yours. Choosing it after reading this board makes its 0.77 flattered, and the chosen pipeline's 0.72
+  is not. To settle it on new questions: ragcourt rank DOCS --questions 120.
 ```
 
-and, when an earlier step disagreed (python-stdlib):
+and, when an earlier step disagreed (python-stdlib, recomputed with part 5, which makes
+nomic-embed-text the dev choice of step 1):
 
 ```text
-Where held-out questions disagree with a choice
-===============================================
-step 1 (embedders): embeddinggemma 0.41 [0.36, 0.46] against the chosen mxbai-embed-large 0.35 [0.29, 0.40];
-  on dev questions mxbai-embed-large scored higher (0.44 against 0.26), so the two halves point opposite
-  ways. Steps 2 to 4 were built on mxbai-embed-large and never measured embeddinggemma with them:
+step 1 (embedders): embeddinggemma 0.41 [0.36, 0.46] against the chosen nomic-embed-text 0.35 [0.30, 0.40];
+  on dev questions nomic-embed-text scored higher (0.36 against 0.32), so the two halves point opposite
+  ways. Later steps were built on nomic-embed-text and never measured embeddinggemma with them:
   ragcourt rank DOCS --embedders embeddinggemma
 ```
 
-The numbers are the kubernetes and python-stdlib runs' own (the dev scores recomputed from their saved
-evaluations), except the paired difference, which `results.json` does not keep today.
+The held-out numbers are the runs' own boards; the dev scores are recomputed from their saved evaluations;
+the paired difference is left as `[…, …]` because `results.json` does not keep it today.
 
 - Ceilings, blame, `explain` and the report stay about the chosen pipeline: it is the one whose numbers
-  are unbiased. `explain`'s first line and the report's header name the held-out-best too, with the same
-  sentence.
+  are unbiased. `explain`'s first line and the report's header say how many steps disagreed and point at
+  the section.
 - The note under each board keeps its place and gets two wordings: "the dev questions could not tell them
   apart" only when the two were tied on dev; otherwise "on dev questions this choice scored higher (a
   against b): the two halves disagree, which is what noise looks like at this size".
-- `results.json` gains two optional keys:
+- `results.json` gains one optional key, one entry per disagreement, in step order:
 
   ```json
-  "held_out_best": {"label": "…", "spec": {…}, "held_out": {"mean": 0.7674, "low": 0.73, "high": 0.80},
-                    "difference": {"mean": 0.043, "low": 0.012, "high": 0.077}, "step": "reranker"},
-  "held_out_disagreements": [{"step": "reranker", "chosen": "…", "chosen_held_out": {…}, "better": "…",
-                              "better_held_out": {…}, "dev": {"chosen": 0.71, "better": 0.70, "tied": true}}]
+  "held_out_disagreements": [{"step": "reranker", "chosen": "…", "chosen_held_out": {"mean": 0.7246, …},
+                              "better": "…", "better_held_out": {"mean": 0.7674, "low": 0.73, "high": 0.8045},
+                              "difference": {"mean": …, "low": …, "high": …},
+                              "dev": {"chosen": 0.81, "better": 0.81, "tied": true}}]
   ```
 
-  `held_out_best` is `null` and the list empty when nothing is separably better; the sections are then not
-  printed. The demo replays them like the boards.
+  The list is empty when no board disagrees, and the section is then not printed. The demo replays it
+  like the boards.
 
 ### 2. The tie note names the rule that decided
 
@@ -179,7 +182,8 @@ What it costs, at the default 90 per category (45 dev and 45 held-out, was 30 an
 - **Fewer named winners**: more boards say "no significant difference". How many fewer is measured in PR 3
   by re-scoring the ten runs of 2026-11-28/29 from their saved evaluations with the new split (no model is
   called) and recorded in a history note, with the number of disagreements before and after.
-- **A category needs 60 kept questions to rank** (30 held-out, `questions.min_held_out`), not 45. In the
+- **A category needs 59 kept questions to rank** (30 held-out, `questions.min_held_out`; an odd count gives
+  the extra question to held-out), not 45. In the
   ten runs this moves one category to "too few to rank": the Rust book's `exact_term`, 47 kept (32 held-out
   today, 24 after).
 - **Dev choices are firmer**: dev intervals about ×0.82, so fewer ties are broken by rule.
@@ -197,8 +201,13 @@ saying "two thirds".
 ### 4. A pipeline without an embedder names none
 
 - Whether a retriever uses vectors is said once, by the stage: `@retriever("bm25", uses_vectors=False)`
-  (default `True`), and read through `stages.uses_vectors(spec)`, which parses the spec; the label, the
-  evaluator, the results and blame's facts all ask it. 0007's wrappers ask their base.
+  (default `True`), and read through `stages.uses_vectors(spec)`, which parses the spec; 0007's wrappers
+  ask their base. `types` (layer 0) cannot ask the registry, so the flow asks once, when it builds a
+  `PipelineSpec`, and carries the answer: `PipelineSpec` gains `uses_vectors: bool = True`, which the label
+  reads instead of comparing the name with `"bm25"`, and blame's `Facts` gains the same field, which
+  replaces the `== "bm25"` / `!= "bm25"` tests in `core/blame/chunker.py` (`over_limit`, `diluted`),
+  `core/blame/embedder.py` and `core/blame/retriever.py` (`keyword_only`). `flows/evaluate.py` and
+  `flows/results.py` read the field too.
 - `results.json`: `chosen_spec.embedder` and every `configurations[].spec.embedder` are `null` when the
   retriever uses no vectors. The embedder the search carried (the next step's, and the one whose dense
   ranks blame's probes compare with: `retriever.keyword_only`) is kept beside it as
@@ -210,17 +219,22 @@ saying "two thirds".
 `questions.min_held_out` held-out questions (when none has, all of them, as the boards do today), each
 category's dev mean weighted equally, as §8.4 and §10.1 say. A category too few to rank then neither
 chooses nor reports. The tie test on dev (the paired bootstrap) uses the same categories. The plan of
-step-by-step choices changes on real corpora (11 of 40 steps in the ten runs, recomputed as above, before
-the tie rule); PR 3's history note records the effect of parts 3 and 5 together and apart.
+step-by-step choices changes on real corpora (10 of 40 steps in the ten runs, recomputed as above, before
+the tie rule, each step on the entries it measured); PR 3 commits the script that recomputes it
+(`scripts/rescore_runs.py`, reading only saved evaluations) with its history note, which records the
+effect of parts 3 and 5 together and apart.
 
 ## Consequences
 
 - Code: `core/split.py` (the share and `held_out_count`), `core/search.py` (the deciding comparison),
   `flows/results.py` (the two keys, `probe_embedder`), `io/rank_output.py` (the two sections, the notes, the
   legend), `io/explain_output.py` and `io/html_report.py` (one sentence each), `flows/run_plan.py` (the quick
-  guard), `io/question_file.py` (the `dev_share` header), `stages/__init__.py` (`uses_vectors`).
+  guard, `dev_share` in the plan), `io/question_file.py` (the `dev_share` header), `stages/__init__.py`
+  (`uses_vectors`), `types/results.py` (`PipelineSpec.uses_vectors`, the label), `core/blame/facts.py`,
+  `core/blame/chunker.py`, `core/blame/embedder.py`, `core/blame/retriever.py` (the `bm25` name tests),
+  `flows/evaluate.py`.
 - Design §6.4 ("one half `dev`, one half `held-out`, 45 and 45"), §6.5 (`dev_share`), §6.8 (45 and 45; the
-  quick look's 10), §10.1 (the held-out-best is named; the tie note), §13.2, §13.3, §16 (new AC 56 to 60),
+  quick look's 10), §10.1 (each board's disagreement is named in the result; the tie note), §13.2, §13.3, §16 (new AC 56 to 60),
   §17, §18 (the limit "dev and held-out choices can disagree; the output says so" points here); D-011 and
   D-032 get a line pointing here; D-050 and D-057 points 1 and 2 are superseded in their wording.
 - Docs: `docs/metrics.md`, `docs/questions.md`, `docs/configuration.md`, `docs/cli.md`; tutorial chapters
@@ -229,14 +243,15 @@ the tie rule); PR 3's history note records the effect of parts 3 and 5 together 
 
 ## Risks answered
 
-- **Numbers are measured**: no number is moved from held-out to dev or back; the held-out-best's number is
-  printed with the sentence that it is flattered and why; the effect of the new split on winners is
+- **Numbers are measured**: no number is moved from held-out to dev or back; each disagreement is tested
+  on its own board only, never after picking a best across boards, and printed with the sentence that
+  choosing it after reading the board flatters it; the effect of the new split on winners is
   measured on the ten runs before the docs quote it.
 - **Search on dev, report on held-out** (AC 9): unchanged; the choice never reads held-out questions.
 - **Blame stays code**: unchanged; `probe_embedder` only names what the probes already used.
 - **Gold independent of chunking**: questions and quotes are untouched; only which half a question is in
   moves, by code, with no model call.
-- **Files**: `held_out_best`, `held_out_disagreements`, `probe_embedder`, `questions.dev_share` are new
+- **Files**: `held_out_disagreements`, `probe_embedder`, `questions.dev_share` are new
   optional keys. `chosen_spec.embedder` becomes `null` for lexical pipelines: a change of value, not of
   meaning (it always meant "the pipeline's embedder"; the old value was wrong), so `format_version` stays
   "1" and nothing reads the key today (`grep chosen_spec` finds only its writer); the CHANGELOG says so
@@ -252,12 +267,13 @@ the tie rule); PR 3's history note records the effect of parts 3 and 5 together 
 Five cases, 56 to 60.
 
 56. **The result names what the boards rank higher.** On a fixture where the last step's dev choice is
-    separably behind on held-out, the "Chosen pipeline" section is followed by one naming the held-out-best
-    with both held-out scores, the paired difference, the step, the dev scores and the sentence that its
-    score is flattered; `results.json` holds `held_out_best` and `held_out_disagreements`; an earlier
-    step's disagreement is listed with the command that would measure it; when nothing is separably better
-    neither section is printed and the keys are `null` and `[]`; the chosen pipeline is the dev choice in
-    every case.
+    separably behind on held-out, the "Chosen pipeline" section is followed by one naming that board's top
+    with both held-out scores, the paired difference from that board's own test, the step, the dev scores
+    and the sentence that choosing it after reading the board flatters it; `results.json` holds
+    `held_out_disagreements`; an earlier step's disagreement is listed with the command that would measure
+    it; an entry that is highest on held-out across boards but not separably above the choice on its own
+    board is not named; when no board disagrees the section is not printed and the key is `[]`; the chosen
+    pipeline is the dev choice in every case.
 57. **The tie note names the rule that decided.** Tied entries at $0 each print "same cost ($0 each), kept
     the higher on dev" with both dev scores; different costs print "kept the cheaper" with both costs; equal
     cost and dev score print "kept the smaller" with both sizes; "kept the cheaper" never appears when the
@@ -268,14 +284,16 @@ Five cases, 56 to 60.
     back with `dev_share`; `--quick` is refused when `min_held_out` is 10 or less and accepted at 11; the
     legend of an old results file still says "two thirds".
 59. **A pipeline without an embedder names none.** For `bm25` and `bm25:k1=1.2`, `chosen_spec.embedder` is
-    `null` and `probe_embedder` names the carried embedder; evaluating `bm25:k1=1.2` embeds no chunk.
+    `null` and `probe_embedder` names the carried embedder; evaluating `bm25:k1=1.2` embeds no chunk; a
+    miss of a `bm25:k1=1.2` pipeline is never `chunker.over_limit`, `chunker.diluted` or an `embedder`
+    mechanism, and can be `retriever.keyword_only`, exactly as for `bm25`.
 60. **A category too few to rank does not choose.** On a fixture where one entry wins only the single dev
     question of a category with too few held-out questions, and another leads every ranked category on dev,
     the second is chosen; changing that one question's result changes no choice.
 
 ## Tests
 
-- `tests/e2e/test_ac56_held_out_best_named.py`, `test_ac57_tie_rule_said.py`, `test_ac58_half_dev.py`,
+- `tests/e2e/test_ac56_disagreements_named.py`, `test_ac57_tie_rule_said.py`, `test_ac58_half_dev.py`,
   `test_ac59_no_embedder_named.py`, `test_ac60_too_few_do_not_choose.py`, on the bundled corpus with the scripted model and the fake embedder;
   AC 56's fixture is a saved set of evaluations in `tests/fixtures/` whose held-out and dev numbers are
   hand-made to disagree, so the test does not depend on the corpus happening to.
@@ -291,11 +309,11 @@ Five cases, 56 to 60.
 0. **The dev score leaves out the categories too few to rank** (`core/search.py`, one argument). AC 60.
    First, because it changes the most choices and is the smallest change.
 1. **The tie note and the board note say what decided** (`core/search.py`, `io/rank_output.py`). AC 57.
-2. **The held-out-best and the disagreements** in the summary, `results.json`, `explain`, the report and the
+2. **The disagreements** in the summary, `results.json`, `explain`, the report and the
    demo's replay. AC 56.
 3. **Half the questions choose**: `core/split.py`, `held_out_count`, the quick guard, `dev_share` in the
    question file and the results, the legend from the file; the ten runs re-scored offline and recorded as
-   `design/history/0007-half-dev.md` (the effect of parts 3 and 5, together and apart: winners named,
+   a history note in `design/history/`, numbered when it lands (the effect of parts 3 and 5, together and apart: winners named,
    disagreements, chosen pipelines); the demo recorded again. AC 58.
 4. **Lexical pipelines name no embedder**: `uses_vectors`, `probe_embedder`. AC 59.
 
@@ -313,8 +331,9 @@ Each follows `implement-change` and `sync-docs`. PR 4 is independent and may lan
   the results file, which holds its own numbers; a file without `questions.dev_share` is labelled with one
   third. Old and new runs on the same questions are not comparable number for number (their held-out sets
   differ), and the CHANGELOG says so.
-- **A run left unfinished** by an older ragcourt starts afresh on `--resume`, saying why, by the existing
-  rule (its plan's split differs); its questions and embeddings are reused.
+- **A run left unfinished** by an older ragcourt starts afresh on `--resume`, saying why: the plan gains
+  `dev_share` ("1/2"), so the plan's hash differs from the older plan's, which has none, and the existing
+  rule (a run whose plan changed starts afresh) applies; its questions and embeddings are reused.
 - No flag, setting or stage name changes, so nothing is deprecated (`deprecate-and-migrate`).
 
 ## Open questions for the maintainer (answered 2026-11-29: each as proposed)
@@ -332,5 +351,5 @@ Each follows `implement-change` and `sync-docs`. PR 4 is independent and may lan
 3. **Time as a tie-break** after cost (the `llm` reranker costs about 2.7 s per query and $0): kubernetes
    and redis would then keep `none` whenever tied. Proposed: no; the note says time is not a cost, and the
    board shows latency.
-4. **Should the held-out-best also get its ceilings and blames** in `explain`? Proposed: no; its numbers
+4. **Should a pipeline a board ranks higher also get its ceilings and blames** in `explain`? Proposed: no; its numbers
    are flattered, and blame is for the pipeline the run stands behind.

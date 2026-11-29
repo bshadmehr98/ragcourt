@@ -33,7 +33,9 @@ shuts out three things many RAG pipelines do:
 
 The audit already flags the problem the first two solve: `context.no_heading` (a chunk under a heading
 that does not hold it) and `split.table` (part of a table) are among the most frequent checks on real
-documentation (history/0004). Today ragcourt can say "this chunk lost its heading" but cannot measure the
+documentation. In the audits of the ten real runs of 2026-11-28/29 (`~/Projects/ragcourt-runs/*/audit.json`,
+every default chunker, 131,943 chunks) `context.no_heading` fired 91,491 times, `split.code` 41,277,
+`cut.mid_sentence` 19,920 and `split.table` 3,331. Today ragcourt can say "this chunk lost its heading" but cannot measure the
 usual fix.
 
 ## Problem
@@ -86,15 +88,23 @@ returns is then the context followed by the kept parts.
 from ragcourt.stages import context
 
 @context("headings")
-def headings(text: str, spans: list[tuple[int, int]], structure: Structure, title: bool = True) -> list[str]:
+def headings(
+    text: str, spans: list[tuple[int, int]], structure: Structure, document: str, title: bool = True
+) -> list[str]:
     """The heading path above each chunk, with the document's first heading first when ``title``."""
 ```
 
-- Signature `(text, spans, structure) -> list[str]`: the document's text, the spans the chunker's strings
-  were found at (§4.2), and the document's `Structure` (headings, tables, code blocks, as `types/audit.py`
-  defines it), computed by `core/structure.py` and **injected** by the flow, as `client` and `embed` are
-  (§3.1): a stage imports no `core`, and the audit and the `headings` context read headings by the same
-  rules. It returns one string per span, `""` for none. A different count is refused with a message naming
+- Signature `(text, spans, structure, document) -> list[str]`: the document's text, the spans the
+  chunker's strings were found at (§4.2), the document's `Structure` (headings, tables, code blocks, as
+  `types/audit.py` defines it) and the document's id (its path relative to the corpus folder, §2). Both
+  are computed by the flow and **injected**, as `client` and `embed` are (§3.1): a stage imports no
+  `core`, and the audit and the `headings` context read headings by the same rules.
+- `Structure.headings` gains a **level** per heading (today it holds spans only: `types/audit.py`,
+  `core/structure._headings`). Computed in `core/structure.py` and shared with the audit: an ATX heading's
+  level is its count of `#`; an HTML `h1`–`h6` (already read as `#` lines, §4.1) the same; a setext
+  heading's level is set by the order in which each underline character first appears in the document,
+  as reStructuredText does (the first underline style seen is level 1, the next new one level 2); a
+  Markdown setext `===` and `---` keep levels 1 and 2. `context.no_heading` is unchanged by it. It returns one string per span, `""` for none. A different count is refused with a message naming
   the stage, as a chunk not in the source is (§4.2).
 - Built-ins (one file each, `stages/contexts/`):
 
@@ -102,7 +112,7 @@ def headings(text: str, spans: list[tuple[int, int]], structure: Structure, titl
   |---|---|---|---|
   | `none` | nothing (the default; today's behaviour) | — | — |
   | `headings` | `Title > Section > Subsection`: the headings whose sections contain the span's start, outermost first, as their source lines without the `#` marks; with `title=false`, without the document's first heading | — | ms |
-  | `title` | the document's first heading, else its file name | — | ms |
+  | `title` | the document's first heading, else its file name (from the injected `document`) | — | ms |
   | `table_header` | for a span that starts inside a table below its header row: the header row and its separator line, as in the source | — | ms |
   | `llm` | one or two sentences a chat model writes to situate the chunk in its document ("contextual retrieval"); prompt `prompts/context.llm.txt`; replies cached in 0007's chat cache, keyed by the prompt's hash, the document's hash and the span | the `context` role (default: the writer's model) | one chat call per chunk: about 1,000 to 7,000 calls on 1 to 7 MB of documents with 256-token chunks, 0.5 to 4 hours on the owner's GPU at about 2 s per call (inferred), once per chunking |
 
@@ -172,8 +182,8 @@ word it adds, in the budget and in precision.
 
 ### The search
 
-Two steps join the greedy search of §10.1, each varying one stage, so each gives blame `confirmed`
-alternatives (§9.3):
+Two steps join the greedy search of §10.1, each varying one stage, so each gives blame alternatives
+(§9.3; for contexts, `confirmed` needs the extra configuration of the blame section):
 
 ```text
 1. embedders   2. chunkers   3. contexts   4. retrievers   5. rerankers   6. compressors
@@ -196,7 +206,7 @@ alternatives (§9.3):
 
 | Mechanism | Stage, placed | Holds when | Evidence | Fix |
 |---|---|---|---|---|
-| `chunker.context` | chunker, after `over_limit`, before `diluted` | a chunk holds the quote; with its context it is not in the top 50, and the same chunking with context `none` (always measured in step 3) has it in the top 50 | both ranks; the context text | context `none` (measured, so `confirmed`) |
+| `chunker.context` | chunker, after `over_limit`, before `diluted` | a chunk holds the quote; with its context it is not in the top 50, and the same chunking with context `none` has it in the top 50 | both ranks; the context text | context `none`: `confirmed` when the chosen pipeline with context `none` was measured (below), else `indicated` from step 3's rank |
 | `compression.dropped` | a new stage, `compression`, checked last | a chunk in the top k held the whole quote before the compressor, and no kept run of it does | the quote's sentences the compressor dropped; what it kept | compressor `none` or a larger `keep` (measured in step 6, so `confirmed`) |
 
 - `chunker.over_limit` counts the quote's token position in the **indexed** text, so a context that
@@ -207,6 +217,13 @@ alternatives (§9.3):
   chosen, **hit@k before compression**, between the retrieval ceiling and hit@k; they stay
   non-increasing.
 - Probes (§9.4) gain one: the rank of the chunk with context `none`, which step 3 already measured.
+- Steps 4 to 6 may change the retriever and the reranker after step 3, so step 3's `none` entry can
+  differ from the chosen pipeline in more than the context, and §9.3 allows `confirmed` only for a
+  configuration that differs in the blamed stage alone. So when the chosen pipeline has a context, the
+  run measures **one more configuration at the end**, the chosen pipeline with context `none`, as step 6
+  always includes compressor `none`. It costs no new embedding (step 3 embedded that chunking with that
+  embedder) and, with an `llm` reranker, one reranker pass. It appears on no board, is kept in
+  `results.json` beside the others, and the plan names it.
 
 ### The audit
 
@@ -250,7 +267,8 @@ documents".
 - Two stage kinds, `context` and `compressor`, with decorators in `stages/__init__.py`, signatures in
   `types/stages.py`, and folders `stages/contexts/` (4 built-ins and `llm`) and `stages/compressors/`
   (3 built-ins and `llm`), each file under 100 lines; two prompts; `PipelineSpec` gains `context` and
-  `compressor` (default `"none"`); `Chunk` gains `context` and `kept`; `core/relevance.py` gains
+  `compressor` (default `"none"`); `Chunk` gains `context` and `kept`; `Structure` (`types/audit.py`) gains heading levels, computed in
+  `core/structure.py`; `core/relevance.py` gains
   `chunk_tokens` and kept runs; `core/blame/chunker.py` one mechanism; `core/blame/compression.py` one
   mechanism; `core/search.py` two steps.
 - "Four kinds" becomes six kinds ragcourt runs, plus `pipeline`: design §2, §7.1, §7.3, §9.1 (a fifth
@@ -305,7 +323,9 @@ documents".
     top k, with only the kept tokens counted.
 54. **Blame names the context and the compression.** `chunker.context` and `compression.dropped` fire on
     their planted cases and not on their near misses; `chunker.over_limit` counts the context's tokens
-    in the quote's position; every miss still has exactly one cause; the ceilings stay non-increasing.
+    in the quote's position; a `chunker.context` blame is `confirmed` only when the chosen pipeline with
+    context `none` was measured and hits the question; every miss still has exactly one cause; the
+    ceilings stay non-increasing.
 55. **Model-written context is shown and paid once.** An `llm` context run names its model, prompt and
     number of calls in the plan, keeps every context with the run and shows it in `explain`, is never
     sent a question or a quote, and makes no chat call on a second identical run.
@@ -315,7 +335,9 @@ documents".
 - Default suite: AC 50 to 55 in `tests/e2e/` on the bundled corpus with the fake embedder and the scripted
   model. Hand-worked metric fixtures in `tests/unit/test_metrics.py` for a chunk with a 3-token context
   and a chunk with two kept parts (one run, then two runs with a gap). Unit tests per context
-  (`headings` on ATX, setext and HTML headings; `table_header` on a Markdown and an HTML table; a span
+  (`headings` on ATX, setext and HTML headings, and on nested reStructuredText setext levels (`===`,
+  then `---`, then `~~~`, then `---` again, which is level 2); `title` with no heading falls back to the
+  document's id; `table_header` on a Markdown and an HTML table; a span
   before the first heading; an empty document) and per compressor (`keep` larger than the sentences; a
   chunk of one sentence; Unicode). A contract test for each kind: one string per span, deterministic;
   every kept string found in its chunk; context `none` and compressor `none` give exactly today's
@@ -332,19 +354,20 @@ documents".
 1. **Counting added and kept text** (no new stage): `Chunk.context`, `Chunk.kept`, `chunk_tokens`, kept
    runs, every metric of §8.3 through them; hand-worked fixtures. No output changes. AC 50 (metric part),
    AC 53 (metric part).
-2. **The `context` kind** with `none`, `headings`, `title`, `table_header`; `Structure` injected; the
+2. **The `context` kind** with `none`, `headings`, `title`, `table_header`; heading levels in
+   `Structure`; `Structure` and the document id injected; the
    indexed text embedded and indexed; `PipelineSpec.context`, the label, the results keys; step 3 of the
    search; `--contexts`. AC 50, 51.
 3. **The audit with contexts**: `audit --context`, the "fixed by the context" columns, sizes on the indexed
    text, `--show`. AC 52.
-4. **Blame with contexts**: `chunker.context`, `over_limit` and `diluted` on the indexed text, the probe.
-   AC 54 (context part).
+4. **Blame with contexts**: `chunker.context`, `over_limit` and `diluted` on the indexed text, the probe,
+   and the chosen pipeline measured with context `none`. AC 54 (context part).
 5. **The `compressor` kind** with `none`, `bm25_sentences` and `sentences` (needs 0007's `embed`);
    `compression.dropped`, the new ceiling, step 6, `--compressors`. AC 53, 54.
 6. **The two `llm` stages** (needs 0007's chat cache and change 0010's reply caps), their prompts, the
    `context` role. AC 55.
-7. **Measurement**: `headings` and `table_header` on history/0004's corpora and the bundled corpus;
-   `headings` joins the defaults only if it changes a winner or a blame; history note; design §17 and §18.
+7. **Measurement**: `headings` and `table_header` on history/0004's corpora, the ten corpora of 2026-11-28/29 and the bundled corpus;
+   `headings` joins the defaults only if it changes a winner or a blame; history note in `design/history/` (numbered when it lands); design §17 and §18.
 
 ## Migration and compatibility
 

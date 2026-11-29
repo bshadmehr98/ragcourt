@@ -23,8 +23,9 @@ Every chat call goes through the one client (§11.1):
   the reranker asks at temperature 0 and, after a refusal, once more at 0.7 with seed 1
   (`stages/rerankers/llm.py`, D-057 point 7).
 - A writer call refused after its retries skips its passage, which is asked again on a later run
-  (`core/generate._safe_attempt`); `MAX_REFUSED` refusals in a row stop the run. The count of refusals is
-  kept but never printed.
+  (`core/generate._safe_attempt`); `MAX_REFUSED` (5) refusals in a row stop the run. Only that count of
+  refusals in a row exists (it is reset after every outcome, `core/generate.py`), and it is never printed:
+  no run total of refused calls is kept.
 
 On scikit-learn's `doc/modules` (45 files, 1.16 MB), `gemma4` as writer sometimes never stopped: about
 32,000 generated tokens at about 110 tokens/s, until the client gave up at 300 s. `journalctl -u ollama`
@@ -41,7 +42,7 @@ What each prompt needs back, from `src/ragcourt/prompts/` and the code that read
 
 | Prompt | Reply it asks for | Read by | Largest useful reply |
 |---|---|---|---|
-| `writer.*` (6) | `{"question": …, "quote": …}` (+ the term or twin where the category has one) | `core/verdicts.read_draft` | quotes over 120 reference tokens are dropped by rule (§6.2); of the 4,295 questions the ten runs kept, the longest question and quote together is 153 reference tokens and 722 characters of JSON, the 99th percentile 109 tokens and 499 characters (measured on their `questions.jsonl`) |
+| `writer.*` (6) | `{"question": …, "quote": …}` | `core/verdicts.read_draft` | quotes over 120 reference tokens are dropped by rule (§6.2); of the 4,295 questions the ten runs kept, the longest question and quote together is 153 reference tokens and 722 characters of JSON, the 99th percentile 109 tokens and 499 characters (measured on their `questions.jsonl`) |
 | `answer.closed_book` | one or two sentences, or `UNKNOWN` | `core/verdicts` | a few dozen tokens |
 | `judge.*` (5) | `{"verdict": …, "reason": "one sentence"}` | `core/verdicts` | under 100 tokens |
 | `reranker.llm` | `{"order": [20 numbers]}` | `stages/rerankers/llm.read_order` | about 70 tokens |
@@ -73,11 +74,16 @@ Option 3.
 
 ### 1. A cap on every chat call
 
-`ChatRequest` (in `types/models.py`) gains `max_tokens: int` and `role: str`. The client sends the cap in
-each dialect:
+`ChatRequest` (in `types/models.py`) gains `max_tokens: int`, `role: str` and `prompt_name: str`, with
+defaults for a user's own stage (`1024`, `"stage"`, `""`). `Project.chat` takes the role and the prompt
+name and fills all three; the cap is looked up by prompt name, and `ReplyCapped`, the `CallLog` and the
+`call_capped` events name the prompt by it. The client sends the cap in each dialect:
 
 - **Ollama:** `options.num_predict = max_tokens`. A reply that stopped there has `done_reason: "length"`.
-- **OpenAI-compatible:** `max_tokens`. A reply that stopped there has `finish_reason: "length"`.
+- **OpenAI-compatible:** `max_tokens`, or the field the endpoint names: `[endpoints.NAME]` gains
+  `max_tokens_field` (default `"max_tokens"`; `"max_completion_tokens"` for OpenAI's newer models, which
+  refuse `max_tokens`). Any other value is an error naming the two allowed. A reply that stopped there has
+  `finish_reason: "length"`.
 - A server that does not say why it stopped: a reply whose reported output tokens (`eval_count`,
   `usage.completion_tokens`) equal the cap is taken as capped; with no count either, the reply is read as
   today, and the run says once that this server cannot tell a capped reply (unknown is said).
@@ -120,31 +126,47 @@ At 110 tokens/s a capped writer call ends in about 5 s, not 300.
   "yes"` with the rest cut is not JSON, but a writer's quote cut at a sentence end could be found
   verbatim and become a shorter, wrong gold). So the client raises `ReplyCapped` (an `EndpointError`,
   §14) with the role, the model, the prompt name, the cap and the seconds spent.
-- **A chat call that times out is not retried unchanged.** `request_json` gains `retry_timeouts`; the
-  client's chat calls pass `False`. Embedding, `show` and `tags` calls keep today's retries: they do not
-  generate, and their timeouts are the server's load, which passes.
-- **One retry, changed:** a capped or timed-out chat call is sent once more with `seed + 1` and
-  temperature 0.7, the change the `llm` reranker already makes (D-057 point 7), now made by the client for
-  every role, so the reranker's own retry is removed. The retry is deterministic for a given server and
-  seed (AC 21 holds). A third call is never made.
-- **429, 502, 503 and 504** (the server says it is busy) keep the backoff retries, unchanged. **A 500**
-  from a chat call is treated like a timeout (one changed retry): Ollama answers 500 to a model fault
-  such as "token repeat limit reached", which an identical request repeats (open question 2).
+- **Failures say what they were.** `EndpointError` (`errors.py`) gains `kind`: `"timeout"`, `"busy"`
+  (429, 502, 503, 504), `"server_error"` (500 and any other 5xx), `"capped"` (`ReplyCapped`) or
+  `"other"`, set where the error is raised, in `io/http.py` and the client. `retryable` stays, derived from
+  the kind, so existing callers keep working.
+- **A chat call that times out is not retried unchanged.** `request_json` gains `retry_kinds`, the kinds
+  it retries with backoff: embedding, `show` and `tags` calls pass `{"timeout", "busy", "server_error"}`
+  (today's behaviour: they do not generate, and their timeouts are the server's load, which passes); chat
+  calls pass `{"busy"}` only.
+- **One retry, changed:** a chat call that ends `timeout`, `server_error` or `capped` is sent once more
+  with the run's seed + 1 and temperature 0.7, the change the `llm` reranker makes today (D-057 point 7;
+  it uses a fixed seed 1, which becomes seed + 1), now made by the client, so the reranker's own retry is
+  removed. The retry is deterministic for a given server and seed (AC 21 holds). A third call is never
+  made. **Not for judges**: the `judge` and closed-book roles get no sampled retry (below), so no kept
+  question rests on a sampled verdict.
+- **429, 502, 503 and 504** (`busy`: the server says so) keep the backoff retries, unchanged. **A 500**
+  from a chat call is treated like a timeout: Ollama answers 500 to a model fault such as "token repeat
+  limit reached", which an identical request repeats (open question 2).
+- **The chat cache** (0007's `CachedChat`, `io/chat_cache.py`, keyed by the request) stores a reply that
+  passed on the retry under the original request's key, with the request actually sent recorded on the
+  line (`"retry": {"seed": …, "temperature": 0.7}`), so a later run gets the same reply with no call and
+  still says it came from a retry. A call that failed twice is not cached.
 - **What a role does when the retry also fails**, each said with its reason:
 
-  | Role | After a second capped or timed-out reply |
+  | Role | After the call fails (for the writer, reranker and doctor: twice) |
   |---|---|
   | writer | the draft is **dropped** (not skipped) with the reason "the writer's reply stopped at its 512-token cap, twice" or "timed out after 300 s, twice", so a later run does not ask that passage again and loop again; counted with the other drops (§6.2) |
-  | closed-book answerer | the question is **kept without the closed-book check** and counted, as a judge failure is today (§6.6): a cut answer is not read, so it can neither drop the question nor clear it |
-  | judge | the question is **kept** and the failure counted, as an unreadable verdict is today (§6.6) |
+  | closed-book answerer | no sampled retry: after the first capped, timed-out or 500 reply the question is **kept without the closed-book check** and counted, as a judge failure is today (§6.6): a cut answer is not read, so it can neither drop the question nor clear it |
+  | judge | no sampled retry: after the first such reply the question is **kept** and the failure counted, as an unreadable verdict is today (§6.6) |
   | `llm` reranker | the candidates **keep the retriever's order**, counted under the board, as today (D-057) |
   | doctor | describe: stops with the reason; write: "the model's chunker stopped at its 4,096-token cap: nothing to approve" (nothing is shown as runnable code) |
 
-  A reply that passes on the retry is used, and the draft or verdict records `"retry": "seed 1,
-  temperature 0.7"` beside its other reasons, so `questions show` says which questions came from a sampled
-  reply.
-- `MAX_REFUSED` (refusals in a row stop the run) counts these failures too: a model that is capped every
-  time stops the run quickly with the cap in the message, instead of spending the night.
+  A reply that passes on the retry is used, and the draft records `"retry": {"seed": <run seed + 1>,
+  "temperature": 0.7}` beside its other reasons, so `questions show` says which questions were written from
+  a sampled reply.
+- **Limits in a row stop the run.** `MAX_REFUSED` cannot count these: `generate()` resets its count after
+  every outcome, and a dropped draft is an outcome. So the client's `CallLog` keeps a second count, calls
+  of one role that failed on a limit in a row (capped, timed out or 500 after the retry), reset by a call
+  that passes; at `MAX_LIMITED = 5` the run stops with the cap or timeout in the message and `--resume`
+  continues, so a model that is capped every time stops in under a minute instead of spending the night.
+- **The judge's self-test** is cached per model and prompt version (§6.6, `io/judge_record.py`); its key
+  gains the caps of the judge prompts, so changing a judge cap runs the self-test again.
 
 ### 3. Every limit hit is shown, with what it cost
 
@@ -194,19 +216,24 @@ again with the same models.
 
 ## Consequences
 
-- Code: `types/models.py` (`max_tokens`, `role`), `io/ollama.py` and `io/openai_compat.py` (send the cap,
-  read the stop reason), `io/http.py` (`retry_timeouts`), `io/client.py` (`ReplyCapped`, the changed retry,
-  `CallLog`), `io/prompts.py` and `prompts/reply_tokens.json`, `io/config.py` (`[reply_tokens]`),
-  `core/generate.py` (drop, not skip, after a capped retry), `stages/rerankers/llm.py` (its retry removed;
-  `max_tokens` from its prompt), `io/rank_output.py` and `io/question_output.py` (the line and the table),
-  `io/plan_output.py` (the caps), `errors.py` (`ReplyCapped`).
-- A stage of the user's own that calls `client.chat` builds a `ChatRequest`: `max_tokens` and `role` get
-  defaults (`1024`, `"stage"`), so existing user stages work unchanged and are capped and counted too.
+- Code: `types/models.py` (`max_tokens`, `role`, `prompt_name`), `io/project.py` (`Project.chat` takes the
+  role and prompt name), `io/ollama.py` and `io/openai_compat.py` (send the cap, read the stop reason;
+  `max_tokens_field`), `io/http.py` (`kind` on every error it raises, `retry_kinds`), `errors.py`
+  (`EndpointError.kind`, `ReplyCapped`), `io/client.py` (the changed retry, `CallLog`, `MAX_LIMITED`),
+  `io/chat_cache.py` (the retried request recorded), `io/prompts.py` and `prompts/reply_tokens.json`,
+  `io/config.py` (`[reply_tokens]`, `max_tokens_field`), `io/judge_record.py` (caps in the key),
+  `core/generate.py` (drop, not skip, after a capped retry), `flows/judge.py` (no sampled retry),
+  `stages/rerankers/llm.py` (its retry removed; `max_tokens` from its prompt), `io/rank_output.py` and
+  `io/question_output.py` (the line and the table), `io/plan_output.py` (the caps).
+- A stage of the user's own that calls `client.chat` builds a `ChatRequest`: `max_tokens`, `role` and
+  `prompt_name` get defaults (`1024`, `"stage"`, `""`), so existing user stages work unchanged and are
+  capped and counted too.
 - Design §6.2 (a capped draft is a drop reason), §6.6 (a capped verdict keeps the question), §10.3 (the
   plan names the caps), §10.4 (the progress line), §11.1 (the cap, the stop reason, timeouts of chat calls
   are not retried unchanged; one changed retry), §11.4 (`[reply_tokens]`), §13.2, §13.3, §16, §18 (the
   time budget is still checked between steps; a single call can no longer exceed its cap).
-- Docs: `docs/models.md` (its "Retries" row and a "Limits" row), `docs/configuration.md`,
+- Docs: `docs/models.md` (its "Retries" row, a "Limits" row, `max_tokens_field`), `docs/configuration.md`
+  (`[reply_tokens]`, `max_tokens_field`),
   `docs/judge.md`, `docs/questions.md`, `docs/cli.md`, `docs/privacy.md` (nothing new is sent; the counts
   hold no text). D-057 point 7 gets a line pointing here.
 
@@ -231,13 +258,18 @@ again with the same models.
 61. **Every chat call has a cap.** Against the fake Ollama server, every `/api/chat` body carries
     `options.num_predict` equal to its prompt's cap, and against the fake endpoint every chat body carries
     `max_tokens`; `prompts show` and the plan print each cap; a `[reply_tokens]` entry changes it and the
-    plan names where it came from; an unknown prompt name there is an error.
+    plan names where it came from; an unknown prompt name there is an error; an endpoint with
+    `max_tokens_field = "max_completion_tokens"` gets that field and no `max_tokens`, and any other value
+    is an error.
 62. **A capped reply is not read and not sent again unchanged.** When the fake server answers
     `done_reason: "length"`, the client sends exactly one more request, with seed + 1 and temperature 0.7,
     and never a third; a writer draft capped twice is dropped with its reason and is not asked again by a
-    later run; a capped judge or closed-book reply keeps the question and is counted; a capped reranker
-    reply keeps the retriever's order and is counted; a reply that passes on the retry is used and records
-    the retry.
+    later run; a capped judge or closed-book reply is not retried at all, keeps the question and is
+    counted; a capped reranker reply keeps the retriever's order and is counted; a reply that passes on the
+    retry is used and records the retry, and 0007's chat cache keeps it with the request actually sent, so
+    a second run makes no call and still records the retry; five writer calls in a row that fail on a
+    limit stop the run with the cap in the message, although each one is a dropped draft; changing a judge
+    cap runs the judge's self-test again.
 63. **A chat timeout is tried once more, changed, not four times.** A fake server that answers no chat
     request within a short timeout receives two chat requests for one call, the second with seed + 1; an
     embedding call that times out is still retried as today.
@@ -262,10 +294,12 @@ again with the same models.
 
 ## Implementation plan (small pull requests, in order)
 
-1. **The cap**: `ChatRequest.max_tokens` and `role`, both dialects, `prompts/reply_tokens.json`,
-   `[reply_tokens]`, `prompts show` and the plan. AC 61.
-2. **Not read, retried once, changed**: the stop reason, `ReplyCapped`, `retry_timeouts=False` for chat,
-   the changed retry in the client, the reranker's retry removed, each role's handling. AC 62, 63.
+1. **The cap**: `ChatRequest.max_tokens`, `role` and `prompt_name`, `Project.chat`, both dialects,
+   `max_tokens_field`, `prompts/reply_tokens.json`, `[reply_tokens]`, `prompts show` and the plan. AC 61.
+2. **Not read, retried once, changed**: the stop reason, `EndpointError.kind` in `errors.py` and
+   `io/http.py`, `ReplyCapped`, `retry_kinds`, the changed retry in the client, the reranker's retry
+   removed, no sampled retry for judges, `MAX_LIMITED`, the chat cache's record of the retry, the
+   self-test key, each role's handling. AC 62, 63.
 3. **Shown**: `CallLog`, the progress line and events, the table, `model_calls` in both files. AC 64.
 4. **Measured**: the scikit-learn corpus run again with the default models on the owner's machine;
    minutes, calls capped and drafts dropped recorded in a history note, with the default caps confirmed or
