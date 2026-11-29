@@ -73,7 +73,9 @@ def test_ac47_a_chunker_that_asks_a_model_is_planned_and_asks_once(
     code, out, err = run("rank", corpus, "--yes", *flags)
     assert code == 0, err
     assert "chunker llm_boundaries" in out[: out.index("Step 1 of 4")] and "chunker.llm_boundaries" in out
-    assert "Chunk counts unknown before the run for llm_boundaries (they call a model)" in out
+    assert "the chunker step's time is unknown: no chunk count is known before the run" in out
+    assert "(llm_boundaries: they call a model or need a file fetched only after your yes)" in out
+    assert "At least" in out and "a lower bound" in out and "Up to" not in out
     asked = len([body for path, body in state.requests if path == "/api/chat"])
     code, _, err = run("rank", corpus, "--yes", *flags)
     assert code == 0, err
@@ -130,3 +132,26 @@ def test_cache_clear_forgets_the_kept_replies(
     assert code == 0 and "cache/chat" in out and not (project / ".ragcourt" / "cache" / "chat").exists()
     assert run("rank", corpus, "--yes", *FLAGS)[0] == 0
     assert rewrite_calls(state) == 2 * first  # every rewrite asked again
+
+
+def test_the_plan_says_which_counts_it_does_not_know(
+    rank_project: tuple[Path, FakeOllamaState], corpus: Path, run: Run
+) -> None:
+    flags = (
+        "--embedders",
+        "fake-embed",
+        "--chunkers",
+        "recursive:size=200,overlap=20;llm_boundaries",
+        "--retrievers",
+        "dense",
+        "--rerankers",
+        "none",
+        "--budget-minutes",
+        "500",
+    )
+    code, out, err = run("rank", corpus, "--yes", *flags)
+    assert code == 0, err
+    plan = out[: out.index("Step 1 of 4")]
+    assert "estimated: the chunk counts of llm_boundaries are not known before the run" in plan
+    assert "take them as the mean of the others" in plan and "Up to" not in plan
+    assert "The time budget is checked against this partial estimate" in plan

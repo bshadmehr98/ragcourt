@@ -37,7 +37,13 @@ from ragcourt.flows.run_plan import (
 from ragcourt.flows.search_steps import Questions, Say, SearchState, draws, guard, pipeline_step, step_search
 from ragcourt.flows.stage_inputs import chat_stages
 from ragcourt.io import run_files
-from ragcourt.io.plan_output import chat_stages_text, downloads_text, plan_text, prefixes_text
+from ragcourt.io.plan_output import (
+    chat_stages_text,
+    downloads_text,
+    partial_budget_note,
+    plan_text,
+    prefixes_text,
+)
 from ragcourt.io.project import Project
 from ragcourt.stages.specs import calls_a_model, parse_spec, takes
 from ragcourt.types import Corpus
@@ -57,17 +63,7 @@ def run_rank(project: Project, corpus: Corpus, options: RankOptions, say: Say) -
     plan, guess = make_plan(project, corpus, options, candidates, counts)
     say(plan_text(plan, guess))
     in_process = _say_models(project, candidates, say, guess.stage_calls)
-    minutes, dollars = budgets(project, options)
-    bounded = None not in counts.values() and not _embeds_more(candidates)
-    cost = estimated_cost(project, candidates.embedders, _texts(evaluator, candidates), bounded=bounded)
-    say(
-        "Estimated cost: unknown (an endpoint has no price, or a stage embeds texts not counted before "
-        "the run)."
-        if cost is None
-        else f"Estimated cost: at most ${cost:.2f}."
-    )
-    check_budget(minutes, guess.minutes, "the whole run")
-    check_cost(dollars, cost)
+    minutes, cost = _check_spending(evaluator, options, candidates, (guess, counts), say)
     if not ready_to_go(project, yes=options.yes, minutes=guess.minutes, cost=cost):
         say("Not started. Run again with --yes to start without asking.")
         return None
@@ -82,6 +78,32 @@ def run_rank(project: Project, corpus: Corpus, options: RankOptions, say: Say) -
     evaluator = _evaluator(project, corpus, options, questions, folder, evaluator)
     options = replace(options, budget_minutes=minutes)  # the configured budget holds in every step
     return _search(evaluator, candidates, (plan, guess), options, (say, started))
+
+
+def _check_spending(
+    evaluator: Evaluator,
+    options: RankOptions,
+    candidates: Candidates,
+    planned: tuple[Estimate, dict[str, int | None]],
+    say: Say,
+) -> tuple[float | None, float | None]:
+    """The cost, said, and both budgets checked before the run; returns the time budget and the cost."""
+    guess, counts = planned
+    project = evaluator.project
+    minutes, dollars = budgets(project, options)
+    bounded = None not in counts.values() and not _embeds_more(candidates)
+    cost = estimated_cost(project, candidates.embedders, _texts(evaluator, candidates), bounded=bounded)
+    say(
+        "Estimated cost: unknown (an endpoint has no price, or a stage embeds texts not counted before "
+        "the run)."
+        if cost is None
+        else f"Estimated cost: at most ${cost:.2f}."
+    )
+    if minutes is not None and None in counts.values():
+        say(partial_budget_note())
+    check_budget(minutes, guess.minutes, "the whole run")
+    check_cost(dollars, cost)
+    return minutes, cost
 
 
 def _say_models(project: Project, candidates: Candidates, say: Say, calls: int) -> list[LocalModel]:

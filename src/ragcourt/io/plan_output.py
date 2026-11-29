@@ -27,24 +27,46 @@ def plan_text(plan: dict[str, Any], guess: Any) -> str:
         "",
     ]
     lines.append(table(["step", "what"], steps))
-    lines.append(
-        f"\nAbout {plural(max(1, round(guess.minutes)), 'minute')}, estimated from measured speeds "
-        "(less with a warm cache)."
-    )
-    if not plan.get("no_search"):
-        calls = f"{guess.embed_texts} texts to embed and {guess.rerank_calls} reranking calls"
-        lines.append(f"Up to {calls}. Local models cost nothing.")
-    unknown = [name for name, count in plan["chunks"].items() if count is None]
-    if unknown:
-        lines.append(
-            f"Chunk counts unknown before the run for {', '.join(unknown)} (they call a model); the estimate "
-            "takes the mean of the others."
-        )
+    lines += _size_lines(plan, guess)
     if plan.get("pipeline"):
         lines += ["", pipeline_note(plan["pipeline"])]
     if plan.get("quick"):
         lines += ["", quick_note(plan["quick"])]
     return "\n".join(lines)
+
+
+UNCOUNTED = "they call a model or need a file fetched only after your yes"
+
+
+def _size_lines(plan: dict[str, Any], guess: Any) -> list[str]:
+    """How long and how much: said as an upper bound only when every chunk count is known (change 0007)."""
+    minutes = plural(max(1, round(guess.minutes)), "minute")
+    counts = list(plan["chunks"].values())
+    unknown = [name for name, count in plan["chunks"].items() if count is None]
+    work = f"{guess.embed_texts} texts to embed and {guess.rerank_calls} reranking calls"
+    if not unknown:
+        lines = [f"\nAbout {minutes}, estimated from measured speeds (less with a warm cache)."]
+        return lines if plan.get("no_search") else [*lines, f"Up to {work}. Local models cost nothing."]
+    names = ", ".join(unknown)
+    if len(unknown) == len(counts):
+        return [
+            f"\nAbout {minutes} for the steps that can be counted; the chunker step's time is unknown: no "
+            f"chunk count is known before the run ({names}: {UNCOUNTED}).",
+            f"At least {work}, a lower bound. Local models cost nothing.",
+        ]
+    return [
+        f"\nAbout {minutes}, estimated: the chunk counts of {names} are not known before the run "
+        f"({UNCOUNTED}), so the time and the {work} take them as the mean of the others.",
+        "Local models cost nothing.",
+    ]
+
+
+def partial_budget_note() -> str:
+    """Said when --budget-minutes is checked against an estimate with unknown chunk counts."""
+    return (
+        "The time budget is checked against this partial estimate: a chunker whose chunks cannot be counted "
+        "before the run may take longer than it says."
+    )
 
 
 def quick_note(quick: dict[str, Any]) -> str:

@@ -297,8 +297,11 @@ and costs nothing. Answering no prints `Not started.` and exits 0.
    what a quick look can and cannot tell and how long the full run would still take.
 2. `Estimated cost: at most $X.XX.`, or `unknown` when an endpoint has no price, or when a priced endpoint
    embedder would embed texts not counted before the run (a chunker that calls a model, the children of
-   `parent_child`, the passages of `hyde`). Chunkers that call a model are not run before the plan: their
-   chunk counts are said to be unknown, and the estimate takes the mean of the others.
+   `parent_child`, the passages of `hyde`). Chunkers that call a model (or need a file fetched only after your
+   yes, as `langchain.token` may) are not run before the plan: their chunk counts are said to be unknown,
+   the estimate takes the mean of the others and says so (no "Up to"), and when no count is known the
+   chunker step's time is unknown and the rest is a lower bound. `--budget-minutes` is then checked against
+   that partial estimate, which the plan says.
 3. When questions are still to be written: the writer and judge table, the judge paragraph and its
    self-test (as `questions` prints them), then the progress lines.
 4. Per step, `Step N of 4: …`, then the leaderboard on held-out questions: each pipeline's overall mean

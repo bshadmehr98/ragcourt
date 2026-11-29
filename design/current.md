@@ -753,7 +753,9 @@ tokens to embed after the cache, the number of chat and judge calls, and an esti
 time from a calibration call (one small batch per endpoint, timed) or from the last run's timing; cost from
 the configured prices, or `unknown` (also when a priced endpoint embedder would embed texts not counted
 before the run: a chunker that calls a model, which is not run before the plan and whose chunk count is
-shown as unknown, or a retriever's children or passages). `--budget-usd` and `--budget-minutes` stop the run before a step
+shown as unknown, or a retriever's children or passages). With an unknown count the time and the texts are
+said to be estimated from the other counts (a lower bound when none is known), and the time budget is
+checked against that partial estimate, which the plan says. `--budget-usd` and `--budget-minutes` stop the run before a step
 that would exceed them: the steps done are reported, the step not run is named, and nothing is presented
 as complete. A quick look (§6.8) says in the plan what it cannot tell and what the full run would still take.
 Without `--yes`, the first run in a project, and any run estimated over one minute or over
