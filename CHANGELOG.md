@@ -44,6 +44,10 @@ design changed is in [`design/changes/`](design/changes/).
 - The HTML report (step 7) and `ragcourt report`; doctor (step 8) with approval by hash and an isolated run.
 - Documentation and twelve offline examples (step 9), and `tutorial/`: RAG retrieval and ragcourt from
   zero, including the real runs, with a quick tour in the README.
+- Tutorial chapter 26 gains ten documentation sets run overnight with every setting at its default
+  (Prometheus, pandas, scikit-learn, the Rust book, Kubernetes, React, Django, Redis, Docker and the
+  Python standard library): the corpora, a table per run, what held across all ten, what not to read into
+  them, and the problems in ragcourt they found.
 - HTML pages keep only their marked main content and drop navigation (D-040).
 - Embedders return token counts with their vectors and know questions from chunks (D-041, D-042).
 
