@@ -23,7 +23,6 @@ CATALOG = STAGES_FOLDER / "catalog.toml"
 SMOKE_RUNS = STAGES_FOLDER / "smoke_runs.jsonl"
 DEMO_RESULTS = STAGES_FOLDER.parent / "demo" / "results.json"
 BOUND = re.compile(r"^([A-Za-z0-9_.\-]+)\s*>=\s*([0-9][^,;\s]*).*extra\s*==\s*['\"]([a-z0-9_\-]+)['\"]")
-KIND_ORDER = ("chunker", "embedder", "retriever", "reranker", "model")
 
 
 def catalog_entries(path: Path = CATALOG) -> list[Entry]:

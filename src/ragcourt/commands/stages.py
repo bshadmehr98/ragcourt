@@ -18,7 +18,8 @@ from ragcourt.io.terminal import for_people, table
 
 NAME = "stages"
 HELP = "list the built-in stages with their tier, needs, licence and level"
-KINDS = ("chunker", "embedder", "retriever", "reranker", "model")
+STAGE_KINDS = ("chunker", "embedder", "retriever", "reranker")
+KINDS = (*STAGE_KINDS, "model")
 
 
 def register(add_parser: AddParser, common: argparse.ArgumentParser) -> None:
@@ -48,7 +49,7 @@ def run(args: argparse.Namespace) -> int:
 
 def _own_stages(project: Project, only: str | None) -> list[list[str]]:
     rows: list[list[str]] = []
-    for kind in KINDS[:4]:
+    for kind in STAGE_KINDS:
         if only in (None, kind):
             rows += [
                 [kind, name, Path(stages.find(kind, name).file).name]

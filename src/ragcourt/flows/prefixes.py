@@ -1,8 +1,9 @@
 """The prefixes each candidate embedder puts before questions and chunks, for the plan (D-042, 0007).
 
 Read from the documented tables of the ``ollama`` and ``st`` embedders without building either, so the plan
-names them before any model is called or loaded. A spec that sets ``query_prefix`` or
-``document_prefix`` shows what it set.
+names them before any model is called or loaded. Only these two stages are read: an ``endpoint`` embedder
+has no table (its spec sets its prefixes), and an embedder of your own is not shown. A spec that sets
+``query_prefix`` or ``document_prefix`` shows what it set.
 """
 
 from __future__ import annotations

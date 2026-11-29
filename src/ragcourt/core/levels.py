@@ -32,13 +32,3 @@ def level(entry: Entry, runs: list[SmokeRun], measured: set[tuple[str, str]], lo
     latest = max(run.date for run in passing)
     devices = sorted({run.device for run in passing})
     return f"smoke-tested {latest} ({', '.join(devices)})"
-
-
-def counts(entries: list[Entry], levels: list[str]) -> dict[str, int]:
-    """How many stages of each kind, and how many are smoke-tested or measured."""
-    totals: dict[str, int] = {}
-    for entry in entries:
-        totals[entry.kind] = totals.get(entry.kind, 0) + 1
-    totals["smoke-tested"] = sum(1 for text in levels if text.startswith("smoke-tested"))
-    totals["measured"] = sum(1 for text in levels if text.startswith("measured"))
-    return totals
