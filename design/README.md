@@ -56,6 +56,7 @@ Answer generation and judging answers, vector databases, images, audio, video, a
 |---|---|
 | [`current.md`](current.md) | the design as it stands: concepts, rules, the guarantees the tests check, what is implemented |
 | [`changes/0001-initial-design.md`](changes/0001-initial-design.md) | the first design, from the owner's brief (implemented), with its build order |
+| [`changes/`](changes/) | every later change, one record each with its status: [0002](changes/0002-established-packages.md) established packages (proposed), [0003](changes/0003-demo-and-readme.md) the demo, [0004](changes/0004-quick-look.md) `rank --quick`, [0005](changes/0005-pdf.md) PDF, [0006](changes/0006-your-own-pipeline.md) your own pipeline (implemented); 0007 more stages (accepted, on its own branch); [0008](changes/0008-embedded-text-differs.md) the text embedded may differ from the span (proposed); [0009](changes/0009-when-dev-and-held-out-disagree.md) when dev and held-out questions disagree (accepted); [0010](changes/0010-model-call-limits.md) limits on every model call (proposed) |
 | [`history/0001-owner-brief.md`](history/0001-owner-brief.md) | the owner's brief, word for word |
 | [`history/0000-research.md`](history/0000-research.md) | what exists already (AutoRAG, Chroma's chunking study, chunkvet, ragblame, Ragas and others), the name checks, what is still to research |
 | [`history/0002-local-models.md`](history/0002-local-models.md) | local models measured on the owner's machine: embedders, question writers, judges, the first-minute estimate |
