@@ -597,11 +597,12 @@ is listed as **also seen**. A miss always gets exactly one cause.
 | `chunker.too_small` | the quote is longer than the chunker's largest chunk | quote and chunk sizes in tokens |
 | `chunker.split` | the quote is cut across a chunk boundary | the boundary on the text, the words each side |
 | `chunker.dropped` | part of the quote is in no chunk at all | the characters no chunk covers |
-| `chunker.over_limit` | a chunk holds the quote, but the quote lies past the embedder's input limit inside it, so the embedder never read it | the quote's token position, the limit (measured, §4.3) |
+| `chunker.over_limit` | a chunk holds the quote, but the quote lies past the embedder's input limit inside it, so the embedder never read it (not for `bm25`, `sparse` or `parent_child`, which embeds the children) | the quote's token position, the limit (measured, §4.3) |
 | `chunker.diluted` | a chunk holds the quote, but the quote embedded on its own would reach the top 50 while the chunk does not: the answer is drowned in a long or mixed chunk | similarity of query to quote, to chunk, and of the 50th result |
 
 **Stage `embedder`: the chunk is clean, but the embedding model does not bring it into the top 50**
-(with a dense or hybrid retriever).
+(with a dense or hybrid retriever). Only when the retriever, or a wrapper's base, searches by vectors, and
+a wrapper's base did not find the chunk itself (D-073): otherwise the loss is the retriever's.
 
 | Mechanism | Holds when | Evidence shown |
 |---|---|---|
@@ -613,8 +614,8 @@ is listed as **also seen**. A miss always gets exactly one cause.
 
 | Mechanism | Holds when | Evidence shown |
 |---|---|---|
-| `retriever.rewrite` | the retriever is `multi_query` or `hyde`; its base with the question itself puts the chunk in the top 50 and the rewritten search does not (change 0007) | the base's rank; the rewritten texts |
-| `retriever.child_split` | the retriever is `parent_child`; no child of the chunk holds the whole quote, and the base on whole chunks finds the chunk (change 0007) | the base's rank |
+| `retriever.rewrite` | the retriever is `multi_query` or `hyde`; its base with the question itself puts the chunk in the top 50 and the rewritten search does not, whatever else holds (change 0007, D-073) | the base's rank; the rewritten texts |
+| `retriever.child_split` | the retriever is `parent_child`; the base on whole chunks finds the chunk and the search over its children does not, whether or not a child holds the whole quote (change 0007, D-073) | the base's rank; whether a child holds the quote |
 | `retriever.keyword_only` | the retriever is `bm25`, it misses the chunk, and dense search with a measured embedder finds it | both ranks |
 | `retriever.sparse_only` | the retriever is `sparse`, it misses the chunk, and dense search with a measured embedder finds it (change 0007) | both ranks |
 | `retriever.fusion` | the retriever is `hybrid`, one of its two lists has the chunk in the top 50, and the fused list does not | the rank in each list and after fusion |

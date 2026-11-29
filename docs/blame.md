@@ -35,7 +35,9 @@ has exactly one cause.
 | `chunker.over_limit` | the chunk exists, and the quote ends past the embedder's input limit inside it (not for `bm25` or `sparse`) | the quote's last token position in its chunk, and the limit | a smaller chunk size, or an embedder with a longer input limit |
 | `chunker.diluted` | the chunk exists and was not retrieved (not `bm25` or `sparse`), but the quote embedded **alone** scores at least as high as the last retrieved chunk | the chunk's size | a smaller or section-aware chunker |
 
-**Stage `embedder`: the chunk exists, and dense or hybrid search did not retrieve it**
+**Stage `embedder`: the chunk exists, and dense or hybrid search did not retrieve it** (only when the
+retriever, or a wrapper's base, searches by vectors, and a wrapper's base did not find the chunk itself:
+otherwise the loss is the wrapper's own cause below)
 
 | Cause | Holds when | Evidence | Fix it suggests |
 |---|---|---|---|
@@ -47,8 +49,8 @@ has exactly one cause.
 
 | Cause | Holds when | Evidence | Fix it suggests |
 |---|---|---|---|
-| `retriever.rewrite` | the retriever is `multi_query` or `hyde`, it misses the chunk, and its base retriever with the question itself retrieves it | the base's rank, and what was searched instead | the base retriever, without the rewriting |
-| `retriever.child_split` | the retriever is `parent_child`, it misses the chunk, no child of the chunk holds the whole quote, and the base on whole chunks retrieves it | the base's rank | a larger `child_size`, or the base on whole chunks |
+| `retriever.rewrite` | the retriever is `multi_query` or `hyde`, it misses the chunk, and its base retriever with the question itself retrieves it (whatever else holds) | the base's rank, and what was searched instead | the base retriever, without the rewriting |
+| `retriever.child_split` | the retriever is `parent_child`, it misses the chunk, and the base on whole chunks retrieves it (whether or not a child holds the whole quote) | the base's rank, and whether a child holds the quote | a larger `child_size`, or the base on whole chunks |
 | `retriever.keyword_only` | the retriever is `bm25`, it misses the chunk, and dense search (with the chosen embedder, or one of step 1) retrieves it | dense search's rank | dense or hybrid retrieval |
 | `retriever.sparse_only` | the retriever is `sparse`, it misses the chunk, and dense search (with the chosen embedder, or one of step 1) retrieves it | dense search's rank | dense or hybrid retrieval |
 | `retriever.fusion` | the retriever is `hybrid`, it misses the chunk, and its dense or its BM25 half retrieves it | both halves' ranks | other fusion weights, or the half that finds it |

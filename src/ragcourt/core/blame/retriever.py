@@ -22,12 +22,17 @@ def rewrite(facts: Facts) -> str | None:
 
 
 def child_split(facts: Facts) -> str | None:
-    """parent_child: no child of the chunk holds the whole quote, and the base on whole chunks finds it."""
-    if facts.retriever != "parent_child" or not _lost(facts) or facts.child_holds is not False:
+    """parent_child: the base on whole chunks finds the chunk and the search over its children does not;
+    the evidence says whether a child holds the whole quote (D-073)."""
+    if facts.retriever != "parent_child" or not _lost(facts) or facts.base_rank is None:
         return None
-    if facts.base_rank is None:
-        return None
-    return f"no child of the chunk holds the whole quote; the base on whole chunks ranks it {facts.base_rank}"
+    if facts.child_holds is False:
+        found = f"the base on whole chunks ranks it {facts.base_rank}"
+        return f"no child of the chunk holds the whole quote; {found}"
+    return (
+        f"the base on whole chunks ranks it {facts.base_rank}; the search over its children does not "
+        "retrieve it, though one child holds the whole quote"
+    )
 
 
 def _where_dense_finds(facts: Facts) -> str | None:
@@ -39,8 +44,9 @@ def _where_dense_finds(facts: Facts) -> str | None:
 
 
 def keyword_only(facts: Facts) -> str | None:
-    """The retriever is BM25, it misses the chunk, and dense search finds it."""
-    where = _where_dense_finds(facts) if facts.retriever == "bm25" and _lost(facts) else None
+    """The retriever (or a wrapper's base) is BM25, it misses the chunk, and dense search finds it."""
+    lexical = facts.retriever == "bm25" or facts.base == "bm25"  # a wrapper over bm25 searches as it does
+    where = _where_dense_finds(facts) if lexical and _lost(facts) and facts.base_rank is None else None
     return f"BM25 does not retrieve the chunk; {where}" if where else None
 
 

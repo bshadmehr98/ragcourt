@@ -122,3 +122,26 @@ def test_ac48_sparse_only_when_the_sparse_encoder_misses_what_dense_finds(  # no
     code, _, err = run("rank", docs, *flags("sparse", mine))
     assert code == 0, err
     assert ("retriever.sparse_only" in causes(project)) is expected
+
+
+@pytest.mark.parametrize(
+    ("child", "holds"), [("sentence,child_size=6", False), ("recursive,child_size=200", True)]
+)
+def test_ac48_a_child_search_that_loses_a_chunk_whole_chunks_find_is_child_split(
+    child: str, holds: bool, tmp_path: Path
+) -> None:
+    """Measured by the probes of a real evaluator: whether a child holds the quote or not, the child search
+    lost what the base on whole chunks finds, so the cause is the wrapper's (D-073); the evidence says which."""
+    from dataclasses import replace
+
+    from ragcourt.core.blame import cause
+    from ragcourt.flows.probes import Prober
+    from ragcourt.types.results import PipelineSpec
+    from tests.unit.test_probes_0007 import evaluator
+
+    built = evaluator(tmp_path)
+    spec = PipelineSpec("paragraph:size=200", "fake", f"parent_child:child={child}", "none")
+    facts = Prober(built, spec, []).facts(built.questions[0], built.evaluate(spec).results["q1"], frozenset())
+    mechanism, evidence, _ = cause(replace(facts, retrieved=(), final=()))
+    assert mechanism == "retriever.child_split" and facts.child_holds is holds
+    assert ("one child holds the whole quote" in evidence) is holds

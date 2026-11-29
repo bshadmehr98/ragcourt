@@ -76,7 +76,7 @@ NEAR_MISSES = {
     "embedder.distracted": {"twin_chunks": frozenset({5})},
     "embedder.meaning": {"quote_alone_reaches": True},
     "retriever.rewrite": {"retriever": "hyde"},
-    "retriever.child_split": {"retriever": "parent_child", "child_holds": True, "base_rank": 3},
+    "retriever.child_split": {"retriever": "parent_child", "child_holds": False, "base_rank": None},
     "retriever.keyword_only": {"retriever": "bm25"},
     "retriever.sparse_only": {"retriever": "sparse"},
     "retriever.fusion": {"retriever": "hybrid"},
@@ -229,8 +229,7 @@ def test_a_wrapper_whose_base_finds_the_chunk_is_not_the_embedder_s_fault() -> N
     assert evidence == (
         "the base with the question ranks it 2; the rewritten search does not (it searched: how retries work)"
     )
-    lexical = [name for name, _ in mechanisms_holding(facts(retriever="hyde", base="bm25"))]
-    assert not [name for name in lexical if name.startswith("embedder.")]  # a lexical base: no embedder
+    assert cause(facts(retriever="hyde", base="bm25")) == cause(facts(retriever="bm25"))  # as plain bm25
     assert cause(facts(retriever="hyde", base="dense"))[0] == "embedder.meaning"  # the base missed it too
 
 
@@ -246,3 +245,35 @@ def test_the_evidence_of_each_new_mechanism() -> None:
     )
     unsplit = facts(retriever="parent_child", child_holds=False, base_rank=None)
     assert "retriever.child_split" not in [name for name, _ in mechanisms_holding(unsplit)]
+
+
+def test_a_wrapper_over_bm25_is_blamed_as_bm25_is() -> None:
+    nothing = cause(facts(retriever="hyde", base="bm25"))
+    assert (
+        nothing
+        == cause(facts(retriever="bm25"))
+        == (
+            "embedder.meaning",
+            "no stage of this run retrieves the chunk that holds the quote",  # true: no probe found it
+            (),
+        )
+    )
+    found = cause(facts(retriever="multi_query", base="bm25", dense_rank=4))
+    assert found[0] == cause(facts(retriever="bm25", dense_rank=4))[0] == "retriever.keyword_only"
+
+
+def test_a_child_search_that_loses_a_chunk_whole_chunks_find_is_child_split() -> None:
+    held = facts(retriever="parent_child", base="dense", child_holds=True, base_rank=3)
+    mechanism, evidence, _ = cause(held)
+    assert mechanism == "retriever.child_split"
+    assert evidence == (
+        "the base on whole chunks ranks it 3; the search over its children does not retrieve it, though one "
+        "child holds the whole quote"
+    )
+
+
+def test_over_limit_is_not_blamed_on_parent_child() -> None:
+    names = [
+        name for name, _ in mechanisms_holding(facts(retriever="parent_child", limit=10, quote_end_tokens=12))
+    ]
+    assert "chunker.over_limit" not in names

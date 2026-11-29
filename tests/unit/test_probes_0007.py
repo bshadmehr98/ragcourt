@@ -66,5 +66,7 @@ def test_child_split_is_the_cause_when_the_wrapper_lost_it(tmp_path: Path) -> No
     facts = Prober(built, spec, []).facts(built.questions[0], built.evaluate(spec).results["q1"], frozenset())
     lost = replace(facts, retrieved=(), final=())  # the wrapper did not return the chunk
     assert cause(lost)[0] == "retriever.child_split"
-    kept = replace(lost, child_holds=True)  # near miss: a child holds the whole quote
-    assert cause(kept)[0] != "retriever.child_split"
+    held = replace(lost, child_holds=True)  # a child holds the quote: still the child search's loss
+    assert cause(held)[0] == "retriever.child_split" and "one child holds the whole quote" in cause(held)[1]
+    unfound = replace(lost, base_rank=None)  # near miss: whole chunks do not find it either
+    assert cause(unfound)[0] != "retriever.child_split"

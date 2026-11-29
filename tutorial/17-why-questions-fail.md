@@ -57,7 +57,7 @@ printed as `also seen`. "The chunk" is the chunk that holds the whole quote.
 | Cause | What happened | Typical fix |
 |---|---|---|
 | `retriever.rewrite` | `multi_query` or `hyde`: the plain question finds it, the rewritten one does not | the base retriever, without the rewriting |
-| `retriever.child_split` | `parent_child`: no small child holds the whole quote, though the whole chunk would be found | larger children, or the base on whole chunks |
+| `retriever.child_split` | `parent_child`: the whole chunk would be found, the search over its small children does not find it (the evidence says whether one child holds the whole quote) | larger children, or the base on whole chunks |
 | `retriever.keyword_only` | BM25 misses it, dense search finds it | `dense` or `hybrid` |
 | `retriever.sparse_only` | the sparse encoder misses it, dense search finds it | `dense` or `hybrid` |
 | `retriever.fusion` | one half of hybrid finds it, the merged list does not | other hybrid weights, or one half alone |

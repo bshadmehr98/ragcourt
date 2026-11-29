@@ -897,6 +897,12 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
      uses no embedding model, or when a wrapper's base found the chunk (`Facts.embedder_blamable`), so
      `retriever.rewrite` and `retriever.child_split` are the cause of their planted cases, not
      `embedder.meaning`.
+     When a wrapper's base found the chunk and the wrapper lost it, the miss is the wrapper's own
+     mechanism, so no fallback blames the embedder with untrue evidence: `retriever.rewrite` for `hyde` and
+     `multi_query` whatever else holds, `retriever.child_split` for `parent_child` whether or not a child
+     holds the whole quote (the evidence says which), `ranking.diversified` for `mmr`. A wrapper over
+     `bm25` is blamed as `bm25` is (`retriever.keyword_only`). `chunker.over_limit` is not computed for
+     `parent_child`, which embeds the children, not the chunk.
   2. **A base is `dense`, `bm25` or `hybrid`**, refused before the plan otherwise: a base that runs a
      model would never be listed or asked about.
   3. **Every file a run would fetch is asked about:** the `st` model a `semantic` chunker names, and

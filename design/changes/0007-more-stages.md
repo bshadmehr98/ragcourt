@@ -277,8 +277,8 @@ All computed from ranks the run already has, or from one extra search with the b
 
 | Mechanism | Stage, placed | Holds when | Evidence | Fix |
 |---|---|---|---|---|
-| `retriever.rewrite` | retriever, first | the retriever is `multi_query` or `hyde`; its base with the original question puts the chunk in the top 50 and the wrapper does not | both ranks; the rewritten text | the base retriever (measured in the same step, so `confirmed`) |
-| `retriever.child_split` | retriever, after `rewrite` | the retriever is `parent_child`; no child holds the whole quote, and the base on whole chunks finds the chunk | the child boundary on the text; both ranks | a larger `child_size`, or the base |
+| `retriever.rewrite` | retriever, first | the retriever is `multi_query` or `hyde`; its base with the original question puts the chunk in the top 50 and the wrapper does not, whatever else holds (as built, D-073) | both ranks; the rewritten text | the base retriever (measured in the same step, so `confirmed`) |
+| `retriever.child_split` | retriever, after `rewrite` | the retriever is `parent_child`; the base on whole chunks finds the chunk and the child search does not, whether or not a child holds the whole quote (as built, D-073) | the base's rank; whether a child holds the quote | a larger `child_size`, or the base |
 | `retriever.sparse_only` | retriever, beside `keyword_only` | the retriever is `sparse`, it misses, and dense with a measured embedder finds it | both ranks | the measured retriever that finds it |
 | `ranking.diversified` | ranking, before `not_rescued` | the retriever is `mmr`; the chunk is in the base's top k and below k after MMR | both ranks; the chunks MMR preferred | a higher `lambda`, or the base |
 

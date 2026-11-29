@@ -45,7 +45,8 @@ def over_limit(facts: Facts) -> str | None:
     """A chunk holds the quote, but the quote lies past the embedder's input limit inside it."""
     if facts.hit is None or facts.limit is None or facts.quote_end_tokens is None:
         return None
-    if facts.quote_end_tokens >= facts.limit and facts.retriever not in LEXICAL and facts.base not in LEXICAL:
+    read_whole = facts.retriever not in (*LEXICAL, "parent_child") and facts.base not in LEXICAL
+    if facts.quote_end_tokens >= facts.limit and read_whole:  # parent_child embeds children, not the chunk
         return (
             f"the quote ends at token {facts.quote_end_tokens} of its chunk; the embedder reads {facts.limit}"
         )
