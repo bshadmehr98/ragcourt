@@ -30,34 +30,24 @@ def child_split(facts: Facts) -> str | None:
     return f"no child of the chunk holds the whole quote; the base on whole chunks ranks it {facts.base_rank}"
 
 
+def _where_dense_finds(facts: Facts) -> str | None:
+    """Where dense search finds the chunk: with the chosen embedder, else with one of step 1; or None."""
+    if facts.dense_rank:
+        return f"dense search ranks it {facts.dense_rank}"
+    finders = [(name, rank) for name, rank in facts.other_embedders.items() if rank is not None]
+    return f"dense search with {finders[0][0]} ranks it {finders[0][1]}" if finders else None
+
+
 def keyword_only(facts: Facts) -> str | None:
     """The retriever is BM25, it misses the chunk, and dense search finds it."""
-    if facts.retriever != "bm25" or not _lost(facts):
-        return None
-    finders = [(name, rank) for name, rank in facts.other_embedders.items() if rank is not None]
-    if facts.dense_rank is None and not finders:
-        return None
-    where = (
-        f"dense search ranks it {facts.dense_rank}"
-        if facts.dense_rank
-        else f"dense search with {finders[0][0]} ranks it {finders[0][1]}"
-    )
-    return f"BM25 does not retrieve the chunk; {where}"
+    where = _where_dense_finds(facts) if facts.retriever == "bm25" and _lost(facts) else None
+    return f"BM25 does not retrieve the chunk; {where}" if where else None
 
 
 def sparse_only(facts: Facts) -> str | None:
-    """The retriever is ``sparse``, it misses the chunk, and dense search with an embedder finds it."""
-    if facts.retriever != "sparse" or not _lost(facts):
-        return None
-    finders = [(name, rank) for name, rank in facts.other_embedders.items() if rank is not None]
-    if facts.dense_rank is None and not finders:
-        return None
-    where = (
-        f"dense search ranks it {facts.dense_rank}"
-        if facts.dense_rank
-        else f"{finders[0][0]} ranks it {finders[0][1]}"
-    )
-    return f"the sparse encoder does not retrieve the chunk; {where}"
+    """The retriever is ``sparse``, it misses the chunk, and dense search finds it."""
+    where = _where_dense_finds(facts) if facts.retriever == "sparse" and _lost(facts) else None
+    return f"the sparse encoder does not retrieve the chunk; {where}" if where else None
 
 
 def fusion(facts: Facts) -> str | None:

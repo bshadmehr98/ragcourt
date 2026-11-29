@@ -14,10 +14,10 @@ from ragcourt.core.audit import duplicate_near
 from ragcourt.core.blame.facts import Facts
 from ragcourt.core.relevance import is_hit
 from ragcourt.flows.evaluate import Evaluator
-from ragcourt.stages.retrievers.dense import dot, unit
 from ragcourt.stages.retrievers.parent_child import children
+from ragcourt.stages.scoring import dot, unit
 from ragcourt.stages.specs import default_of, parse_spec
-from ragcourt.stages.wrappers import is_wrapper
+from ragcourt.stages.wrappers import check_base, is_wrapper
 from ragcourt.text_units import estimate_tokens
 from ragcourt.types import Chunk, Search
 from ragcourt.types.audit import AuditContext
@@ -59,6 +59,7 @@ class Prober:
             dense_rank=self._rank("dense", question, hit),
             bm25_rank=self._rank("bm25", question, hit),
             base_rank=self._base_rank(question, hit),
+            base=self._base(),
             rewrites=result.rewrites,
             child_holds=self._child_holds(chunks, question, hit),
             other_embedders=self._others(question),
@@ -127,13 +128,19 @@ class Prober:
         ]
         return ranked.index(hit) + 1 if hit in ranked else None
 
-    def _base_rank(self, question: Question, hit: int | None) -> int | None:
-        """The hit's rank by a wrapper retriever's base (``mmr:base=dense``), the wrapper left out."""
+    def _base(self) -> str:
+        """The chosen wrapper retriever's base (``mmr:base=dense`` gives ``dense``), or ""."""
         spec = parse_spec(self.chosen.retriever)
         if not is_wrapper(spec.name):
-            return None
+            return ""
         base = spec.kwargs().get("base", default_of(stages.find("retriever", spec.name).function, "base"))
-        return self._rank(str(base), question, hit)
+        check_base(str(base))
+        return str(base)
+
+    def _base_rank(self, question: Question, hit: int | None) -> int | None:
+        """The hit's rank by a wrapper retriever's base, the wrapper left out."""
+        base = self._base()
+        return self._rank(base, question, hit) if base else None
 
     def _child_holds(self, chunks: list[Chunk], question: Question, hit: int | None) -> bool | None:
         """For ``parent_child``: whether one of the hit chunk's children holds the whole quote."""
@@ -142,7 +149,7 @@ class Prober:
             return None
         function = stages.find("retriever", spec.name).function
         child = str(spec.kwargs().get("child", default_of(function, "child")))
-        size = int(spec.kwargs().get("child_size", default_of(function, "child_size")) or 128)
+        size = int(str(spec.kwargs().get("child_size", default_of(function, "child_size"))))
         return any(question.quote in piece for piece in children(chunks[hit].text, child, size))
 
     def _others(self, question: Question) -> dict[str, int | None]:

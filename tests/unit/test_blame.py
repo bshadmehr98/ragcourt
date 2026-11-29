@@ -212,3 +212,37 @@ def test_your_pipeline_s_low_rank_and_last_resort_are_said_in_its_words() -> Non
     assert (mechanism, evidence) == ("ranking.not_rescued", "your pipeline returns it at rank 2, below k = 1")
     covered = [Chunk("d.md", 0, 0, 237, "")]  # one chunk covers it all, so no cut and nothing dropped
     assert cause(facts(external=True, chunks=covered, retrieved=(), final=()))[0] == "retrieval.not_found"
+
+
+NEW_IN_0007 = ["retriever.rewrite", "retriever.child_split", "retriever.sparse_only", "ranking.diversified"]
+
+
+@pytest.mark.parametrize("mechanism", NEW_IN_0007)
+def test_each_new_mechanism_is_the_cause_of_its_planted_case(mechanism: str) -> None:
+    assert cause(facts(**PLANTED[mechanism]))[0] == mechanism
+
+
+def test_a_wrapper_whose_base_finds_the_chunk_is_not_the_embedder_s_fault() -> None:
+    lost = facts(retriever="multi_query", base="dense", base_rank=2, rewrites=("how retries work",))
+    mechanism, evidence, _ = cause(lost)
+    assert mechanism == "retriever.rewrite"
+    assert evidence == (
+        "the base with the question ranks it 2; the rewritten search does not (it searched: how retries work)"
+    )
+    lexical = [name for name, _ in mechanisms_holding(facts(retriever="hyde", base="bm25"))]
+    assert not [name for name in lexical if name.startswith("embedder.")]  # a lexical base: no embedder
+    assert cause(facts(retriever="hyde", base="dense"))[0] == "embedder.meaning"  # the base missed it too
+
+
+def test_the_evidence_of_each_new_mechanism() -> None:
+    assert cause(facts(**PLANTED["retriever.child_split"]))[1] == (
+        "no child of the chunk holds the whole quote; the base on whole chunks ranks it 3"
+    )
+    assert cause(facts(retriever="sparse", other_embedders={"e5": 7}))[1] == (
+        "the sparse encoder does not retrieve the chunk; dense search with e5 ranks it 7"
+    )
+    assert cause(facts(**PLANTED["ranking.diversified"]))[1] == (
+        "rank 1 in the base list, 2 after MMR; it preferred chunks 0"
+    )
+    unsplit = facts(retriever="parent_child", child_holds=False, base_rank=None)
+    assert "retriever.child_split" not in [name for name, _ in mechanisms_holding(unsplit)]

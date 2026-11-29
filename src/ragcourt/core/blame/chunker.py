@@ -45,7 +45,7 @@ def over_limit(facts: Facts) -> str | None:
     """A chunk holds the quote, but the quote lies past the embedder's input limit inside it."""
     if facts.hit is None or facts.limit is None or facts.quote_end_tokens is None:
         return None
-    if facts.quote_end_tokens >= facts.limit and facts.retriever not in LEXICAL:
+    if facts.quote_end_tokens >= facts.limit and facts.retriever not in LEXICAL and facts.base not in LEXICAL:
         return (
             f"the quote ends at token {facts.quote_end_tokens} of its chunk; the embedder reads {facts.limit}"
         )
@@ -54,7 +54,7 @@ def over_limit(facts: Facts) -> str | None:
 
 def diluted(facts: Facts) -> str | None:
     """A chunk holds the quote, the quote alone would be retrieved, the chunk is not: drowned in its chunk."""
-    if facts.hit is None or facts.rank(facts.retrieved, facts.hit) is not None or facts.retriever in LEXICAL:
+    if facts.hit is None or facts.rank(facts.retrieved, facts.hit) is not None or not facts.embedder_blamable:
         return None
     if facts.quote_alone_reaches:
         size = facts.chunk_tokens[facts.hit]

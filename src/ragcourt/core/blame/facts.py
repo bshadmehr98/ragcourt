@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from ragcourt.core.relevance import is_hit
 from ragcourt.types import Chunk
 from ragcourt.types.questions import Question
+from ragcourt.types.results import LEXICAL
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,7 @@ class Facts:
     dense_rank: int | None = None  # the hit chunk's rank by dense search with the chosen embedder
     bm25_rank: int | None = None  # its rank by BM25 on the same chunks
     base_rank: int | None = None  # its rank by a wrapper retriever's base on the same chunks (0007)
+    base: str = ""  # a wrapper retriever's base, "" for any other retriever
     rewrites: tuple[str, ...] = ()  # what multi_query or hyde searched in the question's place
     child_holds: bool | None = None  # parent_child: whether a child of the hit chunk holds the quote
     other_embedders: dict[str, int | None] = field(default_factory=dict[str, int | None])
@@ -40,6 +42,14 @@ class Facts:
     twin_chunks: frozenset[int] = frozenset()
     external: bool = False  # a pipeline of the user's own: ragcourt sees its ranks, not its stages (0006)
     chunks_known: bool = True  # False for such a pipeline when it did not list its chunks
+
+    @property
+    def embedder_blamable(self) -> bool:
+        """False when no embedding model searched, or a wrapper's base found what the wrapper lost: then
+        the vectors are not what lost the chunk (change 0007)."""
+        if self.retriever in LEXICAL or self.base in LEXICAL:
+            return False
+        return self.base_rank is None
 
     @property
     def hit(self) -> int | None:
