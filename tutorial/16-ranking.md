@@ -64,7 +64,9 @@ At each step the best is **chosen on dev** questions and the **leaderboard** sho
 ## Reading a leaderboard
 
 From the recorded run `ragcourt demo` replays (real local models, 13 short documents, k = 1), the
-retriever step, trimmed to two kinds of question:
+retriever step. The board is trimmed here: of its five kinds of question only two columns are shown, and
+the lines under it for the other three kinds (too few to rank) and the smallest differences are left out;
+`ragcourt demo` prints it whole.
 
 ```text
 Leaderboard: retrievers (recall_at_budget, held-out)
