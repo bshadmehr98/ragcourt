@@ -8,6 +8,8 @@ design changed is in [`design/changes/`](design/changes/).
 
 ### Added
 
+- `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
+  scripts doctor's prompts without subclassing it; the doctor example and chapter 23 use it.
 - `ragcourt demo`: in under a minute, with no model and no network, a live audit of the bundled documents
   and a real run on them recorded with local models, labelled as recorded; the README now opens with its
   output ([design/changes/0003-demo-and-readme.md](design/changes/0003-demo-and-readme.md)).
