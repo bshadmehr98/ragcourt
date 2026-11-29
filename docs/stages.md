@@ -1,37 +1,143 @@
 # Stages
 
-A stage is one implementation of one of four kinds: a **chunker**, an **embedder**, a **retriever** or a
-**reranker** (design §7). Each is named, and its parameters are given after a colon:
-`recursive:size=256,overlap=32`. A misspelled parameter is an error that lists the right ones.
+A **stage** is one implementation of one of four kinds: a **chunker**, an **embedder**, a **retriever**
+or a **reranker**. A **pipeline** is one of each (no embedder for `bm25`). Every stage, built-in or yours,
+is a function registered in one registry under its kind and a name, and is written on the command line
+and in `ragcourt.toml` as a **spec**. A fifth kind, `pipeline`, is a whole retrieval system of your own
+that ragcourt only questions ([below](#your-own-pipeline)).
 
-## Built-in
+## Specs: a stage and its parameters
 
-| Kind | Name | Needs |
-|---|---|---|
-| chunker | `fixed` (windows of reference tokens, with overlap) | — |
-| chunker | `recursive` (paragraphs, sentences, lines, words, packed up to a size) | — |
-| chunker | `sentence` (whole sentences packed up to a size) | — |
-| chunker | `markdown` (one section per heading, heading kept, then `recursive` inside) | — |
-| chunker | `chonkie.token`, `chonkie.sentence`, `chonkie.recursive` | `pip install 'ragcourt[chonkie]'` |
-| chunker | `langchain.recursive`, `langchain.markdown` | `pip install 'ragcourt[langchain]'` |
-| embedder | `ollama` (any Ollama embedding model: write its name, e.g. `nomic-embed-text`) | Ollama |
-| embedder | `endpoint` (any `/embeddings`: `endpoint:NAME/MODEL`; `tokenizer=tiktoken:cl100k_base` counts exactly) | an endpoint (`[tokens]` for counts) |
-| embedder | `st` (sentence-transformers, in-process) | `pip install 'ragcourt[local]'` |
-| retriever | `dense` (cosine, exact, in memory) | an embedder |
-| retriever | `bm25` (pure Python) | — |
-| retriever | `hybrid` (reciprocal-rank fusion of `dense` and `bm25`; `k`, `dense_weight`, `bm25_weight`) | an embedder |
-| reranker | `none`, `llm` (a chat model orders the top 20), `endpoint` (a `/rerank` route) | a model for the last two |
-| reranker | `cross-encoder` (in-process) | `pip install 'ragcourt[local]'` |
+```text
+name
+name:key=value
+name:key=value,key=value
+```
 
-Chunk sizes of the native chunkers are in reference tokens (words and punctuation); the audit reports
-sizes in your embedder's own tokens.
+`recursive:size=256,overlap=32` is the chunker `recursive` called with `size=256, overlap=32`.
+
+- A value is read as an integer if it can be (`256`), else as a number (`0.5`), else `true` or `false`,
+  else as text (`qwen3:4b`, `endpoint:local/bge-reranker`). An empty value is empty text
+  (`query_prefix=`).
+- Only the first `:` separates the name; the parameters are split at every `,`, so a value cannot hold a
+  comma.
+- A parameter the stage does not take is an error that lists the ones it does take; so is a malformed
+  spec (`recursive:256`).
+- A parameter is any keyword argument of the stage's function that has a default. Arguments ragcourt
+  passes itself (a retriever's `chunks`, `vectors`, `embed_query`; a `client`; the `llm` reranker's
+  `prompt`) cannot be set.
+- A spec is written back in a fixed form (`recursive:size=256,overlap=32`), which is how it appears in
+  leaderboards and results.
+
+```python
+from ragcourt import ConfigError, stages
+from ragcourt.stages.specs import check_params, parse_spec
+
+stages.load_builtins()
+spec = parse_spec("recursive:size=256,overlap=32")
+assert (spec.name, spec.kwargs()) == ("recursive", {"size": 256, "overlap": 32})
+assert parse_spec("llm:model=qwen3:4b,top=10").kwargs() == {"model": "qwen3:4b", "top": 10}
+
+try:
+    check_params(stages.find("chunker", "recursive").function, parse_spec("recursive:sise=256"))
+except ConfigError as error:
+    message = str(error)
+assert "no parameter 'sise'" in message and "its parameters: overlap, size" in message
+```
+
+Names are letters, digits, `_`, `.` and `-`, starting with a letter or digit.
+
+## Chunkers
+
+A chunker takes a document's text and returns its chunks as strings, in order. Every string must be text
+of the document, unchanged: ragcourt finds where each one lies (exactly, else with runs of whitespace
+treated as equal), searching from just after the previous chunk's start, so overlapping and repeated text
+map in reading order. A chunk that is not found is a `ChunkNotInSource` error naming the chunker, the
+document and the chunk. Empty and whitespace-only strings are dropped and counted.
+
+The native chunkers count sizes in **reference tokens**: words (runs of letters, digits and `_`) and
+single punctuation marks, the same for every embedder. For all of them `size` must be a whole number
+from 1 and `overlap` from 0 to below `size`.
+
+| Spec | Parameters (default) | Cuts | Notes |
+|---|---|---|---|
+| `fixed` | `size` (256), `overlap` (32) | windows of `size` tokens; each starts `overlap` tokens before the previous one ended | blind to structure: cuts sentences, tables and code anywhere |
+| `recursive` | `size` (512), `overlap` (64) | at paragraph breaks, then sentence ends, then line breaks, then between tokens, until every piece fits; then packs neighbouring pieces up to `size` | a new chunk starts up to `overlap` tokens back, on a word |
+| `sentence` | `size` (256) | packs whole sentences up to `size` (a sentence never runs across a paragraph break) | a sentence is never cut, so one long sentence can pass `size`; no overlap |
+| `markdown` | `size` (512), `overlap` (64) | one section per heading (`#` lines and `===`/`---` underlined lines), the heading kept at its start; a section over `size` is cut like `recursive` | many small chunks when sections are short |
+| `chonkie.token` | `size` (512), `overlap` (64) | chonkie's `TokenChunker` | extra `chonkie`; sizes in chonkie's tokens |
+| `chonkie.sentence` | `size` (512), `overlap` (0) | chonkie's `SentenceChunker` | extra `chonkie` |
+| `chonkie.recursive` | `size` (512) | chonkie's `RecursiveChunker` | extra `chonkie` |
+| `langchain.recursive` | `size` (2000), `overlap` (200) | LangChain's `RecursiveCharacterTextSplitter` | extra `langchain`; sizes in **characters** |
+| `langchain.markdown` | `size` (2000), `overlap` (200) | LangChain's `MarkdownTextSplitter` | extra `langchain`; sizes in characters |
+
+A sentence ends at `.`, `!` or `?` (and any closing quotes or brackets) followed by whitespace.
+
+## Embedders
+
+An embedder is named in `[models] embedders`, `--embedders`, `--embedder`, or by its spec
+([models](models.md#model-names)).
+
+| Spec | Parameters (default) | Is | Needs |
+|---|---|---|---|
+| an Ollama model name (`nomic-embed-text`) | | the `ollama` stage with that model | Ollama |
+| `ollama` | `model` (`nomic-embed-text`), `query_prefix` and `document_prefix` (`auto`: the model's documented prefixes), `limit` (0: measured) | any Ollama embedding model; token counts measured by Ollama, one text per call; the limit in force measured once | Ollama |
+| `endpoint:NAME/MODEL` | | the `endpoint` stage: any OpenAI-compatible `/embeddings` | an endpoint |
+| `st` | `model` (`sentence-transformers/all-MiniLM-L6-v2`) | a sentence-transformers model in-process (downloaded by that library on first use); counts from its tokenizer | extra `local` |
+
+The `endpoint` stage also has the parameters `max_tokens`, `query_prefix`, `document_prefix` and
+`tokenizer` (`tiktoken:<encoding>`, extra `tokens`, for exact counts). **In 0.1 they cannot be set from a
+name**: a name starting with `endpoint:` is always read as `endpoint:NAME/MODEL`, so an endpoint
+embedder's sizes are estimated and its limit is unknown. An embedder stage of your own can call it with
+them.
+
+An embedder is a factory: called with its parameters (and the model client, when it takes a parameter
+named `client`), it returns an object with:
+
+| Member | Is |
+|---|---|
+| `model` | the model's identity, used to name its cache |
+| `max_tokens` | the input limit in force in the model's own tokens, or `None` when unknown |
+| `tokenizer` | how tokens are counted, in a few words (shown by the audit) |
+| `embed(texts, *, as_query=False)` | one vector per text, in order, and each text's token count: `Embedded(vectors, token_counts)`, `token_counts` being `None` when it cannot count. `as_query` is true for questions, for models with a question prefix. It must not cache: the cache wraps it |
+
+## Retrievers
+
+A retriever is built once per chunking from the chunk texts, their vectors (or `None`) and a function
+that embeds a question, and returns a search: `search(query, depth)` gives up to `depth` pairs `(chunk
+number, score)`, best first. Ties in score are broken by chunk number, so results are deterministic.
+Search is exact: every chunk is compared.
+
+| Spec | Parameters (default) | Ranks by | Notes |
+|---|---|---|---|
+| `dense` | none | cosine similarity of the question's vector with each chunk's | needs an embedder |
+| `bm25` | `k1` (1.2), `b` (0.75) | Okapi BM25 over lower-cased words (letters, digits, `_`) | needs no embedder; a chunk sharing no word with the question is not returned |
+| `hybrid` | `k` (60), `dense_weight` (1.0), `bm25_weight` (1.0) | reciprocal-rank fusion: each chunk scores `weight / (k + rank)` in the dense list and in the BM25 list (both taken to `depth`), summed | needs an embedder; its BM25 half uses the default `k1` and `b` |
+
+## Rerankers
+
+A reranker takes the question and the retrieved candidates' texts and returns one score per candidate;
+the pipeline sorts by score, ties kept in retrieval order. Step 4 of the search always compares `none`
+with the rerankers listed.
+
+| Spec | Parameters (default) | Scores by | Needs |
+|---|---|---|---|
+| `none` | none | keeps the retriever's order | |
+| `llm` | `model` (the `reranker` role), `top` (20) | one chat call per question: the model orders the first `top` candidates (each cut to 1,200 characters) with the prompt `reranker.llm`; the rest stay below in their order. An unreadable reply keeps the retriever's order | a chat model |
+| `endpoint` | `model` (an `endpoint:NAME/MODEL`) | the endpoint's `/rerank` route (vLLM, llama.cpp, TEI, Jina, Cohere) | an endpoint |
+| `cross-encoder` | `model` (`cross-encoder/ms-marco-MiniLM-L-6-v2`) | a sentence-transformers cross-encoder, in-process | extra `local` |
+
+When a reranker call fails even after its retries, that question keeps its retrieval order and the
+failure is counted under the board; five failures in a row stop the run.
 
 ## Your own stage, in one file
 
-Put a Python file in a folder named `ragcourt_stages/` in your project (or name another folder with
-`stages_dir` in `ragcourt.toml`). Every `.py` file in it is imported in sorted order (hidden files are
-left out), and each function you decorate becomes a stage under the name you give it. A file can import
-another one in the folder, for shared helpers: `from ragcourt_stages.helpers import paragraphs`.
+Put a Python file in `ragcourt_stages/` in your project (or the folder `stages_dir` or `--stages` names).
+Every `.py` file there is imported in sorted order on every command but `demo` (hidden files are left
+out), as the
+module `ragcourt_stages.<file name>`, so one file can import a helper from another:
+`from ragcourt_stages.helpers import paragraphs`. Each function you decorate becomes a stage under the
+name you give it.
 
 ```python
 from ragcourt.stages import chunker, find
@@ -46,25 +152,34 @@ def by_paragraph(text: str, min_chars: int = 200) -> list[str]:
 assert find("chunker", "by_paragraph").function is by_paragraph
 ```
 
-What each kind receives and returns:
+Then `ragcourt audit docs/ --chunker "by_paragraph:min_chars=400"` or
+`ragcourt rank docs/ --chunkers "by_paragraph;markdown"`. `audit` with no `--chunker` audits your
+chunkers beside the native ones.
 
 | Kind | Decorator | Your function |
 |---|---|---|
-| chunker | `@chunker("name")` | `(text, **params) -> list[str]`; every string must be found in the text, ragcourt finds where |
-| embedder | `@embedder("name")` | `(**params) -> Embedder`: an object with `model`, `max_tokens`, `tokenizer` and `embed(texts, *, as_query=False)`, which returns `Embedded(vectors, token_counts)` (`ragcourt.types`); take a `client` parameter to be given the model client |
-| retriever | `@retriever("name")` | `(chunks, vectors, embed_query, **params) -> search`, where `search(query, depth)` returns `(chunk index, score)` pairs, best first |
-| reranker | `@reranker("name")` | `(query, candidates, **params) -> list[float]`: one score per candidate |
+| chunker | `@chunker("name")` | `(text, **params) -> list[str]`; every string must be found in the text |
+| embedder | `@embedder("name")` | `(**params) -> Embedder` (the object above); take a `client` parameter to be given ragcourt's model client |
+| retriever | `@retriever("name")` | `(chunks, vectors, embed_query, **params) -> search`, where `search(query, depth)` returns `(chunk number, score)` pairs, best first |
+| reranker | `@reranker("name")` | `(query, candidates, **params) -> list[float]`: one score per candidate, higher is better. A parameter named `client` is given the model client, one named `model` (when the spec does not set it) the `reranker` role's model, one named `prompt` the text of the prompt `reranker.llm` |
+| pipeline | `@pipeline("name")` | `(query, depth) -> list[str]`: your system's chunk texts, best first ([below](#your-own-pipeline)) |
+| pipeline_chunks | `@pipeline_chunks("name")` | `() -> list[str]`: every chunk that pipeline holds (optional) |
 
-Parameters are keyword arguments with defaults, so they can be set by name (`by_paragraph:min_chars=400`);
-a name is letters, digits, `_`, `.` and `-`. Two stages of the same kind with the same name are an error
-that names both places (file and line). Your stages are your own code and run in-process like any Python
-you write, on every command run from that folder (so don't run ragcourt inside a folder you downloaded); code a model wrote is handled differently (design §12).
+Rules:
 
-## Your own pipeline: measure the system you already have
+- Parameters are keyword arguments with defaults; they are set by name in the spec.
+- Two stages of one kind with the same name are an error naming both files and lines. Loading the same
+  file twice is not.
+- A stage file that fails to import is an error naming the file.
+- Your stages are your own code: they run in-process like any Python you write, on every command run from
+  that folder. Don't run ragcourt inside a folder you downloaded. Code a *model* wrote is handled
+  differently ([doctor](cli.md#doctor)).
 
-The four kinds above are stages ragcourt runs. If you already have a retrieval system (a vector database, a
-framework's retriever, an index you built months ago), you do not rebuild it from them: you give ragcourt
-one function that asks it.
+## Your own pipeline
+
+If you already run a retrieval system (a vector database, a framework's retriever, an index of your own),
+wrap it in one function instead of rebuilding it from stages: a question and a depth in, your chunk texts
+out, best first.
 
 ```python
 from ragcourt.stages import find, pipeline, pipeline_chunks
@@ -93,20 +208,30 @@ ragcourt rank DOCS --pipeline mine --no-search  # only yours: no embedding model
 ragcourt explain                                # why each question your system missed was missed
 ```
 
-- ragcourt finds where each returned text lies in your documents, then scores your system on the same
-  held-out questions, with the same metrics and intervals as any pipeline. The run is about your system:
-  `explain` and the report show **its** misses.
-- A text that is **not text of your documents** (your system rewrote it, or added a title or a summary), or
-  that is found in more than one place, cannot be scored as an answer: it keeps its rank and holds no quote,
-  while its words still count against token precision and the token budget; how many there are is said
-  under the board. If no text at all is found, the run stops and says so.
-- Blame is coarser than for ragcourt's own pipelines, because ragcourt cannot look inside your system:
-  `retrieval.not_found` (a chunk holds the quote and your system does not return it in the top 50) instead
-  of an embedder or retriever mechanism, and the `ranking` mechanisms when it is returned below k. With
-  `@pipeline_chunks`, a quote that no chunk holds whole is the `chunker`'s; without it, such a miss is
-  `retrieval.not_found` with a note.
-- A miss is `confirmed` when a pipeline ragcourt measured in the same run finds the question, and the fix
-  names it. That shows the question can be found, not which stage of your system lost it.
-- Without `@pipeline_chunks`, nDCG is measured against a chunk that holds the whole quote.
-- Your function runs in-process like any stage of yours. The question's text goes wherever your code sends
-  it; the plan says so before it is called. Nothing in your system is chosen or tuned.
+- Your function is called once per question with the question's text and the depth (`[search] depth`, 50). The plan says so
+  before it is called; what your code contacts is your code's business. Nothing in it is chosen or tuned.
+- Each distinct text it returns is placed in your documents: found in exactly one place (exactly, else with
+  whitespace runs treated as equal), it is a chunk at that span. A text that is **not text of your
+  documents** (rewritten, or with a title or summary added) or found in more than one place cannot be
+  scored as an answer: it keeps its rank and holds no quote, and its words still count against token
+  precision and the token budget. How many there are is said under the board. If no text at all is found,
+  the run stops and says so.
+- It is scored on the same held-out questions with the same metrics and intervals, on a board beside the
+  search's chosen pipeline (with `--no-search`, alone). The run is then about your system: `chosen`, the
+  ceilings, the blames, `explain` and the report are your pipeline's; `search_chosen` in the results names
+  the search's choice. No audit of its chunking is kept.
+- Blame is coarser, because ragcourt cannot look inside your system: `retrieval.not_found` (a chunk holds
+  the quote and your system does not return it in the top 50) instead of an embedder or retriever
+  mechanism, and the `ranking` mechanisms when it is returned below k. With `@pipeline_chunks`, a quote no
+  chunk holds whole is the `chunker`'s (`too_small`, `split`, `dropped`), and BM25 over your chunks is a
+  probe; without it, such a miss is `retrieval.not_found` with a note ([blame](blame.md)).
+- A miss is `confirmed` when a pipeline ragcourt measured in the same run finds the question; the fix
+  names it. That shows the question can be found on your documents, not which stage of your system lost it.
+- Without `@pipeline_chunks`, nDCG's ideal is a chunk that holds the whole quote; its cost is unknown.
+- One pipeline per run.
+
+## Loading, for scripts
+
+`stages.load_builtins()` imports every built-in stage (once). `stages.load_folder(path)` imports every
+`.py` file of a stage folder and returns the files loaded. Every command does both itself. The rest of
+the registry's API is in [Python API](api.md#ragcourtstages).
