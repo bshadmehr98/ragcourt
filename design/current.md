@@ -458,6 +458,14 @@ called once per question). `st` applies each model's documented question and pas
 table or the model's own `query` and `document` prompts, as `ollama` does (D-042); the plan shows every
 candidate embedder's prefixes.
 
+**Embedding models named** (change 0007, PR 3): the catalog lists the Ollama and `st` models of the
+record's table with their licence and download size (inferred from the Ollama library and model cards);
+the `ollama` prefixes table gained `snowflake-arctic-embed2`, `nomic-embed-text-v2-moe` and `bge-large`
+(and `bge-m3`, `granite-embedding`, `all-minilm`, `paraphrase-multilingual` with none). The default
+embedders stay the three of §11.3: `bge-m3` joins them only when a measurement on the bundled corpus and the
+two real corpora of history/0004 shows it adds a different winner or blame, and that has not been run.
+Throughput of the new models is not measured yet, so the estimate uses its default rate for them.
+
 ### 7.5 Your own pipeline (change 0006)
 
 A fifth kind, `pipeline`, is a retrieval system ragcourt did not build:

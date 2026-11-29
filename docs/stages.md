@@ -165,6 +165,27 @@ prints the same table.
 | model | `nomic-embed-text` | default | embedder ollama; download 0.27 GB | Apache-2.0 | measured (the demo's recorded run) |
 | model | `embeddinggemma` | default | embedder ollama; download 0.62 GB | Gemma Terms | measured (the demo's recorded run) |
 | model | `mxbai-embed-large` | default | embedder ollama; download 0.67 GB | Apache-2.0 | measured (the demo's recorded run) |
+| model | `bge-m3` | 1 (default only if measured to agree, change 0007) | embedder ollama; download 1.2 GB | MIT | supported |
+| model | `qwen3-embedding:0.6b` | 1 | embedder ollama; download 0.64 GB | Apache-2.0 | supported |
+| model | `qwen3-embedding:4b` | 1 | embedder ollama; download 2.5 GB | Apache-2.0 | supported |
+| model | `qwen3-embedding:8b` | 1 | embedder ollama; download 4.7 GB | Apache-2.0 | supported |
+| model | `embeddinggemma-2:270m` | 1 | embedder ollama; download 0.3 GB | Gemma Terms (to confirm) | supported |
+| model | `embeddinggemma-2:570m` | 1 | embedder ollama; download 1.0 GB | Gemma Terms (to confirm) | supported |
+| model | `snowflake-arctic-embed2` | 1 | embedder ollama; download 1.2 GB | Apache-2.0 | supported |
+| model | `snowflake-arctic-embed:33m` | 1 | embedder ollama; download 0.07 GB | Apache-2.0 | supported |
+| model | `snowflake-arctic-embed:335m` | 1 | embedder ollama; download 0.67 GB | Apache-2.0 | supported |
+| model | `granite-embedding:30m` | 1 | embedder ollama; download 0.06 GB | Apache-2.0 | supported |
+| model | `granite-embedding:278m` | 1 | embedder ollama; download 0.56 GB | Apache-2.0 | supported |
+| model | `nomic-embed-text-v2-moe` | 1 | embedder ollama; download about 1 GB | Apache-2.0 | supported |
+| model | `all-minilm` | 1 | embedder ollama; download 0.05 GB | Apache-2.0 | supported |
+| model | `bge-large` | 1 | embedder ollama; download 0.67 GB | MIT | supported |
+| model | `paraphrase-multilingual` | 1 | embedder ollama; download unknown | Apache-2.0 | supported |
+| model | `st:model=intfloat/e5-base-v2` | 2 | embedder st; download 0.4–2.2 GB for the e5 family (model cards) | MIT | supported |
+| model | `st:model=intfloat/multilingual-e5-large-instruct` | 2 | embedder st; download 0.4–2.2 GB for the e5 family (model cards) | MIT | supported |
+| model | `st:model=Alibaba-NLP/gte-modernbert-base` | 2 | embedder st; download 0.6 GB | Apache-2.0 | supported |
+| model | `st:model=BAAI/bge-small-en-v1.5` | 2 | embedder st; download 0.13 GB | MIT | supported |
+| model | `st:model=BAAI/bge-base-en-v1.5` | 2 | embedder st; download 0.44 GB | MIT | supported |
+| model | `st:model=Snowflake/snowflake-arctic-embed-m-v2.0` | 2 | embedder st; download 1.2 GB | Apache-2.0 | supported |
 | model | `st:model=sentence-transformers/all-MiniLM-L6-v2` | 2 | embedder st; download 0.09 GB | Apache-2.0 | supported |
 | model | `cross-encoder:model=cross-encoder/ms-marco-MiniLM-L6-v2` | 2 | reranker cross-encoder; download 0.09 GB | Apache-2.0 | supported |
 | model | `gemma4` | default | reranker llm (and writer, judge, doctor); download 6.6 GB | Gemma Terms | measured (the demo's recorded run) |

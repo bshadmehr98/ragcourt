@@ -179,6 +179,153 @@ licence = "Apache-2.0"
 download = "0.67 GB"
 
 [[model]]
+name = "bge-m3"
+stage = "embedder ollama"
+tier = "1 (default only if measured to agree, change 0007)"
+licence = "MIT"
+download = "1.2 GB"
+
+[[model]]
+name = "qwen3-embedding:0.6b"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.64 GB"
+
+[[model]]
+name = "qwen3-embedding:4b"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "2.5 GB"
+
+[[model]]
+name = "qwen3-embedding:8b"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "4.7 GB"
+
+[[model]]
+name = "embeddinggemma-2:270m"
+stage = "embedder ollama"
+tier = "1"
+licence = "Gemma Terms (to confirm)"
+download = "0.3 GB"
+
+[[model]]
+name = "embeddinggemma-2:570m"
+stage = "embedder ollama"
+tier = "1"
+licence = "Gemma Terms (to confirm)"
+download = "1.0 GB"
+
+[[model]]
+name = "snowflake-arctic-embed2"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "1.2 GB"
+
+[[model]]
+name = "snowflake-arctic-embed:33m"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.07 GB"
+
+[[model]]
+name = "snowflake-arctic-embed:335m"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.67 GB"
+
+[[model]]
+name = "granite-embedding:30m"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.06 GB"
+
+[[model]]
+name = "granite-embedding:278m"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.56 GB"
+
+[[model]]
+name = "nomic-embed-text-v2-moe"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "about 1 GB"
+
+[[model]]
+name = "all-minilm"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.05 GB"
+
+[[model]]
+name = "bge-large"
+stage = "embedder ollama"
+tier = "1"
+licence = "MIT"
+download = "0.67 GB"
+
+[[model]]
+name = "paraphrase-multilingual"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "unknown"
+
+[[model]]
+name = "st:model=intfloat/e5-base-v2"
+stage = "embedder st"
+tier = "2"
+licence = "MIT"
+download = "0.4–2.2 GB for the e5 family (model cards)"
+
+[[model]]
+name = "st:model=intfloat/multilingual-e5-large-instruct"
+stage = "embedder st"
+tier = "2"
+licence = "MIT"
+download = "0.4–2.2 GB for the e5 family (model cards)"
+
+[[model]]
+name = "st:model=Alibaba-NLP/gte-modernbert-base"
+stage = "embedder st"
+tier = "2"
+licence = "Apache-2.0"
+download = "0.6 GB"
+
+[[model]]
+name = "st:model=BAAI/bge-small-en-v1.5"
+stage = "embedder st"
+tier = "2"
+licence = "MIT"
+download = "0.13 GB"
+
+[[model]]
+name = "st:model=BAAI/bge-base-en-v1.5"
+stage = "embedder st"
+tier = "2"
+licence = "MIT"
+download = "0.44 GB"
+
+[[model]]
+name = "st:model=Snowflake/snowflake-arctic-embed-m-v2.0"
+stage = "embedder st"
+tier = "2"
+licence = "Apache-2.0"
+download = "1.2 GB"
+
+[[model]]
 name = "st:model=sentence-transformers/all-MiniLM-L6-v2"
 stage = "embedder st"
 tier = "2"
