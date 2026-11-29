@@ -56,7 +56,7 @@ documents the demo names no winning pipeline, and says so: there are too few que
 ## What it found on real documents
 
 All of this was run on one laptop with an 8 GB GPU
-([the real runs](https://github.com/bshadmehr98/ragcourt/blob/main/tutorial/19-real-runs.md)):
+([the real runs](https://github.com/bshadmehr98/ragcourt/blob/main/tutorial/26-real-runs.md)):
 
 - **Ollama read 2,048 tokens of a model advertised for 8,192.** `bge-m3` was cut at a quarter of its
   length, without a word. ragcourt measures the limit in force and flags every chunk that passes it.
@@ -152,11 +152,14 @@ shown; the judge's prompts and every verdict's reason are yours to read.
 ## Learn it
 
 **[The ragcourt tutorial →](https://github.com/bshadmehr98/ragcourt/blob/main/tutorial/README.md)** RAG
-retrieval and ragcourt from zero, in 21 short chapters: what RAG is, every chunker, embedder, retriever and
-reranker, every metric explained with a worked example, intervals and ties, why questions fail, every
-command and setting, your own stages, and what we saw on real documents.
+retrieval and ragcourt from zero, in 27 short chapters: what RAG is, documents and tokens, chunking,
+embeddings, keyword and hybrid search, reranking, k and the context budget, test questions, every metric
+with a worked example, intervals and ties; then how ragcourt writes questions, ranks and blames, your own
+stages and your own pipeline, and what we saw on real documents.
 
-Short reference: [docs/](https://github.com/bshadmehr98/ragcourt/tree/main/docs/). Runnable examples:
+**[The reference →](https://github.com/bshadmehr98/ragcourt/blob/main/docs/README.md)** every command and
+flag, every setting of `ragcourt.toml`, the files it writes and their formats, every stage, check, metric
+and cause, the Python API, troubleshooting. Runnable examples:
 [examples/](https://github.com/bshadmehr98/ragcourt/tree/main/examples/).
 
 ## Status
