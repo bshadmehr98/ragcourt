@@ -115,6 +115,23 @@ def _colbert(loads: Loads) -> types.ModuleType:
     return models
 
 
+def _transformers(loads: Loads) -> types.ModuleType:
+    """A stand-in for transformers' two loaders, so chonkie.neural's consent path runs without torch."""
+
+    class Loader:
+        def __init__(self, kind: str) -> None:
+            self.kind = kind
+
+        def from_pretrained(self, model: str, **options: Any) -> object:
+            _loaded(loads, self.kind, model, options)
+            return object()
+
+    module = types.ModuleType("transformers")
+    module.AutoModelForTokenClassification = Loader("AutoModelForTokenClassification")  # type: ignore[attr-defined]
+    module.AutoTokenizer = Loader("AutoTokenizer")  # type: ignore[attr-defined]
+    return module
+
+
 def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Loads:
     """The fake ``sentence_transformers`` in ``sys.modules`` and an empty hub cache; returns the record."""
     loads = Loads(cache=tmp_path / "hf-cache")
@@ -129,5 +146,6 @@ def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Loads:
     pylate.models = _colbert(loads)  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "pylate", pylate)
     monkeypatch.setitem(sys.modules, "pylate.models", pylate.models)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "transformers", _transformers(loads))
     local_models._load_once.cache_clear()
     return loads
