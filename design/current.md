@@ -423,7 +423,7 @@ code and run in-process like any Python they write (D-018); code written by a mo
 | retriever | `bm25` (pure Python) | — |
 | retriever | `hybrid` (reciprocal-rank fusion of `dense` and `bm25`) | an embedder |
 | reranker | `none` | — |
-| reranker | `llm` (a chat model orders the top 20 in one listwise call; Ollama has no rerank route) | a chat model (D-015) |
+| reranker | `llm` (a chat model orders the top 20 in one listwise call, with the run's seed; Ollama has no rerank route) | a chat model (D-015, D-064) |
 | reranker | `endpoint` (a `/rerank` endpoint in the Jina/Cohere format: vLLM, llama.cpp, TEI, Jina, Cohere) | an endpoint (D-015) |
 
 ### 7.4 Adapters and extras

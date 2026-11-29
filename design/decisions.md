@@ -730,3 +730,14 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   process runs would stop it there); the message says which file to delete. RAM is unknown there, so
   `setup` cannot size models by it.
 - **Status:** designer's choice.
+
+## D-064: The `llm` reranker samples with the run's seed  (2026-11-29)
+
+- **Question:** the `llm` reranker sent seed 0 (seed 1 on its one retry) whatever the run's seed, while the
+  writer, the judge and doctor use the run's seed; the docs had to name it as an exception. Nothing in the
+  design asked for seed 0: the parameter was simply never passed.
+- **Choice:** ragcourt gives the reranker the run's seed, like its `client` and `prompt` (a parameter named
+  `seed`, which a spec cannot set); a refused call is tried once more with the seed + 1, so the retry is
+  as reproducible as the first call. Rerankers' injected parameters are checked before the plan, so
+  `llm:seed=3` or `llm:prompt=x` is refused before any model is called.
+- **Status:** designer's choice.

@@ -36,8 +36,8 @@ assert reorder(retrieved, scores) == [9, 1, 3, 7]  # sorted by score; ties keep 
 
 Ollama has no rerank route, which is why the local default is the `llm` reranker. Its parameters are
 `model` (the reranker role by default) and `top` (20): `llm:model=qwen3:4b,top=10`. Its prompt is a file
-you can read, `ragcourt prompts show reranker.llm`. When its reply cannot be read, the retriever's order is
-kept; when the server refuses a call even after retries, that question keeps its retrieval order and the
+you can read, `ragcourt prompts show reranker.llm`; it samples at temperature 0 with the run's seed
+(`--seed`). When its reply cannot be read, the retriever's order is kept; when the server refuses a call even after retries, that question keeps its retrieval order and the
 failure is counted under the board.
 
 ## It must earn its cost

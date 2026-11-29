@@ -28,6 +28,12 @@ def test_a_refused_call_is_tried_once_more_with_sampling() -> None:
     assert scores[1] > scores[0] and client.asked[1].temperature > 0
 
 
+def test_the_llm_reranker_samples_with_the_runs_seed_and_retries_with_the_next() -> None:
+    client = Refusing(times=1)
+    llm("q", ["a", "b"], client, prompt="{{question}} {{passages}}", seed=7)  # type: ignore[arg-type]
+    assert [request.seed for request in client.asked] == [7, 8]
+
+
 def test_a_call_refused_twice_keeps_the_retrieval_order_and_is_counted() -> None:
     failures: list[str] = []
 

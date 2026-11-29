@@ -9,6 +9,7 @@ from ragcourt.core.categories import CATEGORIES
 from ragcourt.core.metrics import METRIC_FUNCTIONS
 from ragcourt.core.search import Candidates
 from ragcourt.errors import ConfigError
+from ragcourt.flows.evaluate import RERANKER_INJECTED
 from ragcourt.io.project import Project
 from ragcourt.stages.specs import check_params, parse_spec
 from ragcourt.types.config import Config
@@ -46,7 +47,7 @@ def check_stages(candidates: Candidates) -> None:
     for kind, specs in (("retriever", candidates.retrievers), ("reranker", candidates.rerankers)):
         for text in specs:
             spec = parse_spec(text)
-            check_params(stages.find(kind, spec.name).function, spec, injected=("client",))
+            check_params(stages.find(kind, spec.name).function, spec, injected=RERANKER_INJECTED)
 
 
 def check_budget_values(minutes: float | None, dollars: float | None) -> None:
