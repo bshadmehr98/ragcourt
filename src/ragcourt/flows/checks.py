@@ -10,7 +10,8 @@ from ragcourt.core.metrics import METRIC_FUNCTIONS
 from ragcourt.core.search import Candidates
 from ragcourt.errors import ConfigError
 from ragcourt.io.project import Project
-from ragcourt.stages.specs import INJECTED, RERANKER_INJECTED, check_params, parse_spec
+from ragcourt.stages.specs import INJECTED, RERANKER_INJECTED, check_params, default_of, parse_spec
+from ragcourt.stages.wrappers import check_base, is_wrapper
 from ragcourt.types.config import Config
 
 
@@ -43,7 +44,8 @@ def check_search(config: Config, metric: str, k: int) -> None:
 
 def check_stages(candidates: Candidates) -> None:
     """Every retriever and reranker named exists and takes the parameters given; what ragcourt gives a
-    stage (``INJECTED`` in ``stages/specs.py``, as the evaluator gives it) cannot be set."""
+    stage (``INJECTED`` in ``stages/specs.py``, as the evaluator gives it) cannot be set; a wrapper's base
+    is ``dense``, ``bm25`` or ``hybrid`` (change 0007)."""
     kinds = (
         ("retriever", candidates.retrievers, INJECTED),
         ("reranker", candidates.rerankers, RERANKER_INJECTED),
@@ -51,7 +53,10 @@ def check_stages(candidates: Candidates) -> None:
     for kind, specs, injected in kinds:
         for text in specs:
             spec = parse_spec(text)
-            check_params(stages.find(kind, spec.name).function, spec, injected=injected)
+            function = stages.find(kind, spec.name).function
+            check_params(function, spec, injected=injected)
+            if kind == "retriever" and is_wrapper(spec.name):
+                check_base(str(spec.kwargs().get("base", default_of(function, "base"))))
 
 
 def check_budget_values(minutes: float | None, dollars: float | None) -> None:

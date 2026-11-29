@@ -27,3 +27,10 @@ def test_a_retriever_may_take_a_seed_and_a_prompt_of_its_own() -> None:
 def test_a_reranker_spec_cannot_set_what_ragcourt_gives_it(spec: str) -> None:
     with pytest.raises(ConfigError, match="has no parameter"):
         check_stages(candidates(rerankers=(spec,)))
+
+
+@pytest.mark.parametrize("spec", ["mmr:base=sparse", "hyde:base=multi_query", "parent_child:base=mmr"])
+def test_a_wrapper_s_base_is_dense_bm25_or_hybrid_before_the_plan(spec: str) -> None:
+    with pytest.raises(ConfigError, match="cannot be a base; a wrapper's base is dense, bm25 or hybrid"):
+        check_stages(candidates(retrievers=(spec,)))
+    check_stages(candidates(retrievers=("mmr:base=hybrid", "parent_child:base=bm25")))

@@ -3,8 +3,9 @@
 import pytest
 
 from ragcourt import ConfigError, stages
-from ragcourt.stages.chunkers.semantic import cut_after, similarity
+from ragcourt.stages.chunkers.semantic import cut_after
 from ragcourt.stages.retrievers.parent_child import children
+from ragcourt.stages.scoring import cosine as similarity
 from ragcourt.testing import FakeEmbedder
 
 EMBEDDER = FakeEmbedder()

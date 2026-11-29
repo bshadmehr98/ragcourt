@@ -118,6 +118,14 @@ def _overlap_start(index: TokenIndex, previous: Span, piece: Span, limits: tuple
     return fitting[0] if fitting else piece[0]
 
 
+def sentences(text: str) -> list[Span]:
+    """Every non-blank sentence of the text (the reference rules), never across a paragraph break."""
+    found: list[Span] = []
+    for start, end in split_on(text, 0, len(text), PARAGRAPH_BREAK):
+        found += [span for span in sentence_spans(text, start, end) if text[span[0] : span[1]].strip()]
+    return found
+
+
 def as_strings(text: str, spans: list[Span]) -> list[str]:
     """The text of each span."""
     return [text[start:end] for start, end in spans]

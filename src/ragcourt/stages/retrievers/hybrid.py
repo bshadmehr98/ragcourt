@@ -13,27 +13,8 @@ from collections.abc import Callable
 from ragcourt import stages
 from ragcourt.errors import ConfigError
 from ragcourt.stages import retriever
+from ragcourt.stages.scoring import Ranked, fuse, normalised, top
 from ragcourt.types import Search, Vector
-
-Ranked = list[tuple[int, float]]
-
-
-def fuse(lists: list[Ranked], weights: list[float], k: int) -> dict[int, float]:
-    """Reciprocal-rank fusion scores of several ranked lists."""
-    fused: dict[int, float] = {}
-    for ranked, weight in zip(lists, weights, strict=True):
-        for rank, (index, _) in enumerate(ranked, start=1):
-            fused[index] = fused.get(index, 0.0) + weight / (k + rank)
-    return fused
-
-
-def normalised(ranked: Ranked) -> dict[int, float]:
-    """A list's scores scaled to 0..1 (all 1 when they are equal)."""
-    if not ranked:
-        return {}
-    scores = [score for _, score in ranked]
-    low, high = min(scores), max(scores)
-    return {index: (score - low) / (high - low) if high > low else 1.0 for index, score in ranked}
 
 
 def convex(dense: Ranked, keyword: Ranked, alpha: float) -> dict[int, float]:
@@ -64,12 +45,8 @@ def hybrid(  # noqa: PLR0913 (each parameter is a key of the spec: hybrid:fusion
 
     def search(query: str, depth: int) -> list[tuple[int, float]]:
         lists = [dense(query, depth), keyword(query, depth)]
-        fused = (
-            convex(lists[0], lists[1], alpha)
-            if fusion == "convex"
-            else fuse(lists, [dense_weight, bm25_weight], k)
-        )
-        order = sorted(fused, key=lambda index: (-fused[index], index))
-        return [(index, fused[index]) for index in order[:depth]]
+        if fusion == "convex":
+            return top(convex(lists[0], lists[1], alpha), depth)
+        return top(fuse(lists, [dense_weight, bm25_weight], k), depth)
 
     return search

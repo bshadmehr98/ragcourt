@@ -4,7 +4,8 @@ from pathlib import Path
 
 from ragcourt.io.chat_cache import REPLIES, CachedChat, load_replies
 from ragcourt.stages.retrievers.hyde import read_passage
-from ragcourt.stages.retrievers.multi_query import rank_fusion, read_queries
+from ragcourt.stages.retrievers.multi_query import read_queries
+from ragcourt.stages.scoring import fuse, top
 from ragcourt.testing import ScriptedModel
 from ragcourt.types import ChatRequest
 
@@ -34,4 +35,4 @@ def test_replies_are_read_and_lists_fused() -> None:
     assert read_queries('x {"queries": ["a", "a", " ", "b", 3]} y', 5) == ["a", "b"]
     assert read_queries("no json", 2) == [] and read_queries('{"queries": "a"}', 2) == []
     assert read_passage('{"passage": " text "}') == "text" and read_passage("{bad") == ""
-    assert rank_fusion([[(0, 1.0), (1, 0.5)], [(1, 9.0)]], 2) == [(1, 1 / 62 + 1 / 61), (0, 1 / 61)]
+    assert top(fuse([[(0, 1.0), (1, 0.5)], [(1, 9.0)]], [1.0, 1.0]), 2) == [(1, 1 / 62 + 1 / 61), (0, 1 / 61)]

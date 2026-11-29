@@ -16,17 +16,14 @@ from typing import Any
 from ragcourt.errors import ExtraMissing
 from ragcourt.stages import reranker
 from ragcourt.stages.local_models import load
-
-
-def _dot(first: Any, second: Any) -> float:
-    return float(sum(a * b for a, b in zip(first, second, strict=False)))
+from ragcourt.stages.scoring import dot
 
 
 def maxsim(query_tokens: Any, document_tokens: Any) -> float:
     """The sum over the question's token vectors of the best dot product with a document token vector."""
     total = 0.0
     for query in query_tokens:
-        total += max((_dot(query, token) for token in document_tokens), default=0.0)
+        total += max((dot(query, token) for token in document_tokens), default=0.0)
     return total
 
 

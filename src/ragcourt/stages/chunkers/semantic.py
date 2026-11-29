@@ -14,26 +14,11 @@ from collections.abc import Callable
 
 from ragcourt.errors import ConfigError
 from ragcourt.stages import chunker
-from ragcourt.stages.splitting import (
-    PARAGRAPH_BREAK,
-    Span,
-    TokenIndex,
-    as_strings,
-    check_size,
-    pack,
-    split_on,
-)
-from ragcourt.text_units import sentence_spans
+from ragcourt.stages.scoring import cosine
+from ragcourt.stages.splitting import Span, TokenIndex, as_strings, check_size, pack, sentences
 from ragcourt.types import Vector
 
 Embed = Callable[[list[str]], list[Vector]]
-
-
-def similarity(first: Vector, second: Vector) -> float:
-    """The cosine of two vectors (0 when one is all zeros)."""
-    dot = sum(a * b for a, b in zip(first, second, strict=False))
-    norms = (sum(a * a for a in first) * sum(b * b for b in second)) ** 0.5
-    return dot / norms if norms else 0.0
 
 
 def cut_after(similarities: list[float], percentile: float) -> set[int]:
@@ -56,17 +41,15 @@ def semantic(
         raise ConfigError("The semantic chunker needs an embedding model; ragcourt gives it one in rank.")
     if not 0 <= percentile <= 100:
         raise ConfigError(f"semantic: percentile is between 0 and 100, not {percentile}.")
-    sentences: list[Span] = []
-    for start, end in split_on(text, 0, len(text), PARAGRAPH_BREAK):
-        sentences += [span for span in sentence_spans(text, start, end) if text[span[0] : span[1]].strip()]
-    vectors = embed([text[start:end] for start, end in sentences]) if len(sentences) > 1 else []
-    cuts = cut_after([similarity(a, b) for a, b in itertools.pairwise(vectors)], percentile)
+    spans = sentences(text)
+    vectors = embed([text[start:end] for start, end in spans]) if len(spans) > 1 else []
+    cuts = cut_after([cosine(a, b) for a, b in itertools.pairwise(vectors)], percentile)
     index = TokenIndex(text)
     chunks: list[Span] = []
     group: list[Span] = []
-    for position, span in enumerate(sentences):
+    for position, span in enumerate(spans):
         group.append(span)
-        if position in cuts or position == len(sentences) - 1:
+        if position in cuts or position == len(spans) - 1:
             chunks += pack(index, group, size)
             group = []
     return as_strings(text, chunks)

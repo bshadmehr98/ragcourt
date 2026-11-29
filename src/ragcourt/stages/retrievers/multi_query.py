@@ -9,12 +9,13 @@ only the question, never a quote or a document.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from typing import cast
 
 from ragcourt.errors import ConfigError
 from ragcourt.stages import retriever
+from ragcourt.stages.replies import reply_field
+from ragcourt.stages.scoring import fuse, top
 from ragcourt.stages.wrappers import base_search
 from ragcourt.types import ChatRequest, ModelClient, Search, Vector
 
@@ -23,25 +24,11 @@ Note = Callable[[str, list[str]], None]
 
 def read_queries(reply: str, count: int) -> list[str]:
     """Up to ``count`` distinct rewordings from a ``{"queries": [...]}`` reply; none when unreadable."""
-    try:
-        data: object = json.loads(reply[reply.find("{") : reply.rfind("}") + 1])
-    except json.JSONDecodeError:
-        return []
-    listed = cast(dict[str, object], data).get("queries") if isinstance(data, dict) else None
+    listed = reply_field(reply, "queries")
     if not isinstance(listed, list):
         return []
     texts = [item.strip() for item in cast(list[object], listed) if isinstance(item, str) and item.strip()]
     return list(dict.fromkeys(texts))[:count]
-
-
-def rank_fusion(lists: list[list[tuple[int, float]]], depth: int) -> list[tuple[int, float]]:
-    """Reciprocal-rank fusion (k = 60) of several ranked lists, best first, ties by index."""
-    fused: dict[int, float] = {}
-    for ranked in lists:
-        for rank, (index, _) in enumerate(ranked, start=1):
-            fused[index] = fused.get(index, 0.0) + 1 / (60 + rank)
-    order = sorted(fused, key=lambda index: (-fused[index], index))
-    return [(index, fused[index]) for index in order[:depth]]
 
 
 @retriever("multi_query")
@@ -66,6 +53,7 @@ def multi_query(  # noqa: PLR0913 (three inputs of every retriever, three inject
         queries = read_queries(client.chat(ChatRequest(model, text)), n)
         if keep_rewrite is not None:
             keep_rewrite(query, queries)
-        return rank_fusion([searched(wording, depth) for wording in [query, *queries]], depth)
+        lists = [searched(wording, depth) for wording in [query, *queries]]
+        return top(fuse(lists, [1.0] * len(lists)), depth)
 
     return search

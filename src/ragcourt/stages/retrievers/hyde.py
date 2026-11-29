@@ -10,12 +10,11 @@ reply searches the question itself.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
-from typing import cast
 
 from ragcourt.errors import ConfigError
 from ragcourt.stages import retriever
+from ragcourt.stages.replies import reply_field
 from ragcourt.stages.wrappers import base_search
 from ragcourt.types import ChatRequest, ModelClient, Search, Vector
 
@@ -25,11 +24,7 @@ Note = Callable[[str, list[str]], None]
 
 def read_passage(reply: str) -> str:
     """The passage of a ``{"passage": "..."}`` reply, or "" when there is none."""
-    try:
-        data: object = json.loads(reply[reply.find("{") : reply.rfind("}") + 1])
-    except json.JSONDecodeError:
-        return ""
-    passage = cast(dict[str, object], data).get("passage") if isinstance(data, dict) else None
+    passage = reply_field(reply, "passage")
     return passage.strip() if isinstance(passage, str) else ""
 
 

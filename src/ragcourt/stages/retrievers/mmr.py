@@ -13,17 +13,9 @@ from collections.abc import Callable
 
 from ragcourt.errors import ConfigError
 from ragcourt.stages import retriever
+from ragcourt.stages.scoring import dot, normalised, unit
 from ragcourt.stages.wrappers import base_search
 from ragcourt.types import Search, Vector
-
-
-def _unit(vector: Vector) -> Vector:
-    length = sum(value * value for value in vector) ** 0.5
-    return [value / length for value in vector] if length else vector
-
-
-def _cosine(first: Vector, second: Vector) -> float:
-    return sum(a * b for a, b in zip(first, second, strict=False))
 
 
 def diversify(ranked: list[tuple[int, float]], vectors: list[Vector], lambda_mult: float) -> list[int]:
@@ -34,10 +26,9 @@ def diversify(ranked: list[tuple[int, float]], vectors: list[Vector], lambda_mul
     """
     if not ranked:
         return []
-    scores = [score for _, score in ranked]
-    low, high = min(scores), max(scores)
-    relevance = [(score - low) / (high - low) if high > low else 1.0 for score in scores]
-    units = [_unit(vectors[index]) for index, _ in ranked]
+    scaled = normalised(ranked)
+    relevance = [scaled[index] for index, _ in ranked]
+    units = [unit(vectors[index]) for index, _ in ranked]
     likeness = [0.0] * len(ranked)
     chosen: list[int] = []
     left = list(range(len(ranked)))
@@ -49,7 +40,7 @@ def diversify(ranked: list[tuple[int, float]], vectors: list[Vector], lambda_mul
         chosen.append(best)
         left.remove(best)
         for position in left:
-            likeness[position] = max(likeness[position], _cosine(units[position], units[best]))
+            likeness[position] = max(likeness[position], dot(units[position], units[best]))
     return [ranked[position][0] for position in chosen]
 
 

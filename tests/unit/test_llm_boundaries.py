@@ -12,7 +12,7 @@ PROMPT = "{{sentences}}"
 
 def test_cuts_are_read_in_range_and_one_based() -> None:
     assert read_cuts('{"cuts": [1, 3, 3, 9, "x"]}', 5) == {2}  # 1 always starts; 9 is out of range
-    assert read_cuts("no json", 3) == set() and read_cuts('{"cuts": 4}', 5) == set()
+    assert read_cuts("no json", 3) is None and read_cuts('{"cuts": 4}', 5) is None  # unreadable
 
 
 def test_the_model_chooses_where_chunks_start() -> None:

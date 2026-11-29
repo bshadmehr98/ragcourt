@@ -15,7 +15,7 @@ from ragcourt import stages
 from ragcourt.errors import ConfigError
 from ragcourt.stages import retriever
 from ragcourt.stages.specs import offered
-from ragcourt.stages.wrappers import base_search
+from ragcourt.stages.wrappers import base_search, check_base
 from ragcourt.types import Search, Vector
 
 Embed = Callable[[list[str]], list[Vector]]
@@ -39,7 +39,9 @@ def parent_child(  # noqa: PLR0913 (three inputs of every retriever, the injecte
 ) -> Search:
     """Search the children; return each chunk at the rank of its best child."""
     del vectors  # the chunks' own vectors are not used: their children are searched
-    if embed is None and base != "bm25":
+    check_base(base)
+    needs_vectors = base != "bm25"
+    if embed is None and needs_vectors:
         raise ConfigError("parent_child needs an embedder for its children; ragcourt gives it one in rank.")
     texts: list[str] = []
     parent: list[int] = []
@@ -47,7 +49,7 @@ def parent_child(  # noqa: PLR0913 (three inputs of every retriever, the injecte
         pieces = children(chunk, child, child_size) or [chunk]
         texts += pieces
         parent += [number] * len(pieces)
-    child_vectors = embed(texts) if embed is not None and base != "bm25" else None
+    child_vectors = embed(texts) if embed is not None and needs_vectors else None
     searched = base_search(base, texts, child_vectors, embed_query)
 
     def search(query: str, depth: int) -> list[tuple[int, float]]:

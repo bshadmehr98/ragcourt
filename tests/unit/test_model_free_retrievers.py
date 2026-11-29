@@ -4,8 +4,9 @@ import pytest
 
 from ragcourt import ConfigError, stages
 from ragcourt.core.fixes import fix_for
-from ragcourt.stages.retrievers.hybrid import convex, normalised
+from ragcourt.stages.retrievers.hybrid import convex
 from ragcourt.stages.retrievers.mmr import diversify
+from ragcourt.stages.scoring import normalised
 from ragcourt.testing import FakeEmbedder
 from ragcourt.types.results import Costs, Evaluation, PipelineSpec, QuestionResult
 
@@ -45,7 +46,7 @@ def test_a_wrapper_needs_vectors_and_a_base_that_is_not_a_wrapper() -> None:
     mmr = stages.find("retriever", "mmr").function
     with pytest.raises(ConfigError, match="needs an embedder"):
         mmr(CHUNKS, None, embed_query)
-    with pytest.raises(ConfigError, match="itself a wrapper"):
+    with pytest.raises(ConfigError, match="cannot be a base"):
         mmr(CHUNKS, VECTORS, embed_query, base="mmr")
     with pytest.raises(ConfigError, match="between 0 and 1"):
         mmr(CHUNKS, VECTORS, embed_query, lambda_mult=2)
