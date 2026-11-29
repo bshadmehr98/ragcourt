@@ -10,6 +10,9 @@ design changed is in [`design/changes/`](design/changes/).
 
 - `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
   scripts doctor's prompts without subclassing it; the doctor example and chapter 23 use it.
+- `tests/real/test_model_tables.py` (by hand): measures the chat models of change 0007 as writer and
+  judge, the embedders' speeds, and whether `bge-m3` changes a winner or a blame, into JSON lines under
+  `design/history/`; setup's table and the default embedders change only from those files.
 - Embedding models of change 0007 named in `ragcourt stages` with licence and download size, and the
   documented prefixes of `snowflake-arctic-embed2`, `nomic-embed-text-v2-moe` and `bge-large`; `bge-m3`
   stays out of the defaults until measured.
