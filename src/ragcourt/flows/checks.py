@@ -9,7 +9,7 @@ from ragcourt.core.categories import CATEGORIES
 from ragcourt.core.metrics import METRIC_FUNCTIONS
 from ragcourt.core.search import Candidates
 from ragcourt.errors import ConfigError
-from ragcourt.flows.evaluate import RERANKER_INJECTED
+from ragcourt.flows.evaluate import RERANKER_INJECTED, RETRIEVER_ARGUMENTS
 from ragcourt.io.project import Project
 from ragcourt.stages.specs import check_params, parse_spec
 from ragcourt.types.config import Config
@@ -43,11 +43,16 @@ def check_search(config: Config, metric: str, k: int) -> None:
 
 
 def check_stages(candidates: Candidates) -> None:
-    """Every retriever and reranker named exists and takes the parameters given."""
-    for kind, specs in (("retriever", candidates.retrievers), ("reranker", candidates.rerankers)):
+    """Every retriever and reranker named exists and takes the parameters given; what ragcourt gives each
+    kind (as the evaluator does) cannot be set."""
+    kinds = (
+        ("retriever", candidates.retrievers, RETRIEVER_ARGUMENTS),
+        ("reranker", candidates.rerankers, RERANKER_INJECTED),
+    )
+    for kind, specs, injected in kinds:
         for text in specs:
             spec = parse_spec(text)
-            check_params(stages.find(kind, spec.name).function, spec, injected=RERANKER_INJECTED)
+            check_params(stages.find(kind, spec.name).function, spec, injected=injected)
 
 
 def check_budget_values(minutes: float | None, dollars: float | None) -> None:
