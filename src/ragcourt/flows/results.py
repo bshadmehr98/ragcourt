@@ -13,7 +13,7 @@ from ragcourt.flows.evaluate import Evaluator
 from ragcourt.io.result_data import board_data, configuration_data
 from ragcourt.text_units import estimate_tokens
 from ragcourt.types.audit import AuditContext
-from ragcourt.types.results import Blame, Board, Evaluation, PipelineSpec
+from ragcourt.types.results import Blame, Board, Evaluation, PipelineSpec, is_lexical
 
 Searched = tuple[list[dict[str, object]], list[Board], list[Evaluation]]
 
@@ -82,7 +82,7 @@ def _audit(evaluator: Evaluator, chosen: PipelineSpec) -> dict[str, Any]:
     chunks = evaluator.chunked(chosen.chunker).chunks
     counts: list[int] | None = None
     limit = None
-    if chosen.embedder and chosen.retriever != "bm25":
+    if chosen.embedder and not is_lexical(chosen.retriever):
         counts = evaluator.chunk_vectors(chosen.chunker, chosen.embedder)[1]
         limit = evaluator.embedder(chosen.embedder).max_tokens
     sizes = counts or [estimate_tokens(chunk.text) for chunk in chunks]

@@ -22,8 +22,8 @@ def register(add_parser: AddParser, common: argparse.ArgumentParser) -> None:
 def run(args: argparse.Namespace) -> int:
     """Clear the cache."""
     project = open_project(args.options)
-    folder = project.workdir / "cache" / "embeddings"
-    if folder.exists():
-        shutil.rmtree(folder)
-    print(f"Cleared {folder}.")
+    for folder in (project.workdir / "cache" / "embeddings", project.workdir / "cache" / "chat"):
+        if folder.exists():
+            shutil.rmtree(folder)
+        print(f"Cleared {folder}.")
     return 0

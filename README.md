@@ -60,7 +60,7 @@ All of this was run on one laptop with an 8 GB GPU
 
 - **Ollama read 2,048 tokens of a model advertised for 8,192.** `bge-m3` was cut at a quarter of its
   length, without a word. ragcourt measures the limit in force and flags every chunk that passes it.
-- **An average hid a broken retriever.** On the FastAPI docs, keyword search (`bm25`) tied for the best
+- **An average hid a broken retriever.** On the FastAPI docs, keyword search (`bm25`) tied for the top
   overall score while scoring 0.02 on paraphrased questions, against 0.18 for `hybrid`. The per-category
   board showed it.
 - **Chunk size mattered more than the embedder.** On Chroma's chunking benchmark, 256-token chunks beat
@@ -128,15 +128,22 @@ version in [examples/own_pipeline.py](https://github.com/bshadmehr98/ragcourt/bl
 2. **A search over the four stages.** Embedder, chunker, retriever, reranker: each step is chosen on one
    third of the questions and reported on the other two thirds, with bootstrap intervals, per kind of
    question.
-3. **Blame by code.** For every miss, offsets, ranks, scores and probes name one cause out of 16 (cut in
+3. **Blame by code.** For every miss, offsets, ranks, scores and probes name one cause out of 20 (cut in
    half by the chunker, drowned in a long chunk, past the embedder's input limit, exact words the embedder
    blurred, a look-alike passage, demoted by the reranker…). It is `confirmed` when another pipeline
    measured in the same run finds the answer. No model is ever asked who is to blame.
 
-What is in the box: 9 chunkers (its own, and adapters for chonkie and LangChain splitters), embedders
+What is in the box: its own chunkers and adapters for the chonkie and LangChain splitters, embedders
 through Ollama, any OpenAI-compatible endpoint or sentence-transformers, `dense`, `bm25` and `hybrid`
 retrieval, LLM and cross-encoder rerankers, 8 audit checks, and one file to add your own of each. The core
 installs **no dependencies**: it is the Python standard library.
+
+ragcourt supports 19 chunkers, 3 embedders (with 33 models named), 8 retrievers and 5 rerankers; every stage
+is contract-tested in the default suite. Of these 68 stages and models, 0 are smoke-tested against the real
+library or model and 14 were ranked in the demo's recorded run (levels and dates in docs/stages.md). It does
+not tell you which is best in general: it measures them on your documents. `ragcourt stages` lists each one
+with its level: *supported* (contract-tested offline), *smoke-tested* (run once for real, dated) or
+*measured* (ranked in a recorded run).
 
 **Nothing happens blindly.** Before any model is called you see which model does each job and what it is
 shown; the judge's prompts and every verdict's reason are yours to read.

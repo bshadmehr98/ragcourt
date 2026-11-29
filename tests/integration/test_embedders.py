@@ -77,12 +77,36 @@ def test_a_named_tokenizer_counts_with_tiktoken(
 ) -> None:
     pytest.importorskip("tiktoken")
     try:
-        tiktoken_counter("cl100k_base")  # loaded once, with the network blocked: the suite stays offline
+        tiktoken_counter("cl100k_base", allow_download=True)  # with the network blocked: stays offline
     except Exception:  # noqa: BLE001 (tiktoken raises its HTTP library's errors when the file is not cached)
         pytest.skip("tiktoken's cl100k_base is not cached on this machine")
     monkeypatch.undo()  # the fake endpoint below is on 127.0.0.1
     with fake_endpoint() as (url, _):
         client = Client(Config(project=Path(), endpoints={"e": Endpoint("e", url)}))
-        remote = make_embedder("endpoint:model=endpoint:e/text-embed,tokenizer=tiktoken:cl100k_base", client)
+        spec = "endpoint:model=endpoint:e/text-embed,tokenizer=tiktoken:cl100k_base"
+        remote = make_embedder(spec, client, allow_download=True)
         assert remote.tokenizer == "tiktoken:cl100k_base (measured)"
         assert remote.embed(["hello world"]).token_counts == [2]
+
+
+def test_the_documented_prefixes_of_change_0007_are_applied() -> None:
+    assert known_prefixes("snowflake-arctic-embed2:latest") == ("query: ", "")
+    assert known_prefixes("nomic-embed-text-v2-moe") == ("search_query: ", "search_document: ")
+    assert known_prefixes("bge-m3") == ("", "") and known_prefixes("embeddinggemma-2:270m") == ("", "")
+
+
+def test_an_endpoint_tokenizer_s_file_is_fetched_only_after_a_yes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    pytest.importorskip("tiktoken")
+    from ragcourt.core.search import Candidates
+    from ragcourt.flows.downloads import local_models
+
+    monkeypatch.setenv("TIKTOKEN_CACHE_DIR", str(tmp_path))
+    with pytest.raises(ConfigError, match="cl100k_base file is not on this machine"):
+        tiktoken_counter("cl100k_base")
+    spec = "endpoint:model=endpoint:e/text-embed,tokenizer=tiktoken:cl100k_base"
+    listed = local_models(Candidates((spec, "endpoint:e/other"), ("recursive",), ("dense",), ("none",)))
+    assert [(item.model, item.stage, item.on_machine) for item in listed] == [
+        ("tiktoken cl100k_base", "embedder endpoint", False)
+    ]

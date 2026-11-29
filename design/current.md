@@ -89,7 +89,7 @@ cli                         layer 5  argument parsing
 A module imports only from layers below its own. `core` and `io` never import each other: a flow or a
 command reads with `io`, computes with `core`, and writes with `io`. Within `stages`, an implementation
 (`stages/<kind>s/<name>.py`) imports only the registry and its shared modules (`stages/specs`,
-`stages/splitting`, `stages/loader`), never another implementation; only the pipeline joins stages. A
+`stages/splitting`, `stages/loader`, `stages/local_models`), never another implementation; only the pipeline joins stages. A
 command never imports another command; what two commands share (building the question set, evaluating a
 pipeline, the judge's self-test) is a flow. Nothing imports `cli` (except `__main__`) or `testing`. The
 package root (the public API) may import from every layer except `flows`, `commands` and `cli`.
@@ -115,7 +115,7 @@ own file and the package's `__init__.py` holds the ordered list.
 |---|---|---|
 | `types/documents.py`, `stages.py`, `models.py`, `config.py`, `audit.py`, `questions.py`, `results.py` | frozen dataclasses and protocols; no logic | §2 |
 | `errors.py`, `text_units.py` | `RagCourtError` and its subclasses; reference tokens and sentences | §14, §4.3 |
-| `stages/__init__.py`, `loader.py`, `specs.py`, `splitting.py` | the decorators and registry; loading built-ins and the user's folder; `name:key=value` specs; span arithmetic the chunkers share | §7 |
+| `stages/__init__.py`, `loader.py`, `specs.py`, `splitting.py`, `local_models.py` | the decorators and registry; loading built-ins and the user's folder; `name:key=value` specs and what ragcourt injects; span arithmetic the chunkers share; in-process models, loaded once, downloaded only after a yes | §7 |
 | `stages/<kind>s/<name>.py` | one stage per file | §7.3, §7.4 |
 | `core/offsets.py`, `core/chunking.py`, `core/structure.py`, `core/sizes.py`, `core/boundaries.py` | spans of chunks; a corpus cut by one chunker; headings, tables, code; size summaries; boundaries marked | §4, §5 |
 | `core/audit/<check>.py` | one audit check per file; `__init__.py` lists them | §5.1 |
@@ -129,7 +129,9 @@ own file and the package's `__init__.py` holds the ordered list.
 | `io/cache.py`, `io/question_file.py`, `io/judge_record.py`, `io/run_files.py`, `io/prompts.py` | the plain files: embeddings, questions, the judge's self-test, runs, prompts | §6.5, §6.6, §10, §13.3 |
 | `io/terminal.py`, `io/narration.py`, `io/audit_output.py`, `io/question_output.py`, `io/plan_output.py`, `io/rank_output.py`, `io/explain_output.py`, `io/result_data.py`, `io/html_report.py` | everything written for people, rendered from data | §13 |
 | `io/project.py`, `io/ask.py`, `io/machine.py`, `io/isolated_run.py` | a command's view of the project; asking before what cannot be undone; memory of the machine; running generated code apart | §3.3, §11.3, §12 |
+| `stages/catalog.toml`, `stages/smoke_runs.jsonl`, `types/catalog.py`, `core/levels.py`, `io/catalog.py`, `flows/levels.py`, `io/stages_output.py` | each stage's tier, needs and licence; the smoke record; levels from what was run; the README's claim | §13.1, §16 |
 | `core/external.py`, `flows/external.py`, `core/blame/retrieval.py` | the user's own pipeline: its texts placed in the documents; asked, scored and blamed | §7.5 |
+| `flows/downloads.py`, `flows/prefixes.py` | the in-process models of a run and the yes before a download; each embedder's prefixes for the plan | §7.4, §10.3 |
 | `flows/audit.py`, `flows/questions.py`, `flows/judge.py`, `flows/evaluate.py`, `flows/probes.py`, `flows/blames.py`, `flows/run_plan.py`, `flows/rank.py`, `flows/search_steps.py`, `flows/results.py`, `flows/doctor.py` | the parts of `questions`, `rank` and `doctor` | §6 to §12 |
 | `commands/<command>.py` | one command per file | §13.1 |
 | `demo/results.json`, `demo/recording.json` | the recorded real run `ragcourt demo` replays, and when, where and how it was made | §13.1 |
@@ -140,7 +142,7 @@ own file and the package's `__init__.py` holds the ordered list.
 ### 3.3 Files
 
 Everything ragcourt writes goes in `.ragcourt/` beside the corpus (or `--workdir`), as plain files a
-user can open; there is no database (D-016): `cache/embeddings/` (§10.2), `questions.jsonl` (§6.5),
+user can open; there is no database (D-016): `cache/embeddings/` and `cache/chat/` (§10.2), `questions.jsonl` (§6.5),
 `runs/<run-id>/` with `progress.jsonl`, `results.json` and `report.html` (§10.4, §13), `doctor/` (§12). The optional `ragcourt.toml` in the project names endpoints, models, prices, stages to
 consider, `k` and the budget; keys are named by environment variable (`api_key_env = "OPENAI_API_KEY"`),
 never written in the file (D-016).
@@ -393,7 +395,9 @@ questions".
 | reranker | `(query: str, candidates: list[str]) -> list[float]` | scores; the pipeline sorts |
 
 Each takes its parameters as keyword arguments with defaults (`recursive:size=512,overlap=64`). Ties in
-scores are broken by chunk index, so results are deterministic.
+scores are broken by chunk index, so results are deterministic. Some parameters are given by ragcourt and
+never by a spec (`stages/specs.py`, `INJECTED`): a retriever's inputs, `client` (the one client),
+`prompt` (the stage's prompt file), `embed` and `keep_rewrite` (change 0007), and `allow_download` (§7.4).
 
 ### 7.2 Registration and the user's folder
 
@@ -419,14 +423,23 @@ code and run in-process like any Python they write (D-018); code written by a mo
 | chunker | `recursive` (paragraphs, lines, sentences, words, down to a size) | — |
 | chunker | `sentence` (whole sentences packed to a size) | — |
 | chunker | `markdown` (sections by heading, heading kept, then `recursive` inside) | — |
+| chunker | `paragraph` (blank-line paragraphs packed to a size, never cut inside one; change 0007) | — |
+| chunker | `llm_boundaries` (a chat model picks, between the numbered sentences of each ~2,000-token window, where chunks start; the text is never rewritten; replies kept; tier 3, change 0007) | a chat model |
+| chunker | `semantic` (sentences grouped while neighbours stay similar, cut below the `percentile`-th similarity, packed to `size`; change 0007) | an embedding model, through `embed` |
 | embedder | `ollama` (any Ollama embedding model; measured token counts and limit) | Ollama |
 | embedder | `endpoint` (any OpenAI-compatible `/embeddings`; `endpoint:NAME/MODEL` is short for `endpoint:model=endpoint:NAME/MODEL`, and the spec also takes `max_tokens`, `query_prefix`, `document_prefix`, `tokenizer`) | an endpoint |
 | retriever | `dense` (cosine, exact, in memory) | an embedder |
 | retriever | `bm25` (pure Python) | — |
-| retriever | `hybrid` (reciprocal-rank fusion of `dense` and `bm25`) | an embedder |
+| retriever | `hybrid` (reciprocal-rank fusion of `dense` and `bm25`; `fusion=convex,alpha=0.5`: a weighted sum of their min-max-normalised scores, change 0007) | an embedder |
+| retriever | `sparse` (learned sparse retrieval, SPLADE-style, with sentence-transformers' `SparseEncoder`, in-process; change 0007) | the `local` extra |
+| retriever | `multi_query` (a chat model writes `n` rewordings of the question; the question and each are searched by `base`, fused by RRF; change 0007) | a chat model (kept replies) |
+| retriever | `hyde` (a chat model writes a passage that would answer; it is embedded as a document and searched by `base`; change 0007) | a chat model (kept replies), an embedder |
+| retriever | `parent_child` (small-to-big: each chunk's children, cut by `child` at `child_size`, embedded and searched by `base`; a chunk scores as its best child; change 0007) | an embedder, through `embed` |
+| retriever | `mmr` (maximal marginal relevance: the `base` list re-ordered against near-duplicate chunks, `lambda_mult`; a wrapper, below) | an embedder |
 | reranker | `none` | — |
 | reranker | `llm` (a chat model orders the top 20 in one listwise call, with the run's seed; Ollama has no rerank route) | a chat model (D-015, D-064) |
 | reranker | `endpoint` (a `/rerank` endpoint in the Jina/Cohere format: vLLM, llama.cpp, TEI, Jina, Cohere) | an endpoint (D-015) |
+| reranker | `cross-encoder` and `colbert` (in-process, §7.4; the cross-encoder models named in `ragcourt stages`: MiniLM, bge-reranker-v2-m3, mxbai-rerank, gte-reranker-modernbert) | an extra |
 
 ### 7.4 Adapters and extras
 
@@ -436,11 +449,45 @@ Thin adapters, each one file, each behind an optional extra imported only inside
 |---|---|---|
 | `tokens` | `tiktoken` | exact token counts for the `endpoint` embedder (§4.3) |
 | `pdf` | `pypdf` | reading `.pdf` documents (§4.1) |
-| `local` | `sentence-transformers` | embedder `st` and reranker `cross-encoder`, in-process (D-007) |
-| `chonkie` | `chonkie` | chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive` (`chonkie.semantic` left out, D-054) |
-| `langchain` | `langchain-text-splitters` | chunkers `langchain.recursive`, `langchain.markdown` |
+| `local` | `sentence-transformers` (5 or newer) | embedder `st`, reranker `cross-encoder`, retriever `sparse`, in-process (D-007) |
+| `colbert` | `pylate` | reranker `colbert` (late interaction, MaxSim over token vectors; change 0007) |
+| `chonkie` | `chonkie` | chunkers `chonkie.token`, `chonkie.sentence`, `chonkie.recursive`, `chonkie.fast`; with `local`, `chonkie.semantic` and `chonkie.neural` (their model loaded by ragcourt, after a yes) |
+| `langchain` | `langchain-text-splitters` | chunkers `langchain.recursive`, `langchain.markdown`, `langchain.character`; with `tokens`, `langchain.token` |
+| `llamaindex` | `llama-index-core` | chunkers `llamaindex.sentence` (sizes in reference tokens, reference sentences) and `llamaindex.markdown` (change 0007) |
 
 A missing extra gives `ExtraMissing` naming `pip install 'ragcourt[<extra>]'`.
+
+**`embed`** (change 0007, D-068). A stage that must embed texts that are neither its chunks nor a
+question (`semantic`'s sentences, `parent_child`'s children, `hyde`'s passage) takes an `embed` parameter:
+`embed(texts) -> list[Vector]`, as documents, through the embedding cache (§10.2). For a chunker the model is
+its `model` parameter; in the search, a chunker that embeds and names none is given the step's embedder by
+name (`semantic:size=512,model=nomic-embed-text`), so boards and results say which model cut the text. For
+a retriever it is the pipeline's embedder. No stage opens a model itself, and §7.1's signatures are
+unchanged. `flows/stage_inputs.py` gives every injected parameter.
+
+**In-process models** (change 0007, D-065). A stage that runs a model in-process (the `local` extra and
+the stages like it) takes an `allow_download` parameter that only ragcourt gives (§7.1). Without it, the
+model is read from the files already on the machine (`local_files_only`, no request at all, not even a
+check for updates) or the stage stops with a message that says how to agree. `rank` lists every such
+model after the plan, with its stage, whether it is on the machine and, when not, `huggingface.co` and its
+size from the model card (or "size unknown"); a missing one is downloaded only after the user's yes (or
+`--yes`), and only its id is sent (ragcourt sets `HF_HUB_DISABLE_TELEMETRY` and
+`HF_HUB_DISABLE_IMPLICIT_TOKEN` unless the user did). The list also holds the `st` model a `semantic`
+chunker names and the tiktoken encoding file `langchain.token` (or an `endpoint` embedder with
+`tokenizer=tiktoken:...`) needs (fetched from
+`openaipublic.blob.core.windows.net` only after the same yes). A model that needs `trust_remote_code` is
+refused with the reason: its own Python from the hub would run unshown (§12's rule). A model is loaded once per process (a reranker is
+called once per question). `st` applies each model's documented question and passage prefixes, from its
+table or the model's own `query` and `document` prompts, as `ollama` does (D-042); the plan shows every
+candidate embedder's prefixes.
+
+**Embedding models named** (change 0007, PR 3): the catalog lists the Ollama and `st` models of the
+record's table with their licence and download size (inferred from the Ollama library and model cards);
+the `ollama` prefixes table gained `snowflake-arctic-embed2`, `nomic-embed-text-v2-moe` and `bge-large`
+(and `bge-m3`, `granite-embedding`, `all-minilm`, `paraphrase-multilingual` with none). The default
+embedders stay the three of §11.3: `bge-m3` joins them only when a measurement on the bundled corpus and the
+two real corpora of history/0004 shows it adds a different winner or blame, and that has not been run.
+Throughput of the new models is not measured yet, so the estimate uses its default rate for them.
 
 ### 7.5 Your own pipeline (change 0006)
 
@@ -551,11 +598,12 @@ is listed as **also seen**. A miss always gets exactly one cause.
 | `chunker.too_small` | the quote is longer than the chunker's largest chunk | quote and chunk sizes in tokens |
 | `chunker.split` | the quote is cut across a chunk boundary | the boundary on the text, the words each side |
 | `chunker.dropped` | part of the quote is in no chunk at all | the characters no chunk covers |
-| `chunker.over_limit` | a chunk holds the quote, but the quote lies past the embedder's input limit inside it, so the embedder never read it | the quote's token position, the limit (measured, §4.3) |
+| `chunker.over_limit` | a chunk holds the quote, but the quote lies past the embedder's input limit inside it, so the embedder never read it (not for `bm25`, `sparse` or `parent_child`, which embeds the children) | the quote's token position, the limit (measured, §4.3) |
 | `chunker.diluted` | a chunk holds the quote, but the quote embedded on its own would reach the top 50 while the chunk does not: the answer is drowned in a long or mixed chunk | similarity of query to quote, to chunk, and of the 50th result |
 
 **Stage `embedder`: the chunk is clean, but the embedding model does not bring it into the top 50**
-(with a dense or hybrid retriever).
+(with a dense or hybrid retriever). Only when the retriever, or a wrapper's base, searches by vectors, and
+a wrapper's base did not find the chunk itself (D-073): otherwise the loss is the retriever's.
 
 | Mechanism | Holds when | Evidence shown |
 |---|---|---|
@@ -567,7 +615,10 @@ is listed as **also seen**. A miss always gets exactly one cause.
 
 | Mechanism | Holds when | Evidence shown |
 |---|---|---|
+| `retriever.rewrite` | the retriever is `multi_query` or `hyde`; its base with the question itself puts the chunk in the top 50 and the rewritten search does not, whatever else holds (change 0007, D-073) | the base's rank; the rewritten texts |
+| `retriever.child_split` | the retriever is `parent_child`; the base on whole chunks finds the chunk and the search over its children does not, whether or not a child holds the whole quote (change 0007, D-073) | the base's rank; whether a child holds the quote |
 | `retriever.keyword_only` | the retriever is `bm25`, it misses the chunk, and dense search with a measured embedder finds it | both ranks |
+| `retriever.sparse_only` | the retriever is `sparse`, it misses the chunk, and dense search with a measured embedder finds it (change 0007) | both ranks |
 | `retriever.fusion` | the retriever is `hybrid`, one of its two lists has the chunk in the top 50, and the fused list does not | the rank in each list and after fusion |
 | `retriever.crowded` | more than half of the top 50 are near-duplicates (audit `duplicate.near`) and the chunk is just below | the duplicates' count, the chunk's rank |
 
@@ -578,6 +629,7 @@ is listed as **also seen**. A miss always gets exactly one cause.
 | `ranking.reranker_demoted` | the chunk was in the top k before the reranker, and the reranker pushed it out | ranks before and after |
 | `ranking.distracted` | the chunks above it include the question's twin passage | the twin's rank and the chunk's |
 | `ranking.duplicates` | the k slots are taken by near-duplicates of one another | the duplicates |
+| `ranking.diversified` | the retriever is `mmr`; its base retriever had the chunk in the top k, and MMR's re-ordering put it below (change 0007) | both ranks; the chunks MMR preferred |
 | `ranking.not_rescued` | the chunk was below k before reranking and stayed there (or no reranker is set) | ranks before and after (or "no reranker") |
 
 The search is exact (no approximate index in 0.1), so the retriever can lose a chunk only by its method,
@@ -603,9 +655,12 @@ A fix comes from the mechanism and, wherever possible, from a measurement alread
 | `embedder.exact_words` | `hybrid` retrieval, or the measured embedder that finds it |
 | `embedder.distracted`, `ranking.distracted` | a reranker, or the measured embedder that ranks the right passage above its twin |
 | `embedder.meaning` | the measured embedder that finds it; if none does, "no tested embedder connects this question to its answer" |
-| `retriever.keyword_only`, `retriever.fusion` | the measured retriever that finds it (`dense`, `hybrid`, fusion weights) |
+| `retriever.keyword_only`, `retriever.sparse_only`, `retriever.fusion` | the measured retriever that finds it (`dense`, `hybrid`, fusion weights) |
+| `retriever.rewrite` | the base retriever without the rewriting (measured in the same step: `confirmed`) |
+| `retriever.child_split` | a larger `child_size`, or the base retriever on whole chunks |
 | `retriever.crowded`, `ranking.duplicates` | remove the near-duplicates (the audit lists them) |
 | `ranking.reranker_demoted` | no reranker, or the measured one that keeps it |
+| `ranking.diversified` | a higher `lambda_mult`, or the base retriever (measured in the same step: `confirmed`) |
 | `ranking.not_rescued` | the measured reranker that lifts it, or a larger k |
 
 Every blame carries an **evidence level**:
@@ -629,6 +684,9 @@ The extra measurements blame needs, all cheap and cached:
 - **Keyword rank**: BM25 over the same chunks for every question, whatever the retriever.
 - **Every measured embedder's rank** of the hit, from the search (§10).
 - **Ranks before and after the reranker**, and in each list of a hybrid retriever before fusion.
+- **The base's rank**: for a wrapper retriever (`mmr`, and the wrappers of change 0007), the hit's rank by
+  its base retriever on the same chunks; one more search, no model call.
+- **The children**: for `parent_child`, whether a child of the hit chunk holds the whole quote.
 - **The quote's token position** in its chunk, measured only for chunks longer than the embedder's
   limit.
 - **Near-duplicates** from the audit (`duplicate.near`) and the **twin passage** of `distractor`
@@ -650,7 +708,12 @@ Greedy by stage, embedders first (brief §6), on dev questions, by the chosen me
 1. **Embedders:** each candidate embedder with the default chunker (`recursive:size=512,overlap=64`), the
    `dense` retriever and no reranker.
 2. **Chunkers:** each candidate chunker (and its listed parameter values) with the best embedder.
-3. **Retrievers:** `dense`, `bm25`, `hybrid` with the best chunker and embedder.
+3. **Retrievers:** `dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5` and
+   `mmr:base=dense,lambda_mult=0.7` with the best chunker and embedder (change 0007). A **wrapper**
+   retriever names a base (`base=dense`), found through the registry as `hybrid` finds `dense`; a base is
+   `dense`, `bm25` or `hybrid`, never a wrapper or a stage that runs a model, refused before the plan
+   (`stages/wrappers.py`). Wrappers compete in this step, so their base is measured
+   beside them.
 4. **Rerankers:** `none` and each candidate reranker on the best so far.
 
 A stage's best is the top entry on dev by the overall score (the mean of the categories, §8.4); when
@@ -663,6 +726,14 @@ says so with both intervals. Because each step varies one stage, the search also
 `confirmed` alternatives (§9.3).
 
 ### 10.2 The cache
+
+Chat replies a stage uses (`multi_query`, `hyde`, `llm_boundaries`, the `llm` reranker) are kept the
+same way (change 0007): one folder per model identity (the model, its server and its digest) under
+`.ragcourt/cache/chat/`, one `replies.jsonl` keyed by the SHA-256 of the prompt and the sampling, only
+appended to, a torn last line trimmed (`io/chat_cache.py`). The calls are at temperature 0 with the run's
+seed, so a kept reply is the reply; a rewritten question depends on the question, the model and the
+prompt, never the chunker, so one call serves every pipeline and every later run. `cache clear` deletes
+both folders.
 
 Embeddings are cached in plain files, one folder per model under `.ragcourt/cache/embeddings/`, named
 after the model identity (the endpoint's base URL and model name, or the local model's name and
@@ -677,10 +748,15 @@ deletes the cache (D-016).
 
 Before any model call, `rank` prints **the plan** in plain words (D-030): each step in order; for each, the
 role and the model that does it, where that choice came from (default, `ragcourt.toml`, flag), what the
-model is shown and what it returns; the stages and candidates per search step; the number of chunks and
+model is shown and what it returns; each candidate stage that calls a chat model (change 0007), with its
+model, its prompt file and what it is shown, and the calls it adds (in the estimate); the stages and candidates per search step; the number of chunks and
 tokens to embed after the cache, the number of chat and judge calls, and an estimate of time and cost:
 time from a calibration call (one small batch per endpoint, timed) or from the last run's timing; cost from
-the configured prices, or `unknown`. `--budget-usd` and `--budget-minutes` stop the run before a step
+the configured prices, or `unknown` (also when a priced endpoint embedder would embed texts not counted
+before the run: a chunker that calls a model, which is not run before the plan and whose chunk count is
+shown as unknown, or a retriever's children or passages). With an unknown count the time and the texts are
+said to be estimated from the other counts (a lower bound when none is known), and the time budget is
+checked against that partial estimate, which the plan says. `--budget-usd` and `--budget-minutes` stop the run before a step
 that would exceed them: the steps done are reported, the step not run is named, and nothing is presented
 as complete. A quick look (§6.8) says in the plan what it cannot tell and what the full run would still take.
 Without `--yes`, the first run in a project, and any run estimated over one minute or over
@@ -726,7 +802,8 @@ contacts. Nothing leaves the machine unless the user configured an endpoint, and
 endpoint: the
 document windows for question generation and for `doctor`, the questions (alone, for the
 answerable-without-documents check), the judge's prompts, chunk texts for embedding and reranking.
-`audit` contacts nothing but the local Ollama, and only for token counts and limits. Keys are read from the environment variable the configuration names. No telemetry,
+`audit` contacts nothing but the local Ollama, and only for token counts and limits. An in-process
+model (§7.4) is downloaded from `huggingface.co` only after the user's yes, sending only its id. Keys are read from the environment variable the configuration names. No telemetry,
 no update check. Logs never contain document text or keys. `docs/privacy.md` lists every call.
 
 ### 11.3 Setup
@@ -788,6 +865,7 @@ ragcourt demo
 ragcourt setup [--yes]
 ragcourt models [set ROLE MODEL[,MODEL…]] [test judge] [--yes]
 ragcourt prompts [show NAME]
+ragcourt stages [--kind KIND] [--markdown]
 ragcourt audit <folder> [--chunker SPEC]… [--embedder NAME] [--show DOC] [--json] [--fail-on CODE…]
 ragcourt questions <folder> [--questions N] [--questions-file FILE] [--writer MODEL] [--judge MODEL]
 ragcourt questions show [--dropped] [--reason TEXT]
@@ -814,6 +892,14 @@ saying the date, the machine, the command and why). The line naming the recordin
 recorded number; every recorded number is printed by the functions `rank` and `explain` use. It writes one
 file, `.ragcourt/demo/report.html`. The recording is made again when the results format, the bundled
 corpus or a default model changes.
+
+`ragcourt stages` (change 0007) prints every built-in stage and the models named for one, from
+`stages/catalog.toml`: kind, name, tier (default, 1, 2, 3), what it needs, its licence, and its **level**,
+computed from what was run, never written by hand: `measured` when a recorded run ranked it (the demo),
+`smoke-tested <date> (<devices>)` when `stages/smoke_runs.jsonl` holds a passing smoke run of a library
+version inside its extra's lower bound (design/history/0006), else `supported` (registered, documented,
+contract-tested offline). Then the one claim about the stages the README may make, with its counts, and
+the user's own stages. `--markdown` prints the table as `docs/stages.md` holds it.
 
 ### 13.2 Terminal output
 
@@ -995,6 +1081,25 @@ Guarantees 34 and 35 are proposed in [changes/0002](changes/0002-established-pac
     cause: a `chunker` mechanism only when its chunks are listed, else `retrieval.not_found` or a
     `ranking` mechanism; without its chunks a retrieval miss says to list them; a blame is `confirmed` only
     when a pipeline measured in the same run hits the question.
+45. **No in-process download without a yes.** With an empty model cache, `st` and `cross-encoder` load
+    nothing; the plan names each model, its host and size (or "size unknown"), and the run asks first; a
+    model that needs `trust_remote_code` is refused with its reason (change 0007).
+46. **Prefixes apply in-process.** `st` sends a model's documented query and passage prefixes (or its
+    `query`/`document` prompts), and the plan shows them, as `ollama` does (D-042).
+43. **Every listed stage is supported.** Every built-in stage has a row in `docs/stages.md` (and in
+    `stages/catalog.toml`) with its tier, extra, licence and level, and passes its kind's contract test in
+    the default suite; a stage without a row, or a row without a stage, fails the test (change 0007).
+47. **Query rewrites are shown and paid once.** A `hyde` or `multi_query` run shows the model and prompt
+    in the plan, keeps each rewritten text in the results, and a second identical run makes no chat call
+    for them.
+48. **New mechanisms are precise.** `retriever.rewrite`, `retriever.child_split`, `retriever.sparse_only`
+    and `ranking.diversified` each fire on their planted case and not on their near miss, and every miss
+    still has exactly one cause.
+49. **Stages that embed use the cache.** A `semantic` chunker or `parent_child` retriever run twice makes
+    no embedding call the second time, and every chunk it returns is found in the source.
+44. **"Tested against" is what was run.** A stage is shown as smoke-tested only with a passing entry in the
+    smoke record whose library version is inside its extra's bounds; the README's counts and claim equal
+    what `ragcourt stages` prints; no README sentence names a stage as better.
 
 ## 17. Implemented and planned
 
@@ -1006,12 +1111,30 @@ bundled corpus take about two minutes with eight questions per category. Changes
 [0005](changes/0005-pdf.md) (PDF) and [0006](changes/0006-your-own-pipeline.md) (your own pipeline) are
 implemented, with guarantees 36 to 42.
 
+Change [0007](changes/0007-more-stages.md) (more stages) is built except what needs a real model, with
+guarantees 43 to 49: in-process models ask first and load once, and `st` uses prefixes (§7.4); the
+catalog, levels and `ragcourt stages` (§13.1); the chunkers `paragraph`, `semantic`, `llm_boundaries` and
+the adapters `langchain.character`, `langchain.token`, `chonkie.fast`, `chonkie.semantic`,
+`chonkie.neural`, `llamaindex.sentence`, `llamaindex.markdown`; the retrievers
+`hybrid:fusion=convex`, `mmr`, `parent_child`, `multi_query`, `hyde`, `sparse`; the reranker `colbert`;
+the `embed` injectable and the chat cache (§10.2); the mechanisms `retriever.rewrite`,
+`retriever.child_split`, `retriever.sparse_only` and `ranking.diversified`. **Not yet done, because each
+needs a real model:** the smoke runs (with and without the GPU) that make a stage `smoke-tested`
+(history/0006 holds none, so every stage is `supported`, or `measured` where the demo ranked it); the
+measurement that decides whether `bge-m3` joins the default embedders (it does not until then); the
+measurements of the chat models for setup's table and of the new embedders' and rerankers' speeds
+(`tests/real/test_model_tables.py` records them); the licences marked "to confirm".
+
 **Planned** (after 0.1): converters for public datasets with quote gold (history/0005); multi-quote
 questions.
 
 ## 18. Known limits (0.1)
 
-Chunkers must return text found in the source (no added context or rewriting), and a chunk of your own
+Every stage added by change 0007 is `supported` only until its smoke run is recorded, and the
+download sizes and licences of the models named in `ragcourt stages` are from the Ollama library and model
+cards, not measured; `parent_child` does not compute `chunker.over_limit` on its children; the time
+estimate of the new chat-calling stages uses the measured rates of other calls. Chunkers must return text
+found in the source (no added context or rewriting), and a chunk of your own
 pipeline that is not text of the source, or is found in more than one place, cannot be scored; blame for
 your own pipeline stops at `retrieval.not_found` (ragcourt cannot see its embedder or its search), and one
 pipeline is questioned per run; text formats and PDFs with a text layer (no
@@ -1027,7 +1150,10 @@ the writer); a full run on 160 pages of documentation took about 70 minutes on a
 and would take much longer on CPU only. Measured on the bundled corpus with `gemma4`: `distractor` questions are the hardest to obtain (the
 judge rightly drops many whose look-alike passage also answers them), and on a dozen documents dev and
 held-out choices can disagree; the output says so. One question is written per offered passage. The
-`chonkie.semantic` adapter is left out (it downloads its own model, D-054). The time budget is checked
+`chonkie.semantic` and `chonkie.neural` adapters are contract-tested only where the `local` extra is
+installed (their library drives a real model). `langchain.token` cuts the replacement characters off a
+window that starts or ends inside a character its encoding splits into several tokens, so its chunks are
+text of the source; such a character is then in no chunk. The time budget is checked
 before each step, not during one; the money budget covers endpoint embeddings only and is an upper
 bound. The overall ceiling pools all held-out questions; the time estimate uses measured rates, not a
 calibration call; an unreadable `llm` reranker reply keeps the retrieval order (D-056). A key may travel over plain

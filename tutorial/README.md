@@ -49,7 +49,7 @@ For exact flags, settings and file formats, use [the reference](../docs/README.m
 | [14. Writing and checking questions](14-writing-questions.md) | windows, the six kinds, the filters, how many, your own questions |
 | [15. The judge and its self-test](15-the-judge.md) | what the judge is asked and shown, its 40-case test, its prompts |
 | [16. Ranking](16-ranking.md) | the plan, the greedy search, reading a leaderboard, a quick look, how long it takes |
-| [17. Why a question was missed](17-why-questions-fail.md) | the sixteen causes, stage by stage, and the probes that tell them apart |
+| [17. Why a question was missed](17-why-questions-fail.md) | the twenty causes, stage by stage, and the probes that tell them apart |
 | [18. Confirmed or indicated, fixes and ceilings](18-confirmed-and-ceilings.md) | evidence levels, where fixes come from, what each stage costs |
 
 ## 3. Making it yours

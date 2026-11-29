@@ -50,13 +50,17 @@ MEANINGS = {
     "embedder.exact_words": "keyword search finds it; the embedder blurs the exact words",
     "embedder.distracted": "a similar passage that does not answer took its place",
     "embedder.meaning": "the embedder does not connect the question to its answer",
+    "retriever.rewrite": "the question itself finds it; the rewritten question does not",
+    "retriever.child_split": "no child holds the whole quote; the chunk itself would be found",
     "retriever.keyword_only": "BM25 misses it; dense search finds it",
+    "retriever.sparse_only": "the sparse encoder misses it; dense search finds it",
     "retriever.fusion": "one half of the hybrid search finds it; the fused list does not",
     "retriever.crowded": "near-duplicates fill the retrieved list",
     "retrieval.not_found": "your pipeline does not return a chunk that holds the quote",
     "ranking.reranker_demoted": "the reranker pushed it out of the top k",
     "ranking.distracted": "the misleading passage ranks above it",
     "ranking.duplicates": "near-duplicates take the top k",
+    "ranking.diversified": "the base list had it in the top k; MMR's re-ordering pushed it out",
     "ranking.not_rescued": "retrieved below k and nothing lifted it",
 }
 

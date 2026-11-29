@@ -31,6 +31,6 @@ def test_unknown_parameters_list_the_known_ones() -> None:
     with pytest.raises(ConfigError, match="has no parameter 'sise'; its parameters: overlap, size"):
         check_params(chunk, parse_spec("c:sise=2"))
     with pytest.raises(ConfigError, match="no parameter 'client'"):
-        check_params(lambda client=None: client, parse_spec("e:client=x"), injected=("client",))
+        check_params(lambda client=None: client, parse_spec("e:client=x"))
     with pytest.raises(ConfigError, match="its parameters: none"):
         check_params(42, parse_spec("x:a=1"))

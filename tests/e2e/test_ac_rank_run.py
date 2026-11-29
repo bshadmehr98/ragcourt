@@ -50,7 +50,7 @@ def test_ac17_greedy_embedders_first_only_the_listed_configurations(ran: tuple[P
     for step in results["steps"]:
         evaluated |= set(step["evaluated"])
     assert {config["label"] for config in results["configurations"]} == evaluated
-    assert len(evaluated) == 2 + 3 + 3 + 2 - 3  # repeats between steps measured once
+    assert len(evaluated) == 2 + 3 + 5 + 2 - 3  # five default retrievers (0007); repeats measured once
     assert (
         out.index("Step 1 of 4: embedders")
         < out.index("Step 2 of 4: chunkers")

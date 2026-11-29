@@ -1,0 +1,7 @@
+You help a search system find passages. Write {{n}} different ways to ask the QUESTION below, each one
+a complete question a person could type. Keep every name, number and exact term of the question. Do not
+answer it.
+
+QUESTION: {{question}}
+
+Reply with JSON only: {"queries": ["first wording", "second wording", ...]}

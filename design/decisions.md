@@ -740,4 +740,185 @@ the designer's, open to the owner's review. Code comments refer to entries by nu
   `seed`, which a spec cannot set); a refused call is tried once more with the seed + 1, so the retry is
   as reproducible as the first call. Rerankers' injected parameters are checked before the plan, so
   `llm:seed=3` or `llm:prompt=x` is refused before any model is called.
+## D-065: In-process models ask first, load once, and use their prefixes  (2026-11-29)
+
+- **Found** while building [changes/0007](changes/0007-more-stages.md), PR 1: `st` and `cross-encoder`
+  downloaded their model from huggingface.co on first use without asking, `st` ignored `as_query`, and the
+  cross-encoder loaded its model once per question.
+- **Choice:**
+  1. **Consent is an injected parameter.** A stage that runs an in-process model takes a keyword-only
+     `allow_download: bool = False`, which only ragcourt passes (`INJECTED` in `stages/specs.py`; a spec
+     that names it is refused). `rank` lists the models after the plan (stage, on the machine or not, host,
+     size from the model card or "size unknown") and asks once for all the missing ones, after "Start this
+     run?"; `--yes` answers both. Other commands do not ask: such a stage stops with a message that says
+     to agree in `rank`.
+  2. **On the machine means no request.** A model found as a folder or as a snapshot in the Hugging Face
+     cache (`HF_HUB_CACHE`, `HF_HOME`, then `~/.cache/huggingface/hub`) is loaded with
+     `local_files_only=True`, so not even the check for a newer revision is sent.
+  3. **`trust_remote_code` is always `False`.** Models known to need it (jina embeddings, nomic through
+     st) are refused before any download; a load whose error asks for it becomes the same refusal.
+  4. **Loaded once per process**, by an `lru_cache` of four models in `stages/local_models.py`: the one
+     module-level cache beside the registry, because a reranker is a function called once per question
+     and the alternative, a factory kind for rerankers, would change §7.1's signature.
+  5. **Prefixes in `st`** come from a table of model cards (e5, bge English), else from the
+     model's own `query` and `document` prompts; the plan prints every candidate embedder's prefixes.
+  6. The default cross-encoder is `cross-encoder/ms-marco-MiniLM-L6-v2`, the hub's current name for the
+     same model (the old `-L-6-` name redirects).
+- **Status:** designer's choice.
+
+## D-066: The catalog and the smoke record ship in the package  (2026-11-29)
+
+- **Question:** change 0007 says levels are shown in `docs/stages.md` and by `ragcourt stages`, and that
+  smoke runs are recorded in `design/history/0006-smoke-runs.md`. Neither `docs/` nor `design/` is in the
+  wheel, so an installed ragcourt could not print a level.
+- **Choice:** two plain files beside the stages: `stages/catalog.toml` (each built-in's tier, needs,
+  licence, extra and library, and the models named for a stage) and `stages/smoke_runs.jsonl` (one line
+  per smoke run, appended by `tests/real/test_smoke_stages.py`, no score). The history note describes the
+  format and how runs are made; `docs/stages.md` holds the table `ragcourt stages --markdown` prints, and
+  a test fails when they differ. The level is computed: `measured` from the demo's recorded run, else
+  `smoke-tested` from a passing run inside the extra's lower bound (read from the installed package's
+  metadata), else `supported`. Adding a stage is its file and one entry in the catalog (the "one line in
+  a list" of CONTRIBUTING.md), which the contract test then picks up.
+- **Also:** the lists of `--embedders`, `--retrievers` and `--rerankers` keep a spec's parameters
+  together: after a comma, a `key=value` piece belongs to the spec before it, so
+  `--retrievers 'dense,hybrid:fusion=convex,alpha=0.5'` is two retrievers; a list with `;` is split on it.
+- **Status:** designer's choice.
+
+## D-067: The model-free retrievers of change 0007, as built  (2026-11-29)
+
+- **Found** while building PR 5 of [changes/0007](changes/0007-more-stages.md):
+  1. **`lambda` is a Python keyword**, so it cannot name a stage parameter; MMR's weight is
+     `lambda_mult`, as LangChain names it (`mmr:base=dense,lambda_mult=0.7`).
+  2. **MMR's relevance is the base's score**, min-max scaled to 0..1, so `mmr:base=bm25` works too; its
+     similarity is the cosine of chunk vectors. Its scores are the new ranks.
+  3. **`hybrid` has eight parameters**, over the limit of six: each is a key of its spec, so the rule is
+     silenced on that one function with that reason.
+  4. **The fix of `ranking.diversified` lies in the retriever** (the base, or a higher `lambda_mult`), so
+     `fix_for` looks for a measured alternative that differs in the retriever, as `chunker.over_limit`
+     looks in the chunker and embedder.
+- **Status:** designer's choice.
+
+## D-068: The `embed` injectable, as built  (2026-11-29)
+
+- **Found** while building PR 6 of [changes/0007](changes/0007-more-stages.md):
+  1. **A chunker's model is named in its spec.** The record said "default: the step's embedder", but a
+     chunking is kept by its spec text and shown on the boards, so in the search a chunker that takes
+     `embed` and names no `model` gets `model=<the step's embedder>` added to its spec. Outside the search
+     (the first step's chunker, `audit`), it is the first embedder of the role, or the counting embedder.
+  2. **Every injected parameter is given in one place**, `flows/stage_inputs.py`: the client, the prompt
+     `<kind>.<name>.txt` when it exists, `embed`, `allow_download`, `keep_rewrite`, and, for a stage that
+     calls a chat model and names none, the reranker role's model for a reranker and the writer's for the
+     others.
+  3. **`parent_child` cuts children with a chunker found through the registry** (`recursive` without
+     overlap, or `sentence`), and blame cuts them the same way to tell whether a child holds the quote.
+     `chunker.over_limit` is not computed on children: the record asked for it, but a child is not a
+     chunk of the chunking, and the probe of the quote's position works on chunks (left for later).
+  4. A plan cannot count a chunking that calls a model before the plan is shown, so such chunkers are
+     left out of the plan's chunk counts and of its cost estimate.
+- **Status:** designer's choice.
+
+## D-069: Query rewrites and the chat cache, as built  (2026-11-29)
+
+- **Found** while building PR 7 of [changes/0007](changes/0007-more-stages.md):
+  1. **The chat cache is a client.** `CachedChat` implements `ModelClient`, answers `chat` from the kept
+     replies and passes every other call on; a stage is given it as its `client`, so no stage knows about
+     the cache. The `llm` reranker gets it too, so a second run asks it nothing either (its replies are the
+     same: temperature 0, the run's seed).
+  2. **`multi_query` searches the question too**, beside its `n` rewordings, and fuses the lists by
+     reciprocal rank (k = 60), so a poor rewording cannot lose what the question alone finds.
+  3. **`hyde` embeds its passage as a document** through `embed`; an empty or unreadable reply searches
+     the question itself.
+  4. **A rewrite is noted through `keep_rewrite`**, injected like `client`: the evaluator keeps what was
+     searched per question in `QuestionResult.rewrites`, saved with the pipeline and, when any, under
+     `rewrites` in the results file's configuration (an optional key; `format_version` unchanged).
+  5. **A stage's prompt is `<kind>.<name>.txt`** (`retriever.multi_query`, `retriever.hyde`), the rule
+     `reranker.llm` already followed; `prompts show` lists them. Their chat model is the writer's unless
+     `model=` names one.
+- **Status:** designer's choice.
+
+## D-070: The extras `colbert` and `llamaindex`, and `local` from sentence-transformers 5  (2026-11-29)
+
+- **Question:** change 0007 adds a ColBERT reranker (PR 8), LlamaIndex's two splitters (PR 9) and a
+  learned sparse retriever (PR 10).
+- **Choice:**
+  1. `colbert = ["pylate>=1.1"]` (PyLate, MIT): it brings sentence-transformers and torch, so, like
+     `local`, the gate and CI leave it out (`--no-extra local --no-extra colbert`) and its adapter is
+     tested on a fake `pylate` module. MaxSim is summed by the adapter, so PyLate only encodes. In the lock
+     it holds sentence-transformers at 5.3 and torch at 2.11 for both extras (uv resolves one set).
+  2. `llamaindex = ["llama-index-core>=0.12"]`: the gate installs it and runs both adapters on the real
+     library (D-053). `SentenceSplitter` is given ragcourt's reference tokens as its tokenizer, so it
+     fetches no tiktoken file and its sizes match the native chunkers'. LlamaIndex's retrievers stay out
+     (change 0006 measures a system of your own).
+  3. `local` now needs sentence-transformers 5 or newer, the first with `SparseEncoder` and
+     `local_files_only` on every model class.
+  4. The licence of `answerai-colbert-small-v1`, and of the sparse default
+     `prithivida/Splade_PP_en_v1`, is shown as "to confirm" until a smoke run reads its model card.
+- **Status:** designer's choice; the owner chose the `llamaindex` extra (2026-11-29).
+
+## D-071: `llm_boundaries` and `sparse`, as built  (2026-11-29)
+
+- **Found** while building PRs 10 and 11 of [changes/0007](changes/0007-more-stages.md):
+  1. **`llm_boundaries` answers sentence numbers**, `{"cuts": [4, 9]}`: the sentences (the reference
+     rules) of each window of about `window` reference tokens are shown numbered, and a chunk runs from
+     one cut to the next. A window always starts a chunk; a reply that cannot be read keeps the window as
+     one chunk. The chunks are spans of the document, so gold and offsets are untouched. Its calls go
+     through the chat cache; the plan counts about one per 2,000 tokens of the corpus.
+  2. **`sparse` uses no embedding model**, like `bm25`: its pipelines show `-` for the embedder, and no
+     `chunker.over_limit`, `chunker.diluted` or `embedder` mechanism is blamed on it (`LEXICAL` in
+     `types/results.py`). Its default encoder is `prithivida/Splade_PP_en_v1`; SPLADE v3 (non-commercial,
+     gated) can be named and is listed with its licence (owner, 2026-11-29: listed and usable, never a
+     default).
+- **Status:** designer's choice.
+
+## D-072: Licences read from the model cards; how the real-model runs are made  (2026-11-29)
+
+- **Licences**, read from the Hugging Face model API (`cardData.license`) on 2026-11-29:
+  `answerdotai/answerai-colbert-small-v1` Apache-2.0, `prithivida/Splade_PP_en_v1` Apache-2.0,
+  `naver/splade-v3` CC-BY-NC-SA-4.0 and gated, and the cross-encoders of the catalog (bge-reranker-v2-m3,
+  mxbai-rerank-base-v1, gte-reranker-modernbert-base) Apache-2.0, as listed. Two rows of the record are
+  left out: `Snowflake/snowflake-arctic-embed-m-v2.0` needs `trust_remote_code` (refused; reach it
+  through Ollama's `snowflake-arctic-embed2`), and `Qwen/Qwen3-Reranker-0.6B` is a causal language model,
+  not a cross-encoder checkpoint.
+  `embeddinggemma-2`: its Ollama manifest has no licence layer and its library page names none, so the
+  catalog says "unknown" rather than guessing Gemma Terms.
+- **The CPU run** cannot ask Ollama per request to stay off the GPU (ragcourt's client sends no
+  `num_gpu`), so the smoke and speed tests name CPU-only aliases, `rc-<model>-cpu`, created locally from
+  the same weights with `num_gpu 0` (no download), through `RAGCOURT_TEST_OLLAMA_ALIAS`; in-process models
+  get `CUDA_VISIBLE_DEVICES=`. The smoke entries share one project folder, so the quick look's questions
+  are written once; the bge-m3 measurement copies an earlier run's questions, judge record and cache
+  (never writing beside the corpus), so both of its runs score the same questions.
+- **Status:** designer's choice.
+
+## D-073: What the review of change 0007 changed  (2026-11-29)
+
+- **Found** by the three reviewer agents on PR #6; each point was reproduced by a test before the fix.
+- **Choice:**
+  1. **A wrapper's causes can win.** The embedder stage stands aside when the retriever or a wrapper's base
+     uses no embedding model, or when a wrapper's base found the chunk (`Facts.embedder_blamable`), so
+     `retriever.rewrite` and `retriever.child_split` are the cause of their planted cases, not
+     `embedder.meaning`.
+     When a wrapper's base found the chunk and the wrapper lost it, the miss is the wrapper's own
+     mechanism, so no fallback blames the embedder with untrue evidence: `retriever.rewrite` for `hyde` and
+     `multi_query` whatever else holds, `retriever.child_split` for `parent_child` whether or not a child
+     holds the whole quote (the evidence says which), `ranking.diversified` for `mmr`. A wrapper over
+     `bm25` is blamed as `bm25` is (`retriever.keyword_only`). `chunker.over_limit` is not computed for
+     `parent_child`, which embeds the children, not the chunk.
+  2. **A base is `dense`, `bm25` or `hybrid`**, refused before the plan otherwise: a base that runs a
+     model would never be listed or asked about.
+  3. **Every file a run would fetch is asked about:** the `st` model a `semantic` chunker names, and
+     tiktoken's encoding file for `langchain.token` (from `openaipublic.blob.core.windows.net`). In-process
+     loads set `HF_HUB_DISABLE_TELEMETRY` and `HF_HUB_DISABLE_IMPLICIT_TOKEN` unless the user did.
+  4. **What the plan cannot count is said:** a chunker that calls a model has an unknown chunk count, the
+     estimate takes the mean of the known ones, and a priced endpoint embedder's cost is unknown when the
+     run embeds texts not counted first; a money budget then refuses.
+  5. **A `key=value` after a comma whose first `=` comes before any `:`** stays with its spec, so
+     `model=qwen3:4b` and `tokenizer=tiktoken:cl100k_base` are parameters, not specs.
+  6. **The chat cache's identity** holds the server's name for the model, as the embedding cache does.
+  7. **Unreadable `llm_boundaries` replies are counted** (`unreadable_replies`) and said under the board.
+  8. **Two catalogued models are dropped:** `Snowflake/snowflake-arctic-embed-m-v2.0` needs
+     `trust_remote_code`, and `Qwen/Qwen3-Reranker-0.6B` is not a cross-encoder checkpoint.
+  9. **The demo measured** only the reranker role's chat model, and only because the `llm` reranker ran.
+  10. For simplicity: `stages/scoring.py`, `stages/replies.py`, `splitting.sentences` and `specs.takes`
+      are shared; the plan's rows are frozen dataclasses (`types/plan.py`); the budget checks are in
+      `flows/budgets.py` and the guarded reranker in `flows/guarded_rerank.py`.
 - **Status:** designer's choice.

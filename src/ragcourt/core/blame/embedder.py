@@ -8,9 +8,10 @@ from ragcourt.core.blame.facts import Facts
 
 
 def _lost(facts: Facts) -> bool:
-    """A clean chunk exists and dense or hybrid retrieval did not return it."""
+    """A clean chunk exists and a search by its vectors did not return it (a wrapper's base found by
+    itself is the retriever's matter, change 0007)."""
     return (
-        facts.hit is not None and facts.rank(facts.retrieved, facts.hit) is None and facts.retriever != "bm25"
+        facts.hit is not None and facts.rank(facts.retrieved, facts.hit) is None and facts.embedder_blamable
     )
 
 

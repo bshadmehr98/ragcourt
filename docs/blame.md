@@ -32,10 +32,12 @@ has exactly one cause.
 | `chunker.too_small` | no chunk holds the quote, and the quote has more tokens than the largest chunk | the quote's size and the largest chunk's | a chunker with larger chunks |
 | `chunker.split` | no chunk holds the quote, every character of it is in some chunk, and a chunk ends inside it | the words on each side of the cut | a chunker that keeps this passage whole |
 | `chunker.dropped` | no chunk holds the quote, and some of its characters are in no chunk at all (the chunker skipped text) | how many characters are in no chunk | a chunker that keeps all of the text |
-| `chunker.over_limit` | the chunk exists, and the quote ends past the embedder's input limit inside it (not for `bm25`) | the quote's last token position in its chunk, and the limit | a smaller chunk size, or an embedder with a longer input limit |
-| `chunker.diluted` | the chunk exists and was not retrieved (not `bm25`), but the quote embedded **alone** scores at least as high as the last retrieved chunk | the chunk's size | a smaller or section-aware chunker |
+| `chunker.over_limit` | the chunk exists, and the quote ends past the embedder's input limit inside it (not for `bm25` or `sparse`) | the quote's last token position in its chunk, and the limit | a smaller chunk size, or an embedder with a longer input limit |
+| `chunker.diluted` | the chunk exists and was not retrieved (not `bm25` or `sparse`), but the quote embedded **alone** scores at least as high as the last retrieved chunk | the chunk's size | a smaller or section-aware chunker |
 
-**Stage `embedder`: the chunk exists, and dense or hybrid search did not retrieve it**
+**Stage `embedder`: the chunk exists, and dense or hybrid search did not retrieve it** (only when the
+retriever, or a wrapper's base, searches by vectors, and a wrapper's base did not find the chunk itself:
+otherwise the loss is the wrapper's own cause below)
 
 | Cause | Holds when | Evidence | Fix it suggests |
 |---|---|---|---|
@@ -47,7 +49,10 @@ has exactly one cause.
 
 | Cause | Holds when | Evidence | Fix it suggests |
 |---|---|---|---|
+| `retriever.rewrite` | the retriever is `multi_query` or `hyde`, it misses the chunk, and its base retriever with the question itself retrieves it (whatever else holds) | the base's rank, and what was searched instead | the base retriever, without the rewriting |
+| `retriever.child_split` | the retriever is `parent_child`, it misses the chunk, and the base on whole chunks retrieves it (whether or not a child holds the whole quote) | the base's rank, and whether a child holds the quote | a larger `child_size`, or the base on whole chunks |
 | `retriever.keyword_only` | the retriever is `bm25`, it misses the chunk, and dense search (with the chosen embedder, or one of step 1) retrieves it | dense search's rank | dense or hybrid retrieval |
+| `retriever.sparse_only` | the retriever is `sparse`, it misses the chunk, and dense search (with the chosen embedder, or one of step 1) retrieves it | dense search's rank | dense or hybrid retrieval |
 | `retriever.fusion` | the retriever is `hybrid`, it misses the chunk, and its dense or its BM25 half retrieves it | both halves' ranks | other fusion weights, or the half that finds it |
 | `retriever.crowded` | it misses the chunk, and more than half of what it retrieved are near-duplicates (audit `duplicate.near`) | how many | removing the near-duplicates |
 
@@ -64,6 +69,7 @@ has exactly one cause.
 | `ranking.reranker_demoted` | it was in the top k before the reranker, and below k after | its ranks before and after | no reranker, or another one |
 | `ranking.distracted` | chunks of the look-alike passage rank above it | both ranks | a reranker |
 | `ranking.duplicates` | more than half of the top k are near-duplicates | how many, and its rank | removing the near-duplicates |
+| `ranking.diversified` | the retriever is `mmr`, its base retriever had the chunk in the top k, and the re-ordering put it below | its rank in the base list and after MMR, and the chunks MMR preferred | a higher `lambda_mult`, or the base retriever |
 | `ranking.not_rescued` | it was retrieved below k and nothing lifted it | its rank, and whether there was a reranker | a reranker that lifts it, or a larger k |
 
 ## The probes
@@ -81,6 +87,8 @@ for diagnosis, never in a score:
 | ranks before and after the reranker | the `ranking` causes |
 | near-duplicates (the audit's `duplicate.near` with your `[audit]` thresholds) | `retriever.crowded`, `ranking.duplicates` |
 | the chunks of a distractor's look-alike passage | `embedder.distracted`, `ranking.distracted` |
+| the chunk's rank by a wrapper retriever's base on the same chunks (one more search, no model call) | `retriever.rewrite`, `retriever.child_split`, `ranking.diversified` |
+| whether a child of the chunk holds the whole quote (cut as `parent_child` cuts it) | `retriever.child_split` |
 
 ## Confirmed or indicated
 

@@ -59,7 +59,13 @@ class SearchSettings:
     """The candidates of the greedy search and how results are scored (design §8, §10.1)."""
 
     chunkers: tuple[str, ...] = DEFAULT_CHUNKERS
-    retrievers: tuple[str, ...] = ("dense", "bm25", "hybrid")
+    retrievers: tuple[str, ...] = (
+        "dense",
+        "bm25",
+        "hybrid",
+        "hybrid:fusion=convex,alpha=0.5",
+        "mmr:base=dense,lambda_mult=0.7",
+    )
     rerankers: tuple[str, ...] = ("llm",)
     metric: str = "recall_at_budget"
     k: int = 5

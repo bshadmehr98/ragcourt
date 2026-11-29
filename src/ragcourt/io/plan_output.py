@@ -6,6 +6,7 @@ from typing import Any
 
 from ragcourt.io.narration import ROLE_JOBS
 from ragcourt.io.terminal import plural, section, table
+from ragcourt.types.plan import ChatStage, LocalModel
 
 
 def plan_text(plan: dict[str, Any], guess: Any) -> str:
@@ -26,18 +27,46 @@ def plan_text(plan: dict[str, Any], guess: Any) -> str:
         "",
     ]
     lines.append(table(["step", "what"], steps))
-    lines.append(
-        f"\nAbout {plural(max(1, round(guess.minutes)), 'minute')}, estimated from measured speeds "
-        "(less with a warm cache)."
-    )
-    if not plan.get("no_search"):
-        calls = f"{guess.embed_texts} texts to embed and {guess.rerank_calls} reranking calls"
-        lines.append(f"Up to {calls}. Local models cost nothing.")
+    lines += _size_lines(plan, guess)
     if plan.get("pipeline"):
         lines += ["", pipeline_note(plan["pipeline"])]
     if plan.get("quick"):
         lines += ["", quick_note(plan["quick"])]
     return "\n".join(lines)
+
+
+UNCOUNTED = "they call a model or need a file fetched only after your yes"
+
+
+def _size_lines(plan: dict[str, Any], guess: Any) -> list[str]:
+    """How long and how much: said as an upper bound only when every chunk count is known (change 0007)."""
+    minutes = plural(max(1, round(guess.minutes)), "minute")
+    counts = list(plan["chunks"].values())
+    unknown = [name for name, count in plan["chunks"].items() if count is None]
+    work = f"{guess.embed_texts} texts to embed and {guess.rerank_calls} reranking calls"
+    if not unknown:
+        lines = [f"\nAbout {minutes}, estimated from measured speeds (less with a warm cache)."]
+        return lines if plan.get("no_search") else [*lines, f"Up to {work}. Local models cost nothing."]
+    names = ", ".join(unknown)
+    if len(unknown) == len(counts):
+        return [
+            f"\nAbout {minutes} for the steps that can be counted; the chunker step's time is unknown: no "
+            f"chunk count is known before the run ({names}: {UNCOUNTED}).",
+            f"At least {work}, a lower bound. Local models cost nothing.",
+        ]
+    return [
+        f"\nAbout {minutes}, estimated: the chunk counts of {names} are not known before the run "
+        f"({UNCOUNTED}), so the time and the {work} take them as the mean of the others.",
+        "Local models cost nothing.",
+    ]
+
+
+def partial_budget_note() -> str:
+    """Said when --budget-minutes is checked against an estimate with unknown chunk counts."""
+    return (
+        "The time budget is checked against this partial estimate: a chunker whose chunks cannot be counted "
+        "before the run may take longer than it says."
+    )
 
 
 def quick_note(quick: dict[str, Any]) -> str:
@@ -96,3 +125,33 @@ def _question_step(questions: dict[str, Any], calls: int) -> str:
 
 def _source(source: str) -> str:
     return {"default": "built-in default", "flag": "command-line flag"}.get(source, source)
+
+
+def downloads_text(models: list[LocalModel]) -> str:
+    """What the run needs on this machine (change 0007): which files are here, which would be fetched."""
+    lines = ["In-process models and files (used here, not through Ollama):"]
+    for item in models:
+        where = "on this machine" if item.on_machine else f"to download from {item.host}, {item.size}"
+        lines.append(f"  {item.model} ({item.stage}): {where}")
+    if any(not item.on_machine for item in models):
+        lines.append("A download sends only the file's name; none of your documents leaves the machine.")
+    return "\n".join(lines)
+
+
+def prefixes_text(rows: list[tuple[str, str, str]]) -> str:
+    """What each embedder puts before a question and before a chunk (D-042)."""
+    shown = [
+        [name, repr(question) if question else "none", repr(chunk) if chunk else "none"]
+        for name, question, chunk in rows
+    ]
+    return "Prefixes the embedders add:\n" + table(["embedder", "before a question", "before a chunk"], shown)
+
+
+def chat_stages_text(rows: list[ChatStage], calls: int) -> str:
+    """The stages that call a chat model, before any is called (D-030, change 0007)."""
+    shown = [[f"{row.kind} {row.spec}", row.model, row.prompt, row.shown] for row in rows]
+    return (
+        "Stages that call a chat model (replies are kept: a second run asks nothing again):\n"
+        + table(["stage", "model", "prompt (`ragcourt prompts show NAME`)", "is shown"], shown)
+        + f"\nAbout {calls} such calls on a first run (estimated); it never decides blame."
+    )

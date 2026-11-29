@@ -3,7 +3,7 @@
 import pytest
 
 from ragcourt import EndpointError
-from ragcourt.flows.evaluate import _guarded  # pyright: ignore[reportPrivateUsage]
+from ragcourt.flows.guarded_rerank import guarded as _guarded
 from ragcourt.stages.rerankers.llm import llm
 from ragcourt.types import ChatRequest
 

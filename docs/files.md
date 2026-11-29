@@ -11,6 +11,7 @@ quotes), so **do not commit `.ragcourt/`** for private documents: add it to `.gi
   judge/<hash>.json               the judge's self-test, per model and prompt version
   cache/
     embeddings/<model>-<hash>/    model.json, keys.txt, vectors.f32: the embedding cache
+    chat/<model>-<hash>/          replies.jsonl: the chat replies of stages, kept
     limits.json                   each Ollama model's measured input limit
   runs/<run-id>/
     plan.json                     what the run was going to do, and its hash
@@ -151,7 +152,18 @@ named after the model and a hash of the identity.
 | `vectors.f32` | the vectors as 32-bit floats, in the order of `keys.txt` |
 
 A cached text is never sent to the model again: a second run on the same documents embeds nothing, and a
-changed document embeds only its new chunks. `ragcourt cache clear` deletes `cache/embeddings/`.
+changed document embeds only its new chunks. `ragcourt cache clear` deletes `cache/embeddings/` and
+`cache/chat/`.
+
+## The chat cache
+
+`cache/chat/` keeps the replies of the stages that call a chat model (`multi_query`, `hyde`,
+`llm_boundaries`, the `llm` reranker), one folder per model, the server that serves it (an endpoint's
+address) and the digest it reports. Its
+`replies.jsonl` has one line per call, `{"key", "reply"}`, the key being the SHA-256 of the prompt, the
+reply format, the temperature and the seed. The calls are at temperature 0 with the run's seed, so a kept
+reply is what the model would say again: a second identical run asks nothing, and one rewritten question
+serves every pipeline. It is only appended to; a torn last line is cut off when it is read.
 
 `cache/limits.json` maps `model@digest` to the input limit measured in force for that Ollama model, so the
 limit is measured once per model version.
@@ -165,7 +177,7 @@ the same second).
 |---|---|
 | `plan.json` | `{hash, plan}`: the plan (below) and its hash; `--resume` continues a run whose hash matches |
 | `progress.jsonl` | `{time, step, event}` lines, `event` being `start` or `end` (with `chosen` at a step's end); steps `questions`, `embedder`, `chunker`, `retriever`, `reranker`, `pipeline`, `done` |
-| `configs/<hash>.json` | one measured pipeline: `{spec, costs, results: {question id: {question, retrieved, final, metrics}}}`, `retrieved` and `final` being chunk numbers before and after the reranker |
+| `configs/<hash>.json` | one measured pipeline: `{spec, costs, results: {question id: {question, retrieved, final, metrics, rewrites}}}`, `retrieved` and `final` being chunk numbers before and after the reranker, `rewrites` what a `multi_query` or `hyde` retriever searched in the question's place (empty otherwise) |
 | `results.json` | the finished run (below) |
 | `report.html` | the HTML report |
 | `partial.json` | after a budget stop: `{plan, steps, stopped_before}` |
@@ -180,11 +192,11 @@ Everything `explain` and `report` read. JSON, `format_version` `"1"`.
 |---|---|
 | `format_version`, `complete`, `run` | `"1"`, `true`, the run id |
 | `plan` | `corpus_hash`, `documents`; `questions` `{reused, to_write, total}`; `roles` `[{role, models, source}]`; `candidates` `{embedders, chunkers, retrievers, rerankers}`; `chunks` (chunks per chunker); `metric`; `settings` `{k, depth, budget_tokens}`; `seed`; and when used `pipeline` `{name, file, chunks_known}`, `no_search`, `quick` `{per_category, full_run_minutes}` |
-| `estimate` | `minutes`, `question_calls`, `embed_texts`, `rerank_calls`, `step_minutes` per step |
+| `estimate` | `minutes`, `question_calls`, `embed_texts`, `rerank_calls`, `step_minutes` per step, `stage_calls` (the chat calls of chunkers and retrievers) |
 | `questions` | `total`, `by_category` `{category: {dev, held-out}}`, `min_held_out` |
 | `steps` | per step: `step`, `evaluated` (pipeline labels), `chosen`, `tied_on_dev` |
 | `boards` | per step: `stage`, `metric`, `rows` `[{label, overall, categories, tied_with_top}]` (each value `{mean, low, high}`), `winner` (a label or `null`), `smallest_difference` per category, `too_few` `{category: held-out count}`, `category_leaders` `{category: label}`, `indicative` |
-| `configurations` | every measured pipeline once: `label`, `spec` `{chunker, embedder, retriever, reranker, pipeline}`, `costs`, `held_out` and `dev` (the mean of every metric) |
+| `configurations` | every measured pipeline once: `label`, `spec` `{chunker, embedder, retriever, reranker, pipeline}`, `costs`, `held_out` and `dev` (the mean of every metric), and for a query-rewriting retriever `rewrites` `{question id: [texts searched]}` (optional) |
 | `chosen`, `chosen_spec` | the chosen pipeline's label and spec (your pipeline's with `--pipeline`) |
 | `ceilings` | per group (`overall` and each category): `{questions, chunker, retrieval, hit_at_k}` |
 | `blames` | per held-out miss: `question` (id), `text`, `category`, `document`, `quote`, `context` (the quote's surroundings with chunk boundaries marked), `stage`, `mechanism`, `evidence`, `also_seen`, `level`, `fix` ([blame](blame.md)) |
@@ -195,14 +207,15 @@ Everything `explain` and `report` read. JSON, `format_version` `"1"`.
 | `pipeline`, `search_chosen` | with `--pipeline`: `{name, chunks_known, texts, not_found, several}`, and the search's choice |
 
 A pipeline's **label** is `chunker | embedder | retriever | reranker`, with `-` for the embedder of a
-`bm25` pipeline (BM25 uses none): `markdown:size=512,overlap=64 | nomic-embed-text | hybrid | llm`. Your
+`bm25` or `sparse` pipeline (they use none): `markdown:size=512,overlap=64 | nomic-embed-text | hybrid | llm`. Your
 own pipeline's label is `your pipeline NAME`.
 
 **`costs`** of a pipeline: `vectors` (chunks embedded), `chunk_tokens_median`, `chunk_tokens_p95`,
 `tokens_measured` (whether those sizes are the embedder's counts or estimates), `tokens_per_query`
 (reference tokens in the top k), `latency_ms_p50`, `latency_ms_p95` (per question, embeddings excluded),
 `index_ms`, `cost_usd` (`null` when unknown), `rerank_failures` (questions whose reranker call failed and
-kept their retrieval order).
+kept their retrieval order), `unreadable_replies` (windows whose reply `llm_boundaries` could not read, each
+kept as one chunk).
 
 ```python
 import json
@@ -236,6 +249,6 @@ with tempfile.TemporaryDirectory() as folder, offline_project(Path(folder)):
 ## Clearing
 
 ```text
-ragcourt cache clear       # the embeddings only
+ragcourt cache clear       # the embeddings and the kept chat replies
 rm -r .ragcourt            # everything ragcourt wrote
 ```

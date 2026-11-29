@@ -20,7 +20,8 @@ pip install git+https://github.com/bshadmehr98/ragcourt
 (ragcourt 0.1 is not on PyPI yet; from its first release this is `pip install ragcourt`, and an extra such
 as `pdf` is `pip install 'ragcourt[pdf]'`. From the repository an extra is
 `pip install 'ragcourt[pdf] @ git+https://github.com/bshadmehr98/ragcourt'`. The extras are listed in
-[the install reference](../docs/install.md).)
+[the install reference](../docs/install.md): `pdf`, `tokens`, `chonkie`, `langchain`, `llamaindex`,
+and two that bring torch, `local` (sentence-transformers 5 or newer) and `colbert`.)
 
 ## See it first
 

@@ -19,6 +19,12 @@ happened and what to do; never a traceback. The exit code says which kind it is
 | `'endpoint:…' names no configured endpoint (endpoints: …)` | an `endpoint:NAME/MODEL` whose `NAME` has no `[endpoints.NAME]` | add the section, or fix the name |
 | `Endpoint '…' reads its key from $…, which is not set.` | the variable `api_key_env` names is empty | `export THAT_VARIABLE=…` in the shell you run ragcourt from |
 | `Ollama has no rerank route; …` | the `endpoint` reranker was given an Ollama model | name an endpoint model, or use the `llm` reranker |
+| `tiktoken's … file is not on this machine, and ragcourt lets it be fetched from openaipublic.blob.core.windows.net only after you agree` | `langchain.token`, or an `endpoint` embedder that counts with tiktoken, needs an encoding file tiktoken has not cached, and this command does not ask | run `ragcourt rank` and answer yes when it lists the file (or pass `--yes`) |
+| `… is not on this machine, and ragcourt downloads a model only after you agree` | an in-process model (`st`, `cross-encoder`, `colbert`, `sparse`, `chonkie.semantic`, `chonkie.neural`) is not downloaded yet, and this command does not ask | run `ragcourt rank` and answer yes when it lists the model (or pass `--yes`) |
+| `Not downloaded: …; nothing was run.` | you answered no to the download `rank` asked about | answer yes, or leave that stage out of the candidates |
+| `… is refused: it needs trust_remote_code …` | the model needs its own Python from the hub, which ragcourt never runs | serve it yourself and name it through an endpoint, at your own risk; or pick another model |
+| `… needs a chat model; ragcourt gives it one in rank.` | `multi_query`, `hyde` or `llm_boundaries` was called outside `rank` (for example in `audit`) | use it in `rank`, which gives it the client and its prompt |
+| `PermissionError: Security Violation [pathsec.open]: refusing multiply-linked file …` | recent NLTK refuses data files that the installer hard-linked (uv does by default); LlamaIndex's own splitter reads such files | ragcourt's `llamaindex.sentence` does not use NLTK; for other code, reinstall with `UV_LINK_MODE=copy` |
 
 ## The judge
 
@@ -63,7 +69,7 @@ happened and what to do; never a traceback. The exit code says which kind it is
 | `Another ragcourt (process N) is using …; wait for it to finish, …` | a second ragcourt in the same working folder | wait, or use another `--workdir`; if no other ragcourt runs, delete the `lock` file it names |
 | `the whole run would take about N minutes, over the budget of M; nothing more was run.` (exit 4) | the estimate is over `--budget-minutes` | a larger budget, fewer candidates, or `--quick` |
 | `the reranker step would take about …, over the budget …; Finished steps: …; kept in …` (exit 4) | a budget stopped the run before a step | `--resume`, with a larger `--budget-minutes` |
-| `A money budget is set but an endpoint has no price: add it to [prices]; nothing was run.` | ragcourt cannot bound the cost | add the price to `[prices]` |
+| `A money budget is set but the cost cannot be bounded (…); nothing was run.` | ragcourt cannot bound the cost: an endpoint has no price, or a stage embeds texts not counted before the run | add the price to `[prices]`, or leave such stages out of a run with a money budget |
 | `ragcourt: interrupted; rank --resume continues where it stopped.` (exit 130) | Ctrl-C | `rank … --resume` |
 | `No unfinished run has this plan (documents, models or settings changed): starting a new one.` | `--resume` found no stopped run with the same plan | expected after a change; the new run reuses the questions and the cached embeddings |
 | `Only N questions were kept: too few to choose on some and report on others.` | not enough questions survived to have both dev and held-out | more per category (`--questions 30`), more documents, your own questions, or read the drops |

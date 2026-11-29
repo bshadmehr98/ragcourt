@@ -9,7 +9,7 @@ from ragcourt import stages
 from ragcourt.core.pipeline import Settings
 from ragcourt.core.plan import Estimate, Workload, estimate
 from ragcourt.core.search import Candidates
-from ragcourt.errors import BudgetExceeded, ConfigError
+from ragcourt.errors import ConfigError
 from ragcourt.flows.checks import (
     check_budget_values,
     check_categories,
@@ -18,8 +18,8 @@ from ragcourt.flows.checks import (
     check_stages,
 )
 from ragcourt.flows.questions import QuestionOptions, question_plan
+from ragcourt.flows.stage_inputs import chat_work
 from ragcourt.io.ask import confirm
-from ragcourt.io.embedders import endpoint_model
 from ragcourt.io.project import Project
 from ragcourt.io.question_file import corpus_hash
 from ragcourt.stages.specs import parse_spec
@@ -79,12 +79,17 @@ def settings_of(project: Project, options: RankOptions) -> Settings:
 
 
 def make_plan(
-    project: Project, corpus: Corpus, options: RankOptions, candidates: Candidates, counts: dict[str, int]
+    project: Project,
+    corpus: Corpus,
+    options: RankOptions,
+    candidates: Candidates,
+    counts: dict[str, int | None],
 ) -> tuple[dict[str, object], Estimate]:
     """The plan (everything that decides the results, so a resumed run must match it) and the estimate."""
     reused, to_write, total = question_plan(project, corpus, options.questions)
     llm = sum(1 for name in candidates.rerankers if name.split(":", maxsplit=1)[0] == "llm")
-    work = Workload(to_write, total, candidates.embedders, counts, llm)
+    rewriting, windows = chat_work(project, corpus, candidates)
+    work = Workload(to_write, total, candidates.embedders, counts, llm, rewriting, windows)
     guess = estimate(work)
     flag = ",".join(options.embedders) if options.embedders else None
     roles = [project.role("writer", options.questions.writer), project.role("judge", options.questions.judge)]
@@ -152,43 +157,6 @@ def budgets(project: Project, options: RankOptions) -> tuple[float | None, float
     minutes = options.budget_minutes if options.budget_minutes is not None else budget.minutes
     dollars = options.budget_usd if options.budget_usd is not None else budget.usd
     return minutes, dollars
-
-
-def estimated_cost(project: Project, embedders: tuple[str, ...], texts: list[str]) -> float | None:
-    """Dollars to embed ``texts`` with each endpoint embedder (characters / 4 tokens); local models cost
-    nothing; None when an endpoint has no price in ``[prices]`` (unknown, never zero)."""
-    tokens = sum(len(text) for text in texts) / 4
-    total = 0.0
-    for name in embedders:
-        model = endpoint_model(name)
-        if model is None:
-            continue
-        price = project.config.prices.get(model)
-        if price is None:
-            return None
-        total += price * tokens / 1_000_000
-    return round(total, 4)
-
-
-def check_cost(budget: float | None, cost: float | None) -> None:
-    """Refuse to start a run whose cost is over the budget, or unknown when a budget is set."""
-    if budget is None:
-        return
-    if cost is None:
-        raise BudgetExceeded(
-            "A money budget is set but an endpoint has no price: add it to [prices]; nothing was run."
-        )
-    if cost > budget:
-        raise BudgetExceeded(
-            f"The run would cost about ${cost:.2f}, over the budget of ${budget:g}; nothing was run."
-        )
-
-
-def check_budget(budget: float | None, minutes: float, what: str) -> None:
-    """Refuse to start what would go over the time budget."""
-    if budget is not None and minutes > budget:
-        over = f"{what} would take about {minutes:.1f} minutes, over the budget of {budget:g}"
-        raise BudgetExceeded(f"{over}; nothing more was run.")
 
 
 def check_run(project: Project, options: RankOptions, candidates: Candidates) -> None:

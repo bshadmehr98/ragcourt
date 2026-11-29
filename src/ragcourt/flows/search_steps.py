@@ -6,22 +6,33 @@ choice hides, and is stopped before it starts when it would pass the time budget
 
 from __future__ import annotations
 
+import inspect
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from ragcourt import stages
 from ragcourt.core.leaderboard import Scoring, board, by_category, weak_spots
 from ragcourt.core.search import Candidates, choose, step_specs
 from ragcourt.core.stats import Resamples, resamples
 from ragcourt.errors import BudgetExceeded
 from ragcourt.flows.blames import blame_external
+from ragcourt.flows.budgets import check_budget
 from ragcourt.flows.evaluate import Evaluator
 from ragcourt.flows.external import External, external_data, run_external
-from ragcourt.flows.run_plan import RankOptions, check_budget
+from ragcourt.flows.run_plan import RankOptions
 from ragcourt.io import run_files
-from ragcourt.io.rank_output import board_text, chosen_note, failure_note, placed_note, weak_spot_note
+from ragcourt.io.rank_output import (
+    board_text,
+    chosen_note,
+    failure_note,
+    placed_note,
+    unreadable_note,
+    weak_spot_note,
+)
 from ragcourt.io.result_data import board_data
+from ragcourt.stages.specs import parse_spec
 from ragcourt.types.questions import Question
 from ragcourt.types.results import Blame, Board, Evaluation, PipelineSpec
 
@@ -80,7 +91,8 @@ def step_search(
     config = evaluator.project.config
     run_files.log_progress(evaluator.folder, {"step": step, "event": "start"})
     say(f"\nStep {len(state.steps) + 1} of 4: {step}s …")
-    evaluations = [evaluator.evaluate(spec) for spec in step_specs(step, state.best, candidates)]
+    specs = [with_embedding_model(spec) for spec in step_specs(step, state.best, candidates)]
+    evaluations = [evaluator.evaluate(spec) for spec in specs]
     state.measured += evaluations
     choice = choose(evaluations, split.dev, metric, split.dev_draws)
     state.best = choice.best
@@ -90,6 +102,8 @@ def step_search(
     say(board_text(board_data(leaderboard), chosen_note(choice.best.label, len(choice.tied))))
     for evaluation in [item for item in evaluations if item.costs.rerank_failures]:
         say(failure_note(evaluation.spec.label, evaluation.costs.rerank_failures))
+    for evaluation in [item for item in evaluations if item.costs.unreadable_replies]:
+        say(unreadable_note(evaluation.spec.chunker, evaluation.costs.unreadable_replies))
     chosen = next(item for item in evaluations if item.spec == choice.best)
     for spot in weak_spots(evaluations, chosen, leaderboard_scoring):
         say(weak_spot_note(spot.category, spot.chosen_mean, spot.better, spot.better_mean))
@@ -103,6 +117,17 @@ def step_search(
         }
     )
     run_files.log_progress(evaluator.folder, {"step": step, "event": "end", "chosen": choice.best.label})
+
+
+def with_embedding_model(spec: PipelineSpec) -> PipelineSpec:
+    """A chunker that embeds (``semantic``) and names no model is given the step's embedder by name, so
+    the boards and results say which model cut the text (change 0007)."""
+    parsed = parse_spec(spec.chunker)
+    accepted = inspect.signature(stages.find("chunker", parsed.name).function).parameters
+    if spec.embedder is None or "embed" not in accepted or "model" in parsed.kwargs():
+        return spec
+    joined = "," if parsed.params else ":"
+    return replace(spec, chunker=f"{spec.chunker}{joined}model={spec.embedder}")
 
 
 def pipeline_step(

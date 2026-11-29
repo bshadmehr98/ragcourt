@@ -4,6 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+# Retrievers that use no embedding model: their pipelines show no embedder, and no embedder is blamed.
+LEXICAL = ("bm25", "sparse")
+
+
+def is_lexical(retriever: str) -> bool:
+    """True for a retriever spec (``sparse:model=…``) that uses no embedding model."""
+    return retriever.split(":", maxsplit=1)[0] in LEXICAL
+
+
 METRICS = (
     "hit_at_k",
     "mrr",
@@ -35,7 +44,7 @@ class PipelineSpec:
         """``chunker | embedder | retriever | reranker``, or ``your pipeline <name>``."""
         if self.pipeline is not None:
             return f"your pipeline {self.pipeline}"
-        lexical = self.retriever.split(":", maxsplit=1)[0] == "bm25"  # BM25 uses no embedder
+        lexical = is_lexical(self.retriever)  # BM25 and sparse use no embedder
         embedder = "-" if lexical or self.embedder is None else self.embedder
         return " | ".join([self.chunker, embedder, self.retriever, self.reranker])
 
@@ -53,6 +62,7 @@ class QuestionResult:
     retrieved: tuple[int, ...]
     final: tuple[int, ...]
     metrics: dict[str, float] = field(default_factory=dict[str, float])
+    rewrites: tuple[str, ...] = ()  # what a query-rewriting retriever searched instead (change 0007)
 
 
 @dataclass(frozen=True)
@@ -69,6 +79,7 @@ class Costs:
     index_ms: int = 0
     cost_usd: float | None = None
     rerank_failures: int = 0  # questions whose reranker call failed: their retrieval order was kept
+    unreadable_replies: int = 0  # windows a chunker's model answered unreadably: each kept whole (0007)
 
 
 @dataclass(frozen=True)

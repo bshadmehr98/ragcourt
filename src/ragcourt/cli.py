@@ -24,13 +24,14 @@ from ragcourt.commands import (
     rank,
     report,
     setup,
+    stages,
 )
 from ragcourt.errors import BudgetExceeded, RagCourtError
 from ragcourt.io.lock import workdir_lock
 from ragcourt.io.project import WORKDIR, ProjectOptions
 from ragcourt.io.terminal import printable
 
-COMMANDS = [demo, setup, models, prompts, audit, questions, rank, explain, report, doctor, cache]
+COMMANDS = [demo, setup, models, prompts, stages, audit, questions, rank, explain, report, doctor, cache]
 BUDGET_EXIT = 4
 WRITERS = {"audit", "questions", "rank", "doctor", "cache"}  # commands that write the working folder
 

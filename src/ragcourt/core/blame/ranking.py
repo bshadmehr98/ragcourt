@@ -41,6 +41,15 @@ def duplicates(facts: Facts) -> str | None:
     return f"{len(taken)} of the top {facts.k} are near-duplicates; the answer is at rank {after}"
 
 
+def diversified(facts: Facts) -> str | None:
+    """MMR: the base retriever had the chunk in the top k, and the re-ordering pushed it below."""
+    after = _below_k(facts)
+    if after is None or facts.retriever != "mmr" or facts.base_rank is None or facts.base_rank > facts.k:
+        return None
+    preferred = ", ".join(str(index) for index in facts.final[: facts.k])
+    return f"rank {facts.base_rank} in the base list, {after} after MMR; it preferred chunks {preferred}"
+
+
 def not_rescued(facts: Facts) -> str | None:
     """It was below k before reranking and stayed there (or there is no reranker)."""
     after = _below_k(facts)
@@ -58,5 +67,6 @@ MECHANISMS: list[tuple[str, Callable[[Facts], str | None]]] = [
     ("ranking.reranker_demoted", reranker_demoted),
     ("ranking.distracted", distracted),
     ("ranking.duplicates", duplicates),
+    ("ranking.diversified", diversified),
     ("ranking.not_rescued", not_rescued),
 ]

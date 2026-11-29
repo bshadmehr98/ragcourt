@@ -72,6 +72,13 @@ Download sizes it shows (GB, measured): `gemma4` 6.6, `qwen3:4b` 2.5, `llama3.2:
 0.05, `qwen3-embedding:0.6b` 0.64; any other model's size is `unknown`. Nothing is downloaded without
 your yes (or `--yes`).
 
+The table is measured on one machine, and only measured models are recommended. `ragcourt stages --kind
+model` lists many more models (embedders such as `bge-m3`, `qwen3-embedding:4b`, `snowflake-arctic-embed2`,
+`granite-embedding`; cross-encoders; a ColBERT and a sparse encoder) with their licence and the download
+size their model card gives; each is "supported" until it is smoke-tested on a real run. `bge-m3` joins
+the default embedders only once a measurement shows it changes a winner or a blame; that has not been run
+yet.
+
 ## Embedding models: limits, prefixes, counts
 
 **One text per call.** Through Ollama each text is embedded in its own call, so the token count Ollama
@@ -94,10 +101,15 @@ each model's documented ones:
 | `mxbai-embed-large`, `snowflake-arctic-embed` | `Represent this sentence for searching relevant passages: ` | none |
 | `embeddinggemma` | `task: search result \| query: ` | `title: none \| text: ` |
 | `qwen3-embedding` | `Instruct: Given a question, retrieve passages that answer it` and a line `Query: ` | none |
+| `snowflake-arctic-embed2` | `query: ` | none |
+| `nomic-embed-text-v2-moe` | `search_query: ` | `search_document: ` |
+| `bge-large` | `Represent this sentence for searching relevant passages: ` | none |
+| `bge-m3`, `granite-embedding`, `all-minilm`, `paraphrase-multilingual` | none | none |
 
 Turn them off, or set your own, with the `ollama` stage: `ollama:model=nomic-embed-text,query_prefix=,
 document_prefix=` (an empty value is no prefix). The prefixes are part of the cache identity, so both
-variants can be measured side by side.
+variants can be measured side by side. The plan prints, for every candidate embedder, what it puts before
+a question and before a chunk.
 
 **Endpoint embedders** do not report per-text counts: their sizes are estimated (characters / 4) and their
 limit is unknown, so `size.over_limit` is skipped for them, unless you name a tokenizer and the limit in
@@ -136,12 +148,46 @@ machine or network.
 4) before it starts. An endpoint model without a price in `[prices]` has an unknown cost, never zero;
 `--budget-usd` refuses a run whose cost is over the budget or unknown. Local models cost nothing.
 
+## In-process models
+
+The `st` embedder, the `cross-encoder` and `colbert` rerankers, the `sparse` retriever and the
+`chonkie.semantic` and `chonkie.neural` chunkers run a model in this Python process (extras `local`,
+`colbert`), not through Ollama.
+
+- **Asked before a download.** After the plan, `rank` lists each such model of the run (and the `st`
+  model a `semantic` chunker names, and the tiktoken file `langchain.token` needs), its stage, and
+  whether it is on this machine; a missing one shows `huggingface.co` and its size from the model card
+  (or "size unknown"). It is downloaded only after you answer yes (or pass `--yes`), and only its id is
+  sent: ragcourt turns off the hub's usage report and the sending of your Hugging Face login token
+  (`HF_HUB_DISABLE_TELEMETRY`, `HF_HUB_DISABLE_IMPLICIT_TOKEN`, unless you set them). Answer no and nothing
+  is run. Other commands never ask: such a stage stops with a message saying
+  to agree in `rank`.
+- **On the machine means no request.** A model found as a folder, or as a snapshot in the Hugging Face cache
+  (`HF_HUB_CACHE`, `HF_HOME/hub`, else `~/.cache/huggingface/hub`), is read from its files with no request
+  at all.
+- **No code from the hub.** `trust_remote_code` is always off; a model that needs it (jina embeddings,
+  nomic through `st`) is refused with the reason. Serve such a model yourself and name it through an
+  endpoint, at your own risk.
+- **Loaded once** per run, so a reranker called once per question does not load it again.
+- **Prefixes.** `st` adds the documented prefixes of e5 (`query: ` / `passage: `), the English bge models
+  else the model's own `query` and `document` prompts; `query_prefix` and
+  `document_prefix` change them.
+
+## Chat models in stages
+
+`multi_query`, `hyde` (retrievers) and `llm_boundaries` (a chunker) call a chat model: the `writer` role's,
+unless the spec names one (`hyde:model=qwen3:4b`). The plan lists each with its model, its prompt file and
+what the model is shown. Their replies, and the `llm` reranker's, are kept in `.ragcourt/cache/chat/`:
+the calls are at temperature 0 with the run's seed, so a kept reply is the reply, and a second identical
+run asks nothing again.
+
 ## Rerankers
 
 Ollama has no rerank route, so the local default is the `llm` reranker: the reranker role's chat model is
 asked once per question to order the top 20 candidates (`top`). The `endpoint` reranker uses a `/rerank`
 route: `--rerankers "endpoint:model=endpoint:local/bge-reranker"`. The `cross-encoder` reranker and the
-`st` embedder run sentence-transformers in-process (extra `local`). Every reranker and its parameters are
+`st` embedder run sentence-transformers in-process (extra `local`), and `colbert` runs PyLate (extra
+`colbert`); see [in-process models](#in-process-models). Every reranker and its parameters are
 in [stages](stages.md#rerankers).
 
 ## How ragcourt talks to a model

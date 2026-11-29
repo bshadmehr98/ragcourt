@@ -41,7 +41,7 @@ examples are what the code does today.
 | [Questions](questions.md) | the six categories, the filters and drop reasons, the split, how many, your own questions |
 | [The judge](judge.md) | what the judge is asked and shown, what it never decides, its prompts and self-test |
 | [Metrics](metrics.md) | every metric, the intervals, ties, the smallest difference, too few to rank |
-| [Blame](blame.md) | the sixteen cause codes, their exact conditions and fixes, the probes, confirmed or indicated, ceilings |
+| [Blame](blame.md) | the twenty cause codes, their exact conditions and fixes, the probes, confirmed or indicated, ceilings |
 | [One question](one-question.md) | one question followed from its document to its blame, with real output |
 
 ## 4. Data and safety

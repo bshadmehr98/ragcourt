@@ -25,7 +25,7 @@ jobs:
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7  # v10.2.0
         with: { python-version: "${{ matrix.python }}", enable-cache: true }
       # Every extra and the dev dependency group (installed by default).
-      - run: uv sync --all-extras --no-extra local --frozen
+      - run: uv sync --all-extras --no-extra local --no-extra colbert --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run python scripts/check_layers.py

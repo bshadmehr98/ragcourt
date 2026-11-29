@@ -175,7 +175,7 @@ def test_ac16_the_money_and_configured_budgets_hold(
     )
     toml.write_text(base + '\n[endpoints.remote]\nbase_url = "http://127.0.0.1:9"\n')
     code, out, err = run("rank", corpus, "--yes", "--budget-usd", "1")
-    assert code == 4 and "has no price" in err and "Estimated cost: unknown" in out
+    assert code == 4 and "cannot be bounded" in err and "Estimated cost: unknown" in out
     toml.write_text(
         base
         + '\n[endpoints.remote]\nbase_url = "http://127.0.0.1:9"\n[prices]\n"endpoint:remote/m" = 1000000\n'

@@ -70,10 +70,20 @@ assert markdown[1].startswith("## Errors that are not retried")  # one section p
 | `markdown` | `size=512, overlap=64` | one chunk per section, from one heading to the next, the heading kept at its start; a section over `size` is cut like `recursive` | documentation with headings | many tiny chunks when sections are short |
 | `chonkie.token`, `chonkie.sentence`, `chonkie.recursive` | | the chonkie library's chunkers | comparing with chonkie | `pip install 'ragcourt[chonkie]'` |
 | `langchain.recursive`, `langchain.markdown` | `size=2000, overlap=200` (characters) | LangChain's text splitters | comparing with LangChain | `pip install 'ragcourt[langchain]'`; sizes in characters |
+| `paragraph` | `size=512` | packs whole paragraphs (blank-line separated) up to `size` | text written in paragraphs | a long paragraph passes `size` |
+| `semantic` | `size=512, percentile=25` | embeds every sentence and starts a new chunk where two neighbouring sentences are least alike | text that changes topic without headings | one embedding per sentence (kept in the cache); needs an embedding model |
+| `llm_boundaries` | `window=2000` | a chat model reads the numbered sentences of a window and says where chunks should start; it never changes the text | trying what a model would choose | slow: one chat call per window (kept, so paid once) |
+| `chonkie.token`, `chonkie.sentence`, `chonkie.recursive`, `chonkie.fast` | | the chonkie library's chunkers (`fast` counts bytes) | comparing with chonkie | `pip install 'ragcourt[chonkie]'` |
+| `chonkie.semantic`, `chonkie.neural` | | chonkie's semantic chunker, and a BERT model that predicts chunk starts | comparing with chonkie | `pip install 'ragcourt[chonkie,local]'`; the model is downloaded only after your yes |
+| `langchain.recursive`, `langchain.markdown`, `langchain.character` | `size=2000, overlap=200` (characters) | LangChain's text splitters | comparing with LangChain | `pip install 'ragcourt[langchain]'`; sizes in characters |
+| `langchain.token` | `size=512, overlap=64` | LangChain's tiktoken windows | comparing with LangChain | also `pip install 'ragcourt[tokens]'` |
+| `llamaindex.sentence`, `llamaindex.markdown` | `size=1024, overlap=200` for the first | LlamaIndex's default splitter, and its Markdown sections | comparing with LlamaIndex | `pip install 'ragcourt[llamaindex]'` |
 | your own | | any function from text to a list of strings | your documents' quirks | chapter 21 |
 
-The native four count sizes in reference tokens (chapter 3), the same for every embedder, so they
-compare fairly. Every parameter and default is in [the stages reference](../docs/stages.md#chunkers).
+The native chunkers count sizes in reference tokens (chapter 3), the same for every embedder, so they
+compare fairly. None of them ever rewrites the text: every chunk is a piece of the document, which is
+what lets a question's quote be found in it. `ragcourt stages` lists every chunker with what it needs
+(chapter 20). Every parameter and default is in [the stages reference](../docs/stages.md#chunkers).
 
 ## Specs: a chunker and its parameters
 

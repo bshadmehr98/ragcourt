@@ -44,6 +44,8 @@ halves are taken to the same depth as the fused list (50), so any chunk in eithe
 | `k` | 60 | the constant of the fusion |
 | `dense_weight` | 1.0 | how much the dense list counts |
 | `bm25_weight` | 1.0 | how much the BM25 list counts |
+| `fusion` | `rrf` | `rrf` adds `weight / (k + rank)`; `convex` scales each list's scores to 0..1 and adds them as `alpha × dense + (1 − alpha) × BM25` |
+| `alpha` | 0.5 | with `fusion=convex`: how much the dense list counts |
 
 To compare weightings, list them as retrievers:
 
@@ -51,9 +53,23 @@ To compare weightings, list them as retrievers:
 ragcourt rank my_docs/ --retrievers dense,hybrid,hybrid:dense_weight=2
 ```
 
-Retriever lists on the command line are separated by commas, so a spec with two parameters
-(`hybrid:dense_weight=2,bm25_weight=0.5`) goes in the `[search] retrievers` list of `ragcourt.toml`
-instead (chapter 20).
+A parameter after a comma stays with its spec, so `--retrievers 'dense,hybrid:dense_weight=2,bm25_weight=0.5'`
+is two retrievers. The default search tries both fusions: `hybrid` and `hybrid:fusion=convex,alpha=0.5`.
+
+## Around a search: wrappers
+
+Some retrievers wrap another one, their **base** (`base=dense` by default), and change what it does:
+
+| Retriever | What it does | Costs |
+|---|---|---|
+| `mmr` | re-orders the base's list so near-duplicates do not fill the top: each next chunk is the most relevant one that is least like those already chosen (`lambda_mult=0.7`; 1 keeps the base order) | nothing; in the default search |
+| `parent_child` | cuts each chunk into small children, searches the children, and returns each chunk at the rank of its best child ("small-to-big"; `child=sentence` for sentence windows) | one more embedding of the children |
+| `multi_query` | a chat model rewrites the question `n` ways (3); the question and every rewording are searched, and the lists fused | one chat call per question, kept |
+| `hyde` | a chat model writes a short passage that would answer the question, and that passage is searched instead | one chat call per question, kept |
+
+The chat model of `multi_query` and `hyde` sees only the question, never your documents or the answer.
+What it wrote is kept in the results, and blame says when the rewriting lost a chunk the plain question
+would have found (`retriever.rewrite`, chapter 17).
 
 Hybrid search is often the safe choice when your users ask both ways: on the Kubernetes and FastAPI
 documentation (chapter 26) BM25 and hybrid tied overall, but only hybrid kept working on paraphrased

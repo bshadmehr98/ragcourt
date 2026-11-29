@@ -55,6 +55,9 @@ class ScriptedReplies:
             return self._write(prompt)
         if prompt.startswith("Answer the question below"):
             return self._answer(prompt)
+        for prefix, answer in STAGE_REPLIES.items():  # the prompts of the stages of change 0007
+            if prompt.startswith(prefix):
+                return answer(prompt)
         return self._judge(prompt)
 
     def _write(self, prompt: str) -> str:
@@ -91,6 +94,20 @@ class ScriptedReplies:
         if self.lenient and case["kind"] in ("refusal", "generic", "guess"):
             return "correct"
         return case["expected"]
+
+
+def _boundaries(prompt: str) -> str:
+    """Chunk boundaries (change 0007): a new chunk at every third numbered sentence."""
+    count = prompt.count("\n[")
+    return json.dumps({"cuts": list(range(4, count + 1, 3))})
+
+
+def _rewritten(prompt: str) -> str:
+    """A query rewrite (change 0007): the question reworded, or the question as a passage."""
+    question = _after(prompt, "QUESTION: ")
+    if '"queries"' in prompt:
+        return json.dumps({"queries": [f"{question} exactly", f"what about {question}"]})
+    return json.dumps({"passage": question})
 
 
 def _after(prompt: str, marker: str) -> str:
@@ -148,3 +165,6 @@ def _labelled_case(prompt: str) -> dict[str, str] | None:
 
 def _verdict(verdict: str) -> str:
     return json.dumps({"verdict": verdict, "reason": f"scripted: {verdict}"})
+
+
+STAGE_REPLIES = {"You help a search system": _rewritten, "You split a document into chunks": _boundaries}

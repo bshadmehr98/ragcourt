@@ -10,34 +10,44 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
+from ragcourt import stages
 from ragcourt.core.plan import Estimate
 from ragcourt.core.relevance import token_map
 from ragcourt.core.search import STEPS, Candidates
 from ragcourt.errors import ConfigError
 from ragcourt.flows.blames import blame_misses
+from ragcourt.flows.budgets import check_budget, check_cost, estimated_cost
+from ragcourt.flows.downloads import agree_to_downloads, local_models
 from ragcourt.flows.evaluate import Evaluator
 from ragcourt.flows.external import external_data
+from ragcourt.flows.prefixes import embedder_prefixes
 from ragcourt.flows.questions import ensure_questions
 from ragcourt.flows.results import results_data
 from ragcourt.flows.run_plan import (
     RankOptions,
     budgets,
     candidates_of,
-    check_budget,
-    check_cost,
     check_models,
     check_quick_set,
     check_run,
-    estimated_cost,
     make_plan,
     ready_to_go,
     settings_of,
 )
 from ragcourt.flows.search_steps import Questions, Say, SearchState, draws, guard, pipeline_step, step_search
+from ragcourt.flows.stage_inputs import chat_stages
 from ragcourt.io import run_files
-from ragcourt.io.plan_output import plan_text
+from ragcourt.io.plan_output import (
+    chat_stages_text,
+    downloads_text,
+    partial_budget_note,
+    plan_text,
+    prefixes_text,
+)
 from ragcourt.io.project import Project
+from ragcourt.stages.specs import calls_a_model, parse_spec, takes
 from ragcourt.types import Corpus
+from ragcourt.types.plan import LocalModel
 from ragcourt.types.questions import Question
 
 
@@ -49,21 +59,15 @@ def run_rank(project: Project, corpus: Corpus, options: RankOptions, say: Say) -
     candidates = candidates_of(project, options)
     check_run(project, options, candidates)
     evaluator = _evaluator(project, corpus, options, [])
-    counts = {chunker: len(evaluator.chunked(chunker).chunks) for chunker in candidates.chunkers}
+    counts = _chunk_counts(evaluator, candidates)
     plan, guess = make_plan(project, corpus, options, candidates, counts)
     say(plan_text(plan, guess))
-    minutes, dollars = budgets(project, options)
-    cost = estimated_cost(project, candidates.embedders, _texts(evaluator, candidates))
-    say(
-        "Estimated cost: unknown (an endpoint has no price)."
-        if cost is None
-        else f"Estimated cost: at most ${cost:.2f}."
-    )
-    check_budget(minutes, guess.minutes, "the whole run")
-    check_cost(dollars, cost)
+    in_process = _say_models(project, candidates, say, guess.stage_calls)
+    minutes, cost = _check_spending(evaluator, options, candidates, (guess, counts), say)
     if not ready_to_go(project, yes=options.yes, minutes=guess.minutes, cost=cost):
         say("Not started. Run again with --yes to start without asking.")
         return None
+    project = agree_to_downloads(project, in_process, yes=options.yes)
     check_models(project, options, candidates, int(plan["questions"]["to_write"]))  # type: ignore[index]
     folder = _folder(project, plan, resume=options.resume, say=say)
     run_files.log_progress(folder, {"step": "questions", "event": "start"})
@@ -76,9 +80,74 @@ def run_rank(project: Project, corpus: Corpus, options: RankOptions, say: Say) -
     return _search(evaluator, candidates, (plan, guess), options, (say, started))
 
 
+def _check_spending(
+    evaluator: Evaluator,
+    options: RankOptions,
+    candidates: Candidates,
+    planned: tuple[Estimate, dict[str, int | None]],
+    say: Say,
+) -> tuple[float | None, float | None]:
+    """The cost, said, and both budgets checked before the run; returns the time budget and the cost."""
+    guess, counts = planned
+    project = evaluator.project
+    minutes, dollars = budgets(project, options)
+    bounded = None not in counts.values() and not _embeds_more(candidates)
+    cost = estimated_cost(project, candidates.embedders, _texts(evaluator, candidates), bounded=bounded)
+    say(
+        "Estimated cost: unknown (an endpoint has no price, or a stage embeds texts not counted before "
+        "the run)."
+        if cost is None
+        else f"Estimated cost: at most ${cost:.2f}."
+    )
+    if minutes is not None and None in counts.values():
+        say(partial_budget_note())
+    check_budget(minutes, guess.minutes, "the whole run")
+    check_cost(dollars, cost)
+    return minutes, cost
+
+
+def _say_models(project: Project, candidates: Candidates, say: Say, calls: int) -> list[LocalModel]:
+    """The embedders' prefixes, the stages that call a chat model and the in-process models, said with
+    the plan; returns those models."""
+    named = {"chunker": candidates.chunkers, "retriever": candidates.retrievers}
+    chatting = chat_stages(project, named)
+    if chatting:
+        say(chat_stages_text(chatting, calls))
+    prefixes = embedder_prefixes(candidates.embedders)
+    if prefixes:
+        say(prefixes_text(prefixes))
+    in_process = local_models(candidates)
+    if in_process:
+        say(downloads_text(in_process))
+    return in_process
+
+
+def _chunk_counts(evaluator: Evaluator, candidates: Candidates) -> dict[str, int | None]:
+    """Each candidate chunker's chunk count; None for one that calls a model (not run before the plan)."""
+    free = _model_free(candidates)
+    return {
+        name: len(evaluator.chunked(name).chunks) if name in free else None for name in candidates.chunkers
+    }
+
+
+def _embeds_more(candidates: Candidates) -> bool:
+    """True when a candidate retriever embeds texts beyond the chunks and questions (children, passages)."""
+    functions = [stages.find("retriever", parse_spec(text).name).function for text in candidates.retrievers]
+    return any(takes(function, "embed") for function in functions)
+
+
+def _model_free(candidates: Candidates) -> list[str]:
+    """The chunkers that can be run before the plan is shown: those that call no model (0007)."""
+    free: list[str] = []
+    for text in candidates.chunkers:
+        if not calls_a_model(stages.find("chunker", parse_spec(text).name).function):
+            free.append(text)
+    return free
+
+
 def _texts(evaluator: Evaluator, candidates: Candidates) -> list[str]:
     texts: list[str] = []
-    for chunker in candidates.chunkers:
+    for chunker in _model_free(candidates):
         texts += [chunk.text for chunk in evaluator.chunked(chunker).chunks]
     return texts
 

@@ -1,0 +1,521 @@
+# Every built-in stage, and the models named for it, with its tier, what it needs and its licence
+# (change 0007). `ragcourt stages` prints this beside each stage's level, which is computed, never written
+# here: "measured" when a recorded run ranked it (the demo), "smoke-tested" when smoke_runs.jsonl holds a
+# passing run inside its extra's bounds, else "supported". A test fails when a built-in has no entry here,
+# or an entry names no built-in. Tiers: default (in the default search), 1 (opt-in, no new dependency),
+# 2 (opt-in, needs an extra), 3 (opt-in, a chat call per document window).
+# `library` is the distribution whose version a smoke run records; `extra` the one to install.
+
+[[stage]]
+kind = "chunker"
+name = "fixed"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "recursive"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "sentence"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "markdown"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.token"
+tier = "1"
+needs = "pip install 'ragcourt[chonkie]'"
+extra = "chonkie"
+library = "chonkie"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.sentence"
+tier = "1"
+needs = "pip install 'ragcourt[chonkie]'"
+extra = "chonkie"
+library = "chonkie"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.recursive"
+tier = "1"
+needs = "pip install 'ragcourt[chonkie]'"
+extra = "chonkie"
+library = "chonkie"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "langchain.recursive"
+tier = "1"
+needs = "pip install 'ragcourt[langchain]'"
+extra = "langchain"
+library = "langchain-text-splitters"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "langchain.markdown"
+tier = "1"
+needs = "pip install 'ragcourt[langchain]'"
+extra = "langchain"
+library = "langchain-text-splitters"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.fast"
+tier = "1"
+needs = "pip install 'ragcourt[chonkie]'"
+extra = "chonkie"
+library = "chonkie"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.semantic"
+tier = "2"
+needs = "pip install 'ragcourt[chonkie,local]' (torch); the model, downloaded after your yes"
+extra = "local"
+library = "chonkie"
+licence = "MIT; the model's"
+
+[[stage]]
+kind = "chunker"
+name = "chonkie.neural"
+tier = "2"
+needs = "pip install 'ragcourt[chonkie,local]' (torch); the model, downloaded after your yes"
+extra = "local"
+library = "chonkie"
+licence = "MIT; the model's"
+
+[[stage]]
+kind = "chunker"
+name = "langchain.character"
+tier = "1"
+needs = "pip install 'ragcourt[langchain]'"
+extra = "langchain"
+library = "langchain-text-splitters"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "langchain.token"
+tier = "1"
+needs = "pip install 'ragcourt[langchain,tokens]'; tiktoken fetches its encoding file once"
+extra = "langchain"
+library = "langchain-text-splitters"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "llamaindex.sentence"
+tier = "2"
+needs = "pip install 'ragcourt[llamaindex]'"
+extra = "llamaindex"
+library = "llama-index-core"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "llamaindex.markdown"
+tier = "2"
+needs = "pip install 'ragcourt[llamaindex]'"
+extra = "llamaindex"
+library = "llama-index-core"
+licence = "MIT"
+
+[[stage]]
+kind = "chunker"
+name = "paragraph"
+tier = "1"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "semantic"
+tier = "1"
+needs = "an embedding model (the step's embedder unless model= names one); one embedding per sentence, cached"
+licence = "-"
+
+[[stage]]
+kind = "chunker"
+name = "llm_boundaries"
+tier = "3"
+needs = "a chat model (the writer's unless model= names one); one call per ~2,000-token window, kept"
+licence = "the model's"
+
+[[stage]]
+kind = "embedder"
+name = "ollama"
+tier = "default"
+needs = "Ollama and the model (ollama pull MODEL)"
+licence = "the model's"
+
+[[stage]]
+kind = "embedder"
+name = "endpoint"
+tier = "1"
+needs = "an OpenAI-compatible /embeddings endpoint in ragcourt.toml"
+licence = "the endpoint's"
+
+[[stage]]
+kind = "embedder"
+name = "st"
+tier = "2"
+needs = "pip install 'ragcourt[local]' (torch); the model, downloaded after your yes"
+extra = "local"
+library = "sentence-transformers"
+licence = "the model's"
+
+[[stage]]
+kind = "retriever"
+name = "dense"
+tier = "default"
+needs = "an embedder"
+licence = "-"
+
+[[stage]]
+kind = "retriever"
+name = "bm25"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "retriever"
+name = "hybrid"
+tier = "default"
+needs = "an embedder"
+licence = "-"
+
+[[stage]]
+kind = "retriever"
+name = "mmr"
+tier = "default"
+needs = "an embedder (it compares chunk vectors)"
+licence = "-"
+
+[[stage]]
+kind = "retriever"
+name = "parent_child"
+tier = "1"
+needs = "an embedder; one more embedding pass, of the children"
+licence = "-"
+
+[[stage]]
+kind = "retriever"
+name = "multi_query"
+tier = "1"
+needs = "a chat model (the writer's unless model= names one); one call per question, kept"
+licence = "the model's"
+
+[[stage]]
+kind = "retriever"
+name = "hyde"
+tier = "1"
+needs = "a chat model (the writer's unless model= names one); one call per question, kept"
+licence = "the model's"
+
+[[stage]]
+kind = "retriever"
+name = "sparse"
+tier = "2"
+needs = "pip install 'ragcourt[local]' (torch); the encoder, downloaded after your yes"
+extra = "local"
+library = "sentence-transformers"
+licence = "the model's"
+
+[[stage]]
+kind = "reranker"
+name = "none"
+tier = "default"
+needs = "-"
+licence = "-"
+
+[[stage]]
+kind = "reranker"
+name = "llm"
+tier = "default"
+needs = "a chat model (the reranker role)"
+licence = "the model's"
+
+[[stage]]
+kind = "reranker"
+name = "endpoint"
+tier = "1"
+needs = "a /rerank endpoint in ragcourt.toml"
+licence = "the endpoint's"
+
+[[stage]]
+kind = "reranker"
+name = "cross-encoder"
+tier = "2"
+needs = "pip install 'ragcourt[local]' (torch); the model, downloaded after your yes"
+extra = "local"
+library = "sentence-transformers"
+licence = "the model's"
+
+[[stage]]
+kind = "reranker"
+name = "colbert"
+tier = "2"
+needs = "pip install 'ragcourt[colbert]' (PyLate, torch); the model, downloaded after your yes"
+extra = "colbert"
+library = "pylate"
+licence = "the model's"
+
+# Models named for a stage: how to name them on the command line, the stage that runs them, the model's
+# licence and its download size (from the Ollama library or the model card, 2026-11-29; `setup` and the
+# plan show the real size before any download). Speeds are measured in design/history, never here.
+
+[[model]]
+name = "nomic-embed-text"
+stage = "embedder ollama"
+tier = "default"
+licence = "Apache-2.0"
+download = "0.27 GB"
+
+[[model]]
+name = "embeddinggemma"
+stage = "embedder ollama"
+tier = "default"
+licence = "Gemma Terms"
+download = "0.62 GB"
+
+[[model]]
+name = "mxbai-embed-large"
+stage = "embedder ollama"
+tier = "default"
+licence = "Apache-2.0"
+download = "0.67 GB"
+
+[[model]]
+name = "bge-m3"
+stage = "embedder ollama"
+tier = "1 (default only if measured to agree, change 0007)"
+licence = "MIT"
+download = "1.2 GB"
+
+[[model]]
+name = "qwen3-embedding:0.6b"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.64 GB"
+
+[[model]]
+name = "qwen3-embedding:4b"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "2.5 GB"
+
+[[model]]
+name = "qwen3-embedding:8b"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "4.7 GB"
+
+[[model]]
+name = "embeddinggemma-2:270m"
+stage = "embedder ollama"
+tier = "1"
+licence = "unknown (Ollama gives none; Gemma-based)"
+download = "0.3 GB"
+
+[[model]]
+name = "embeddinggemma-2:570m"
+stage = "embedder ollama"
+tier = "1"
+licence = "unknown (Ollama gives none; Gemma-based)"
+download = "1.0 GB"
+
+[[model]]
+name = "snowflake-arctic-embed2"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "1.2 GB"
+
+[[model]]
+name = "snowflake-arctic-embed:33m"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.07 GB"
+
+[[model]]
+name = "snowflake-arctic-embed:335m"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.67 GB"
+
+[[model]]
+name = "granite-embedding:30m"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.06 GB"
+
+[[model]]
+name = "granite-embedding:278m"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.56 GB"
+
+[[model]]
+name = "nomic-embed-text-v2-moe"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "about 1 GB"
+
+[[model]]
+name = "all-minilm"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "0.05 GB"
+
+[[model]]
+name = "bge-large"
+stage = "embedder ollama"
+tier = "1"
+licence = "MIT"
+download = "0.67 GB"
+
+[[model]]
+name = "paraphrase-multilingual"
+stage = "embedder ollama"
+tier = "1"
+licence = "Apache-2.0"
+download = "unknown"
+
+[[model]]
+name = "st:model=intfloat/e5-base-v2"
+stage = "embedder st"
+tier = "2"
+licence = "MIT"
+download = "0.4–2.2 GB for the e5 family (model cards)"
+
+[[model]]
+name = "st:model=intfloat/multilingual-e5-large-instruct"
+stage = "embedder st"
+tier = "2"
+licence = "MIT"
+download = "0.4–2.2 GB for the e5 family (model cards)"
+
+[[model]]
+name = "st:model=Alibaba-NLP/gte-modernbert-base"
+stage = "embedder st"
+tier = "2"
+licence = "Apache-2.0"
+download = "0.6 GB"
+
+[[model]]
+name = "st:model=BAAI/bge-small-en-v1.5"
+stage = "embedder st"
+tier = "2"
+licence = "MIT"
+download = "0.13 GB"
+
+[[model]]
+name = "st:model=BAAI/bge-base-en-v1.5"
+stage = "embedder st"
+tier = "2"
+licence = "MIT"
+download = "0.44 GB"
+
+
+[[model]]
+name = "st:model=sentence-transformers/all-MiniLM-L6-v2"
+stage = "embedder st"
+tier = "2"
+licence = "Apache-2.0"
+download = "0.09 GB"
+
+[[model]]
+name = "cross-encoder:model=cross-encoder/ms-marco-MiniLM-L6-v2"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "0.09 GB"
+
+[[model]]
+name = "cross-encoder:model=BAAI/bge-reranker-v2-m3"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "2.3 GB"
+
+[[model]]
+name = "cross-encoder:model=mixedbread-ai/mxbai-rerank-base-v1"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "0.7 GB"
+
+[[model]]
+name = "cross-encoder:model=mixedbread-ai/mxbai-rerank-large-v1"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "1.7 GB"
+
+
+[[model]]
+name = "cross-encoder:model=Alibaba-NLP/gte-reranker-modernbert-base"
+stage = "reranker cross-encoder"
+tier = "2"
+licence = "Apache-2.0"
+download = "0.6 GB"
+
+[[model]]
+name = "colbert:model=answerdotai/answerai-colbert-small-v1"
+stage = "reranker colbert"
+tier = "2"
+licence = "Apache-2.0 (its model card)"
+download = "0.13 GB"
+
+[[model]]
+name = "sparse:model=prithivida/Splade_PP_en_v1"
+stage = "retriever sparse"
+tier = "2"
+licence = "Apache-2.0 (its model card)"
+download = "unknown"
+
+[[model]]
+name = "sparse:model=naver/splade-v3"
+stage = "retriever sparse"
+tier = "2"
+licence = "CC-BY-NC-SA-4.0: non-commercial, yours to honour; gated on the hub"
+download = "unknown"
+
+[[model]]
+name = "gemma4"
+stage = "reranker llm (and writer, judge, doctor)"
+tier = "default"
+licence = "Gemma Terms"
+download = "6.6 GB"

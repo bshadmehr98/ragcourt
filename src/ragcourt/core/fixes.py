@@ -15,6 +15,8 @@ FIELDS = {
     "retriever": ("retriever",),
     "ranking": ("reranker",),
 }
+# Mechanisms whose fix lies in another stage than the one blamed.
+FIXED_IN = {"chunker.over_limit": ("chunker", "embedder"), "ranking.diversified": ("retriever",)}
 FLAGS = {
     "chunker": "--chunkers",
     "embedder": "--embedders",
@@ -30,13 +32,17 @@ FIXES = {
     "embedder.exact_words": "hybrid retrieval, or an embedder that finds exact terms",
     "embedder.distracted": "a reranker, or an embedder that ranks the answer above its look-alike",
     "embedder.meaning": "another embedder",
+    "retriever.rewrite": "the base retriever, without the rewriting",
+    "retriever.child_split": "a larger child_size, or the base retriever on whole chunks",
     "retriever.keyword_only": "dense or hybrid retrieval",
+    "retriever.sparse_only": "dense or hybrid retrieval",
     "retriever.fusion": "other fusion weights, or the half of the hybrid that finds it",
     "retriever.crowded": "removing the near-duplicates (the audit lists them)",
     "retrieval.not_found": "look at how your pipeline embeds and searches",
     "ranking.reranker_demoted": "no reranker, or another one",
     "ranking.distracted": "a reranker",
     "ranking.duplicates": "removing the near-duplicates (the audit lists them)",
+    "ranking.diversified": "a higher lambda_mult, or the base retriever without MMR",
     "ranking.not_rescued": "a reranker that lifts it, or a larger k",
 }
 
@@ -46,7 +52,7 @@ def fix_for(
 ) -> tuple[str, str]:
     """The evidence level and the fix of one blame."""
     stage = mechanism.split(".", maxsplit=1)[0]
-    fields = ("chunker", "embedder") if mechanism == "chunker.over_limit" else FIELDS[stage]
+    fields = FIXED_IN.get(mechanism, FIELDS[stage])
     tried: list[str] = []
     near: list[str] = []
     for evaluation in measured:

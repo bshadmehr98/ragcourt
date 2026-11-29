@@ -20,6 +20,14 @@ KNOWN_PREFIXES = {
     "embeddinggemma": ("task: search result | query: ", "title: none | text: "),
     "snowflake-arctic-embed": ("Represent this sentence for searching relevant passages: ", ""),
     "qwen3-embedding": ("Instruct: Given a question, retrieve passages that answer it\nQuery: ", ""),
+    # Added with change 0007, from each model card (2026-11-29); embeddinggemma-2's are not yet confirmed.
+    "snowflake-arctic-embed2": ("query: ", ""),
+    "nomic-embed-text-v2-moe": ("search_query: ", "search_document: "),
+    "bge-large": ("Represent this sentence for searching relevant passages: ", ""),
+    "bge-m3": ("", ""),
+    "granite-embedding": ("", ""),
+    "all-minilm": ("", ""),
+    "paraphrase-multilingual": ("", ""),
 }
 
 

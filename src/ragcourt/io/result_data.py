@@ -40,13 +40,17 @@ def board_data(board: Board) -> dict[str, Any]:
 
 def configuration_data(evaluation: Evaluation, held_out: list[str], dev: list[str]) -> dict[str, Any]:
     """One evaluated pipeline: its spec, costs, and mean of every metric on held-out and dev questions."""
-    return {
+    data: dict[str, Any] = {
         "label": evaluation.spec.label,
         "spec": asdict(evaluation.spec),
         "costs": asdict(evaluation.costs),
         "held_out": _means(evaluation, held_out),
         "dev": _means(evaluation, dev),
     }
+    rewrites = {key: list(result.rewrites) for key, result in evaluation.results.items() if result.rewrites}
+    if rewrites:  # what a query-rewriting retriever searched, by question (change 0007; optional key)
+        data["rewrites"] = rewrites
+    return data
 
 
 def _means(evaluation: Evaluation, ids: list[str]) -> dict[str, float]:

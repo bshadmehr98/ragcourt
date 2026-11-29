@@ -18,6 +18,7 @@ DIR`). No database. You can open every file.
 | `questions.dropped.jsonl` | every dropped question, with its reason |
 | `cache/embeddings/<model>-<hash>/` | the cached vectors (`model.json`, `keys.txt`, `vectors.f32`) |
 | `cache/limits.json` | each model's measured input limit |
+| `cache/chat/<model>-<hash>/replies.jsonl` | the kept chat replies of stages: rewritten questions, chunk starts, `llm` reranker orders |
 | `judge/<hash>.json` | the judge's self-test, per model and prompt version |
 | `runs/<run-id>/plan.json` | what the run was going to do |
 | `runs/<run-id>/progress.jsonl` | each step as it starts and ends |
@@ -62,11 +63,14 @@ The slow parts of a run are writing questions and embedding chunks, and both are
   and settings). A second run on the same documents embeds nothing; a changed document embeds only its new
   chunks; a new chunker embeds only its own chunks.
 
-So after the first full run, measuring a new chunker or retriever takes a minute or two. The `llm`
-reranker is the one step that is not cached: it asks the model once per question each run.
+- **Chat replies** of stages (`multi_query`, `hyde`, `llm_boundaries`, and the `llm` reranker) are kept in
+  `cache/chat/`. They are asked at temperature 0 with the run's seed, so a kept reply is the reply: a
+  second identical run asks nothing again.
+
+So after the first full run, measuring a new chunker or retriever takes a minute or two.
 
 ```text
-ragcourt cache clear       # the embeddings only
+ragcourt cache clear       # the embeddings and the kept chat replies
 rm -r .ragcourt            # everything ragcourt wrote
 ```
 

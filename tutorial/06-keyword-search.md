@@ -58,6 +58,11 @@ paraphrased questions; only the per-kind columns showed it.
 `bm25` is written with `-` in the embedder's place: `markdown:size=512,overlap=64 | - | bm25 | none`. Its
 parameters are set in a spec, `bm25:k1=1.5,b=0.5` ([stages](../docs/stages.md#retrievers)).
 
+A learned cousin of BM25 is **sparse retrieval** (SPLADE): a small model gives each word of the
+vocabulary a weight for a text, including words that are not in it but mean the same, and chunks are
+ranked by the weights they share with the question. ragcourt has it as `sparse` (`pip install
+'ragcourt[local]'`); like BM25 it uses no embedder.
+
 BM25 is also one of the **probes** blame uses (chapter 17): when dense search misses a chunk that keyword
 search finds, the cause is `embedder.exact_words`; when BM25 misses a chunk dense search finds, it is
 `retriever.keyword_only`.

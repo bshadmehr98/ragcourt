@@ -108,6 +108,53 @@ must return each text's token count when it can (`None` when it cannot: sizes ar
 its input limit in `max_tokens`, and never cache (ragcourt's cache wraps it). Exact signatures are in
 [the stages reference](../docs/stages.md#your-own-stage-in-one-file).
 
+## What ragcourt can give your stage
+
+A stage asks for something by having a keyword parameter with that name, and ragcourt passes it; such a
+parameter cannot be set in a spec.
+
+| Parameter | What you get |
+|---|---|
+| `client` | the one model client, to call a chat or embedding model through ragcourt (and its kept replies) |
+| `embed` | `embed(texts)`: vectors of texts embedded as documents, through the embedding cache |
+| `allow_download` | `True` only when you agreed in the plan to download a model your stage runs |
+| `keep_rewrite` | for a retriever: `keep_rewrite(question, texts)` notes what you searched in the question's place |
+| `prompt`, `seed` | for a reranker: the `reranker.llm` prompt (or your reranker's own file) and the run's seed |
+
+A chunker that groups sentences by meaning, given `embed`:
+
+```python
+from ragcourt.stages import chunker
+from ragcourt.testing import FakeEmbedder
+
+
+@chunker("two_topics")
+def two_topics(text: str, embed=None) -> list[str]:
+    """Split once, before the paragraph least like the one before it."""
+    parts = [part for part in text.split("\n\n") if part.strip()]
+    if embed is None or len(parts) < 3:
+        return parts
+    vectors = embed(parts)
+    likeness = [sum(a * b for a, b in zip(x, y)) for x, y in zip(vectors, vectors[1:])]
+    cut = likeness.index(min(likeness)) + 1
+    return ["\n\n".join(parts[:cut]), "\n\n".join(parts[cut:])]
+
+
+def fake_embed(texts: list[str]) -> list[list[float]]:
+    return FakeEmbedder().embed(texts).vectors
+
+
+text = "Cats purr.\n\nCats nap.\n\nInvoices are due monthly."
+assert two_topics(text, embed=fake_embed) == ["Cats purr.\n\nCats nap.", "Invoices are due monthly."]
+```
+
+In `rank`, ragcourt gives it `embed` with the search step's embedder. A chunker that calls a model is
+not run before the plan is shown.
+
+A built-in stage is the same file in `src/ragcourt/stages/<kind>s/` plus one entry in
+`src/ragcourt/stages/catalog.toml` (its tier, what it needs, its licence); `ragcourt stages` and the
+contract tests read that list. Your own stages need no entry.
+
 ## Rules
 
 - A name is letters, digits, `_`, `.` and `-`. Two stages of one kind with the same name are an error

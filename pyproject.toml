@@ -28,8 +28,10 @@ dependencies = []
 [project.optional-dependencies]
 # Each extra brings one adapter family (design §7.4); the core never imports them at import time.
 chonkie = ["chonkie>=1.0"]
+colbert = ["pylate>=1.1"]
 langchain = ["langchain-text-splitters>=0.3"]
-local = ["sentence-transformers>=3.0"]
+llamaindex = ["llama-index-core>=0.12"]
+local = ["sentence-transformers>=5.0"]
 pdf = ["pypdf>=5"]
 tokens = ["tiktoken>=0.7"]
 

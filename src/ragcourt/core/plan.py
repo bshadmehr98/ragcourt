@@ -33,8 +33,10 @@ class Workload:
     questions_to_write: int
     question_total: int
     embedders: tuple[str, ...]
-    chunk_counts: dict[str, int]  # chunker spec -> number of chunks
+    chunk_counts: dict[str, int | None]  # chunker spec -> number of chunks; None: unknown before the run
     llm_rerankers: int
+    rewrite_retrievers: int = 0  # retrievers that ask a chat model once per question (change 0007)
+    boundary_windows: int = 0  # document windows a chunker shows a chat model (change 0007)
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,7 @@ class Estimate:
     embed_texts: int
     rerank_calls: int
     step_minutes: dict[str, float]
+    stage_calls: int = 0  # chat calls of chunkers and retrievers, on a first run
 
     @property
     def minutes(self) -> float:
@@ -52,9 +55,17 @@ class Estimate:
         return sum(self.step_minutes.values())
 
 
+def known_counts(counts: list[int | None]) -> list[int]:
+    """The chunk counts, an unknown one (a chunker that calls a model is not run before the plan) taken
+    as the mean of the known ones, or 0 when none is known."""
+    known = [count for count in counts if count is not None]
+    mean = round(sum(known) / len(known)) if known else 0
+    return [mean if count is None else count for count in counts]
+
+
 def estimate(work: Workload) -> Estimate:
     """An estimate of each step's time from the measured rates."""
-    counts = list(work.chunk_counts.values())
+    counts = known_counts(list(work.chunk_counts.values()))
     first_chunker = counts[0] if counts else 0
     first_rate = (
         EMBED_RATE.get(work.embedders[0], DEFAULT_EMBED_RATE) if work.embedders else DEFAULT_EMBED_RATE
@@ -69,8 +80,8 @@ def estimate(work: Workload) -> Estimate:
     steps = {
         "questions": question_calls * CHAT_SECONDS / 60,
         "embedder": embed_step_one / 60,
-        "chunker": embed_step_two / 60,
-        "retriever": 0.1,
+        "chunker": embed_step_two / 60 + work.boundary_windows * RERANK_SECONDS / 60,
+        "retriever": 0.1 + work.question_total * work.rewrite_retrievers * CHAT_SECONDS / 60,
         "reranker": rerank_calls * RERANK_SECONDS / 60,
     }
     texts = (
@@ -78,6 +89,6 @@ def estimate(work: Workload) -> Estimate:
         + sum(counts[1:])
         + work.question_total * (len(work.embedders) + 2)
     )
-    return Estimate(
-        question_calls, texts, rerank_calls, {name: round(value, 2) for name, value in steps.items()}
-    )
+    stage_calls = work.boundary_windows + work.question_total * work.rewrite_retrievers
+    minutes = {name: round(value, 2) for name, value in steps.items()}
+    return Estimate(question_calls, texts, rerank_calls, minutes, stage_calls)

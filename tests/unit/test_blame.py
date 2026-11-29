@@ -48,7 +48,10 @@ PLANTED = {
     "embedder.exact_words": {"bm25_rank": 3},
     "embedder.distracted": {"twin_chunks": frozenset({0})},
     "embedder.meaning": {"other_embedders": {"other": None}},
+    "retriever.rewrite": {"retriever": "hyde", "base_rank": 4, "rewrites": ("a passage",)},
+    "retriever.child_split": {"retriever": "parent_child", "child_holds": False, "base_rank": 3},
     "retriever.keyword_only": {"retriever": "bm25", "dense_rank": 2},
+    "retriever.sparse_only": {"retriever": "sparse", "dense_rank": 2},
     "retriever.fusion": {"retriever": "hybrid", "bm25_rank": 4},
     "retriever.crowded": {"retriever": "bm25", "duplicates": frozenset({0, 2})},
     "retrieval.not_found": {"external": True},
@@ -60,6 +63,7 @@ PLANTED = {
         "k": 2,
         "duplicates": frozenset({0, 2}),
     },
+    "ranking.diversified": {"retriever": "mmr", "retrieved": (0, 1), "final": (0, 1), "base_rank": 1},
     "ranking.not_rescued": {"retrieved": (0, 1), "final": (0, 1)},
 }
 NEAR_MISSES = {
@@ -71,13 +75,17 @@ NEAR_MISSES = {
     "embedder.exact_words": {"bm25_rank": None},
     "embedder.distracted": {"twin_chunks": frozenset({5})},
     "embedder.meaning": {"quote_alone_reaches": True},
+    "retriever.rewrite": {"retriever": "hyde"},
+    "retriever.child_split": {"retriever": "parent_child", "child_holds": False, "base_rank": None},
     "retriever.keyword_only": {"retriever": "bm25"},
+    "retriever.sparse_only": {"retriever": "sparse"},
     "retriever.fusion": {"retriever": "hybrid"},
     "retriever.crowded": {"retriever": "bm25", "duplicates": frozenset({0})},
     "retrieval.not_found": {"external": True, "retrieved": (0, 1), "final": (0, 1)},
     "ranking.reranker_demoted": {"retrieved": (0, 1), "final": (0, 1), "reranker": "llm"},
     "ranking.distracted": {"retrieved": (0, 1), "final": (0, 1)},
     "ranking.duplicates": {"retrieved": (0, 1), "final": (0, 1), "k": 1},
+    "ranking.diversified": {"retriever": "mmr", "retrieved": (0, 1), "final": (0, 1), "base_rank": 2},
     "ranking.not_rescued": {"retrieved": (1, 0), "final": (1, 0)},
 }
 

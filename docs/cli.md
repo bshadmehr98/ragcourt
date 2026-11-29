@@ -144,8 +144,28 @@ ragcourt prompts show NAME [common options]
 and whether it is bundled or yours (from `prompts_dir`). `prompts show NAME` prints one exactly, under a
 line with its hash and origin. The names: `answer.closed_book`, `doctor.describe`, `doctor.write`,
 `judge.closed_book`, `judge.distractor`, `judge.negation`, `judge.numeric`, `judge.validity`,
-`reranker.llm`, `writer.distractor`, `writer.exact_term`, `writer.keyword`, `writer.negation`,
+`reranker.llm`, `retriever.hyde`, `retriever.multi_query`, `chunker.llm_boundaries` (the last three
+for the stages of the same names), `writer.distractor`, `writer.exact_term`, `writer.keyword`, `writer.negation`,
 `writer.numeric`, `writer.paraphrase`. Calls nothing.
+
+## `stages`
+
+```text
+ragcourt stages [--kind KIND] [--markdown] [common options]
+```
+
+Prints every built-in stage, and the models named for one, from `stages/catalog.toml`: its kind, name,
+tier (`default`: in the default search; `1`: opt-in, no new dependency; `2`: opt-in, needs an extra; `3`:
+opt-in and slow), what it needs, its licence and its **level**: `supported` (registered, documented and
+contract-tested offline), `smoke-tested <date> (<devices>)` (run once for real; from
+`stages/smoke_runs.jsonl`) or `measured` (ranked in the demo's recorded run). The level says what was
+run, never which stage is better. Then what the levels mean, the one sentence the README may say about
+the stages, and your own stages with their files. Calls nothing.
+
+| Option | Default | Means |
+|---|---|---|
+| `--kind KIND` | all | only `chunker`, `embedder`, `retriever`, `reranker` or `model` |
+| `--markdown` | off | the table as Markdown, as [stages](stages.md#tiers-and-levels) holds it |
 
 ## `audit`
 
@@ -253,10 +273,10 @@ pipeline; blames every held-out miss; writes `results.json`.
 | `--writer MODEL`, `--judge MODEL` | the roles in `ragcourt.toml` | another writer or judge for this run |
 | `--metric NAME` | `[search] metric` (`recall_at_budget`) | the metric to choose and rank by: `hit_at_k`, `mrr`, `ndcg_at_k`, `recall_at_k`, `token_precision_at_k`, `token_iou_at_k`, `recall_at_budget` ([metrics](metrics.md)) |
 | `--k N` | `[search] k` (5) | how many chunks count as returned to the language model |
-| `--embedders LIST` | `[models] embedders` | the embedders of step 1, comma-separated |
+| `--embedders LIST` | `[models] embedders` | the embedders of step 1, separated as `--retrievers` is |
 | `--chunkers SPECS` | `[search] chunkers` | the chunkers of step 2, separated by `;`; the first is also the chunker of step 1 |
-| `--retrievers LIST` | `[search] retrievers` (`dense,bm25,hybrid`) | the retrievers of step 3 |
-| `--rerankers LIST` | `[search] rerankers` (`llm`) | the rerankers of step 4; `none` is always compared too |
+| `--retrievers LIST` | `[search] retrievers` (`dense`, `bm25`, `hybrid`, `hybrid:fusion=convex,alpha=0.5`, `mmr:base=dense,lambda_mult=0.7`) | the retrievers of step 3, separated by `,` (a piece whose first `=` comes before any `:`, such as `alpha=0.5` or `model=qwen3:4b`, stays with the spec before it) or by `;` |
+| `--rerankers LIST` | `[search] rerankers` (`llm`) | the rerankers of step 4, separated as `--retrievers` is; `none` is always compared too |
 | `--pipeline NAME` | none | also question your own pipeline (a `@pipeline` function in your stages folder) and blame its misses ([stages](stages.md#your-own-pipeline)) |
 | `--no-search` | off | with `--pipeline`: skip the four steps and question only yours (no embedding model needed); refused without `--pipeline` and with any of the four lists |
 | `--budget-minutes M` | `[budget] minutes` (none) | refuse a run estimated over M minutes, and stop before a step that would pass M |
@@ -275,7 +295,13 @@ and costs nothing. Answering no prints `Not started.` and exits 0.
    came from, what it does, what it is shown); the steps with their candidates; the estimated minutes;
    texts to embed and reranking calls; with `--pipeline`, what happens to your pipeline; with `--quick`,
    what a quick look can and cannot tell and how long the full run would still take.
-2. `Estimated cost: at most $X.XX.`, or `unknown` when an endpoint has no price.
+2. `Estimated cost: at most $X.XX.`, or `unknown` when an endpoint has no price, or when a priced endpoint
+   embedder would embed texts not counted before the run (a chunker that calls a model, the children of
+   `parent_child`, the passages of `hyde`). Chunkers that call a model (or need a file fetched only after your
+   yes, as `langchain.token` may) are not run before the plan: their chunk counts are said to be unknown,
+   the estimate takes the mean of the others and says so (no "Up to"), and when no count is known the
+   chunker step's time is unknown and the rest is a lower bound. `--budget-minutes` is then checked against
+   that partial estimate, which the plan says.
 3. When questions are still to be written: the writer and judge table, the judge paragraph and its
    self-test (as `questions` prints them), then the progress lines.
 4. Per step, `Step N of 4: …`, then the leaderboard on held-out questions: each pipeline's overall mean
@@ -384,5 +410,6 @@ questions ([tutorial: doctor](../tutorial/23-doctor.md)).
 ragcourt cache clear [common options]
 ```
 
-Deletes `.ragcourt/cache/embeddings/` and prints `Cleared <folder>.` The question set, the runs, the
+Deletes `.ragcourt/cache/embeddings/` and `.ragcourt/cache/chat/` (the kept chat replies of stages)
+and prints `Cleared <folder>.` for each. The question set, the runs, the
 judge's records and the measured input limits (`cache/limits.json`) are kept.

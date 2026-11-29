@@ -24,7 +24,7 @@ anything the design does not say; a gap becomes a `D-` entry or a proposed chang
 ## Commands
 
 ```bash
-uv sync --all-extras --no-extra local   # everything but torch (dev included); add `--extra local` for st and cross-encoder
+uv sync --all-extras --no-extra local --no-extra colbert   # everything but torch (dev included); add `--extra local` for st and cross-encoder
 scripts/check.sh                     # all quality gates: lint, format, import layers, simplicity, types, tests + coverage, build, wheel smoke test
 uv run pytest                        # default suite (fast, offline, deterministic; fake embedder, scripted model)
 uv run pytest -m real_model          # real models: a local server or an endpoint; by hand (real-model-tests)

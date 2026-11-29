@@ -8,7 +8,7 @@ is implemented (0.1, unreleased).
 ## Setup and the quality gates
 
 ```bash
-uv sync --all-extras --no-extra local   # the package, the light extras and the dev tools (`--extra local` brings torch)
+uv sync --all-extras --no-extra local --no-extra colbert   # the package, the light extras and the dev tools (`--extra local` brings torch)
 scripts/check.sh              # every quality gate; "green" means this exits 0
 ```
 
@@ -87,7 +87,7 @@ changes:
 
 | To add | Touch | Design |
 |---|---|---|
-| a chunker, embedder, retriever or reranker | one file in `src/ragcourt/stages/<kind>/` with its decorator (or in the user's `ragcourt_stages/`) | §7 |
+| a chunker, embedder, retriever or reranker | one file in `src/ragcourt/stages/<kind>/` with its decorator, and its entry in `stages/catalog.toml` (or one file in the user's `ragcourt_stages/`) | §7 |
 | an audit check | one file in `src/ragcourt/core/audit/` and its line in the list of checks | §5.1 |
 | a question category | one file in `src/ragcourt/core/categories/`, its prompt in `src/ragcourt/prompts/`, its line in the list | §6.7 |
 | a blame mechanism | one function in the file of its stage in `src/ragcourt/core/blame/`, its place in that stage's ordered list | §9.1 |
