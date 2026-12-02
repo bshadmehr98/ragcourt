@@ -2,7 +2,7 @@
 
 ## Status
 
-`implemented` (2026-11-22, unreleased): accepted by the owner with D-032, D-033, D-035 and D-036, and built
+`implemented in 0.1.0` (built 2026-11-22, released 2026-12-02): accepted by the owner with D-032, D-033, D-035 and D-036, and built
 in the milestone below; proposed the same day from the owner's brief
 ([history/0001-owner-brief.md](../history/0001-owner-brief.md)). Choices made while building are D-037 to
 D-055.
