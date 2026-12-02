@@ -10,7 +10,9 @@ argument-hint: "<version>"
 1. `main` is up to date and clean, and CI on `main` is green (`gh run list --branch main --limit 3`).
 2. `start-task` with `chore/release-<version>`.
 3. The version lives only in `src/ragcourt/__init__.py` (`__version__`; `pyproject.toml` reads it).
-   SemVer; while on 0.x, a breaking change bumps the minor version.
+   Choose it by `design/versioning.md` (the `[Unreleased]` headings decide; before 1.0 a breaking
+   change bumps the minor). Compare `main` with the last tag (the `[Unreleased]`
+   entries, the commits, the public surface its part 2 lists) and propose the version to the maintainer.
 4. `CHANGELOG.md`: the unreleased section becomes `## [<version>] - <YYYY-MM-DD>`; add an empty
    unreleased section above it. Change records built in this release: `implemented in <version>`.
    If the results format, the bundled corpus or a default model changed since the recording in
@@ -18,9 +20,10 @@ argument-hint: "<version>"
    models, as design §13.1 says.
    For the first release on PyPI: the install lines in `README.md` and
    `tutorial/02-install-and-first-run.md` become `pip install ragcourt`, and their notes about PyPI go.
-5. `verify-before-done` (with `real-model-tests` run, or the reason they were not), then `open-pr`
+5. `verify-before-done` (with `real-model-tests` run, or the reason they were not), then `open-pr` titled `Release v<version>` (exactly: `tag.yml` acts only on that title)
    (claude[bot] reviews it). The maintainer merges.
-6. After the merge, on `main`: `git tag -a v<version> -m "ragcourt <version>"`. **Ask the maintainer
-   before** `git push origin v<version>`: the tag runs `.github/workflows/release.yml`, which publishes
-   to PyPI through trusted publishing (environment `pypi`). Watch it: `gh run watch`.
-7. `gh release create v<version> --title "ragcourt <version>" --notes "<the CHANGELOG section>"`.
+6. Merging is the release: `.github/workflows/tag.yml` checks that the changelog, the version file and
+   the title agree, tags the merge commit `v<version>` and starts `release.yml`, which runs CI, publishes
+   to PyPI (trusted publishing, environment `pypi`) and creates the GitHub release with the changelog
+   section as its notes. Never tag or push a tag by hand. Watch it: `gh run list --workflow tag.yml`,
+   then `gh run watch`, and report what was published.
