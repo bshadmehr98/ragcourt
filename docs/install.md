@@ -14,19 +14,17 @@ hosted API, vLLM, llama.cpp, LM Studio) can be used instead of, or beside, Ollam
 
 ## Installing
 
-ragcourt 0.1 is not on PyPI yet. Install it from the repository:
-
 ```text
-pip install git+https://github.com/bshadmehr98/ragcourt
+pip install ragcourt
 ```
 
 With an extra (see below):
 
 ```text
-pip install 'ragcourt[pdf] @ git+https://github.com/bshadmehr98/ragcourt'
+pip install 'ragcourt[pdf]'
 ```
 
-From the first release on PyPI these become `pip install ragcourt` and `pip install 'ragcourt[pdf]'`.
+The code on `main`, before its release: `pip install git+https://github.com/bshadmehr98/ragcourt`.
 
 The install provides the command `ragcourt` and the same as `python -m ragcourt`.
 

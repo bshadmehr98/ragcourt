@@ -18,7 +18,7 @@ check and its §17 says what is built. Why the design looks like this: the owner
 [design/history/0001-owner-brief.md](design/history/0001-owner-brief.md),
 [design/changes/](design/changes/) and [design/decisions.md](design/decisions.md).
 
-**Status:** design 0001 is implemented (0.1, unreleased); design §17 says what is built. Do not implement
+**Status:** design 0001 is implemented (0.1.0, released 2026-12-02); design §17 says what is built. Do not implement
 anything the design does not say; a gap becomes a `D-` entry or a proposed change record.
 
 ## Commands

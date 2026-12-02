@@ -14,12 +14,10 @@
   ragcourt uses it by default, so nothing is sent to the internet. You do not need it for this chapter.
 
 ```text
-pip install git+https://github.com/bshadmehr98/ragcourt
+pip install ragcourt
 ```
 
-(ragcourt 0.1 is not on PyPI yet; from its first release this is `pip install ragcourt`, and an extra such
-as `pdf` is `pip install 'ragcourt[pdf]'`. From the repository an extra is
-`pip install 'ragcourt[pdf] @ git+https://github.com/bshadmehr98/ragcourt'`. The extras are listed in
+(An extra such as `pdf` is `pip install 'ragcourt[pdf]'`. The extras are listed in
 [the install reference](../docs/install.md).)
 
 ## See it first

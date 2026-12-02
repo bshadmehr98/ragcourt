@@ -8,7 +8,7 @@
 
 **Status:** the design ([changes/0001](changes/0001-initial-design.md)) was accepted by the owner on
 2026-11-22, after four rounds of answers to the brief in
-[history/0001-owner-brief.md](history/0001-owner-brief.md), and is implemented (0.1, unreleased);
+[history/0001-owner-brief.md](history/0001-owner-brief.md), and is implemented (0.1.0, released 2026-12-02);
 [current.md](current.md) §17 says what is built.
 
 ## The problem

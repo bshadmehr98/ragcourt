@@ -25,11 +25,9 @@ documents**, with local models, and blames every missed question on one stage, b
 No model, no key, no network:
 
 ```text
-pip install git+https://github.com/bshadmehr98/ragcourt
+pip install ragcourt
 ragcourt demo
 ```
-
-(ragcourt 0.1 is not on PyPI yet; from its first release this is `pip install ragcourt`.)
 
 `demo` audits a small bundled set of documents on the spot, then replays a real run recorded with local
 models on a laptop. A few lines of what it prints:
@@ -164,7 +162,7 @@ and cause, the Python API, troubleshooting. Runnable examples:
 
 ## Status
 
-0.1, alpha, not yet on PyPI. The test suite runs on Linux, macOS and Windows; real models have been run
+0.1, alpha, on PyPI. The test suite runs on Linux, macOS and Windows; real models have been run
 only on Linux so far. If ragcourt finds
 something in your documents, or gets something wrong, please
 [open an issue](https://github.com/bshadmehr98/ragcourt/issues). A star helps other people find it.

@@ -6,6 +6,8 @@ design changed is in [`design/changes/`](design/changes/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
 ### Added
 
 - `ScriptedReplies(extra={prefix: reply})` adds replies by how the prompt starts, so a test or example
@@ -99,3 +101,6 @@ design changed is in [`design/changes/`](design/changes/).
   - **Speed and use:** chunking and the near-duplicate check are linear in a document's length (4 MB: 80
     s, now 9 s); runs on your own questions alone (`--questions 0`) call no writer or judge, and the plan
     counts them; output is line-buffered; `--json` is offered where it works; audit lists skipped files.
+
+[Unreleased]: https://github.com/bshadmehr98/ragcourt/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/bshadmehr98/ragcourt/releases/tag/v0.1.0
